@@ -80,6 +80,12 @@ export interface City {
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
+    /** rename a Layers group, keyed by the engine's group name */
+    groups?: Record<string, string>;
+    /** layer ids this city does not offer */
+    omitLayers?: string[];
+    /** a short note after a layer name, by layer id */
+    layerNotes?: Record<string, string>;
     /** first sentence of the welcome card, ending with a space; the Tap/Click sentence stays after it */
     welcome?: string;
     /** replaces "{tap} one to ride along."; `{tap}` becomes Tap or Click */
@@ -180,6 +186,15 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  const words = (v: unknown, label: string) => {
+    if (v === undefined) return;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) bad(`"${label}" is a map of strings`);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (typeof x !== 'string' || !x) bad(`"${label}.${k}" must be text`);
+  };
+  words(c.text?.layers, 'text.layers');
+  words(c.text?.groups, 'text.groups');
+  words(c.text?.layerNotes, 'text.layerNotes');
+  if (c.text?.omitLayers !== undefined && (!Array.isArray(c.text.omitLayers) || c.text.omitLayers.some((x: unknown) => typeof x !== 'string' || !/^[a-z0-9-]+$/.test(x)))) bad('"text.omitLayers" is a list of layer ids');
   if (c.noHistory !== undefined && (!Array.isArray(c.noHistory) || c.noHistory.some((x: unknown) => typeof x !== 'string' || !x))) bad('"noHistory" is a list of source id strings');
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');

@@ -53,10 +53,13 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 | adsb.lol | ODbL 1.0 | Fallback aircraft provider (`AIRCRAFT_PROVIDER=adsb.lol`). |
 | Open Waters AIS | Personal-use terms | Optional `OPENWATERS_TOKEN`; same pattern as Living Boston. |
 | Open-Meteo | CC BY 4.0 | Engine weather adapter. |
+| National Weather Service active alerts | US government public domain | `api.weather.gov` alerts for area DC. Not the Boston forecast office. |
+| Iowa Environmental Mesonet | NOAA NEXRAD is public domain; IEM asks to be credited | District radar drape and local storm reports from WFO LWX, clipped to the city bounds. |
 | NOAA CO-OPS station 8594900 | US government public domain | Washington tide gauge. |
 | USGS 01646500 | US government public domain | Potomac flow at Little Falls. |
 | MPD crime / DC 311 (ArcGIS) | CC BY 4.0 / CC0 on DC Open Data | Ward aggregates only; crime at least one day old; 311 counts without free text. Drawn as ward shapes from DC GIS Administrative Boundaries (Ward - 2022). |
 | DC GIS metro stations (MapServer 51) | DC open data; station names and lines originate with WMATA and are served by OCTO | Locations and line colors only. No WMATA API key and no live vehicle positions. |
+| WMATA static rail GTFS (mdb-1847) | WMATA static GTFS, pinned by sha256 in `cities/dc/bake/sources.env` | `cities/dc/static/metrorail.json` is the six lines, clipped to the city. Tunnel gaps in the feed are straight chords. Not a live feed and not a vehicle position. |
 | DDOT Vision Zero crash injury points | CC BY 4.0 (DC open data) | Counts by ward for 30 days ending yesterday. No address and no narrative. |
 | WMATA (registry stub) | WMATA Terms of Use | Disabled in V1; no adapter; must not appear in history when enabled later. |
 

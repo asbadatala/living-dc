@@ -41,6 +41,14 @@ export class Fleet {
     const d = await (await fetch('/city/shapes.json?v=' + this.en.city.version)).json();
     for (const [id, r] of Object.entries<any>(d.rail)) this.rail[id] = { ...r, lines: r.lines.map((l: number[]) => new Path(Float32Array.from(l))) };
     for (const [id, ls] of Object.entries<any>(d.bus)) this.bus[id] = ls.map((l: number[]) => { const n = (l.length - 1) / 3, p = new Float32Array(n * 4); for (let i = 0; i < n; i++) { p[i * 4] = l[1 + i * 3]; p[i * 4 + 1] = l[2 + i * 3]; p[i * 4 + 2] = l[3 + i * 3]; } return new Path(p, l[0]); });
+    // The baked pack keeps only the surface pieces. The city's static file stitches the tunnels, including downtown.
+    if (CITY.id === 'dc') try {
+      const metro = await (await fetch('/metrorail.json')).json() as { routes: { id: string; name: string; color: string; lines: number[][][] }[] };
+      if (metro.routes?.length) {
+        for (const id of Object.keys(this.rail)) if (this.rail[id].type === 'subway' || this.rail[id].type === 'lightrail') delete this.rail[id];
+        for (const r of metro.routes) this.rail[r.id] = { color: r.color, name: r.name, type: 'subway', lines: r.lines.map((pts) => { const p = new Float32Array(pts.length * 4); pts.forEach(([x, z], i) => { p[i * 4] = x; p[i * 4 + 1] = z; p[i * 4 + 2] = 12; }); return new Path(p); }) };
+      }
+    } catch { /* the baked surface pieces remain */ }
     this.buildLines(); for (const t of this.tracks.values()) this.snap(t, t.x1, t.z1);
   }
   /** Route ribbons: quiet on the surface, dashed and x-rayed where they run underground. DC's baked rail is all at street level, so those lines are drawn over the buildings. */
@@ -73,7 +81,7 @@ export class Fleet {
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
       g.setAttribute('col', new THREE.Float32BufferAttribute(b.c, 3));
       g.setAttribute('ex', new THREE.Float32BufferAttribute(b.a, 4));
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: !b.under && !b.overlay, uniforms: { ...U, uMpp: { value: 1 }, uUnder: { value: b.under ? 1 : 0 }, uOverlay: { value: b.overlay ? 1 : 0 } }, vertexShader: 'attribute vec3 col; attribute vec4 ex; uniform float uMpp,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ float w=max(ex.w==1.?1.:1.6,uMpp*(ex.w==1.?.5:ex.w==2.?.9:ex.w==3.?.8:1.25)); if(uOverlay>.5) w=clamp(max(w,uMpp*3.5),8.,36.); vC=col; vS=ex.z; vK=ex.w; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0007*gl_Position.w; }', fragmentShader: 'precision highp float; uniform float uMpp,uUnder,uLamps,uXray,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ float a=smoothstep(.35,2.6,uMpp)*.55; if(uOverlay>.5) a=max(a,.78); if(uUnder>.5){ float d=step(.45,fract(vS/(uMpp*9.))); a=mix(a*.30*mix(.12,1.,d),.95,uXray); } else a=max(a,uXray*.9); if(vK==1.){ float d=step(.5,fract(vS/(uMpp*10.))); a*=.1*d*(1.-.6*uLamps); } if(vK==2.) a*=.75; vec3 col=vK==1.?mix(vC,vec3(.72,.86,.92),.55):vC; gl_FragColor=vec4(col*(1.+uLamps*(vK==1.?-.5:.12)+uXray*.6),a); }' }));
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: !b.under && !b.overlay, uniforms: { ...U, uMpp: { value: 1 }, uUnder: { value: b.under ? 1 : 0 }, uOverlay: { value: b.overlay ? 1 : 0 } }, vertexShader: 'attribute vec3 col; attribute vec4 ex; uniform float uMpp,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ float w=max(ex.w==1.?1.:1.6,uMpp*(ex.w==1.?.5:ex.w==2.?.9:ex.w==3.?.8:1.25)); if(uOverlay>.5) w=clamp(uMpp*2.75,9.,240.); vC=col; vS=ex.z; vK=ex.w; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0007*gl_Position.w; }', fragmentShader: 'precision highp float; uniform float uMpp,uUnder,uLamps,uXray,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ if(uOverlay>.5){ gl_FragColor=vec4(vC,0.92); return; } float a=smoothstep(.35,2.6,uMpp)*.55; if(uUnder>.5){ float d=step(.45,fract(vS/(uMpp*9.))); a=mix(a*.30*mix(.12,1.,d),.95,uXray); } else a=max(a,uXray*.9); if(vK==1.){ float d=step(.5,fract(vS/(uMpp*10.))); a*=.1*d*(1.-.6*uLamps); } if(vK==2.) a*=.75; vec3 col=vK==1.?mix(vC,vec3(.72,.86,.92),.55):vC; gl_FragColor=vec4(col*(1.+uLamps*(vK==1.?-.5:.12)+uXray*.6),a); }' }));
       m.frustumCulled = false; m.renderOrder = b.overlay ? 36 : b.under ? 38 : 20; m.userData.lid = b.lid; this.lines.add(m);
     }
   }

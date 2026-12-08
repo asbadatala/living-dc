@@ -6,7 +6,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14181d;color:var(--ink);font:13px/1.42 var(--ui);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}button{cursor:pointer;text-align:left}button:disabled{opacity:.4;cursor:default}a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3,p,dl,dd,ol,ul,figure,fieldset{margin:0;padding:0;border:0}ol,ul{list-style:none}:focus-visible{outline:1.5px solid var(--acc);outline-offset:2px;border-radius:3px}[hidden]{display:none!important}
 #stage{position:fixed;inset:0}#city{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#city:active{cursor:grabbing}#city.hit{cursor:pointer}
-#ui{position:fixed;inset:0;pointer-events:none;transition:opacity .6s}#ui>*{pointer-events:auto}
+#ui{position:fixed;inset:0;z-index:5;pointer-events:none;transition:opacity .6s}#ui>*{pointer-events:auto}
 .mast{position:absolute;left:24px;top:20px;pointer-events:none!important;text-shadow:0 1px 12px #0009,0 0 2px #0006}.mast:before{content:'';position:absolute;inset:-60px -120px -50px -60px;background:radial-gradient(closest-side,#0d11168c,#0d111600);z-index:-1}
 .mast h1{font:500 25px/1 var(--serif);letter-spacing:-.01em;margin-bottom:8px}.mast .by{font-size:11.500px;color:#f2eee5b8;margin:-3px 0 7px}.mast .by a{color:inherit;pointer-events:auto;text-decoration:underline;text-decoration-color:#f2eee54d;text-underline-offset:2px}.mast .by a:hover{color:var(--ink)}.mast p{color:#f2eee5d9;font-size:12.500px}.clock{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);margin-right:9px}
 .rail{position:absolute;right:16px;top:16px;display:flex;gap:2px;padding:4px;border-radius:11px;background:var(--bg)}.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--dim)}.ib:hover{color:var(--ink)}.ib.on{background:#f2eee51a;color:var(--acc)}svg{fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -46,6 +46,15 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
 /* the city's email signup, in About and under the last stop of a tour */
 .nl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.nl label{display:block;font-size:12.500px;margin-bottom:8px}.nl div{display:flex;gap:8px}.nl input[type=email]{flex:1;min-width:0;padding:6px 9px;border:1px solid #f2eee540;border-radius:7px;background:#0b0e1299;font-size:13px}.nl input[type=email]:focus{border-color:var(--acc)}.nl input[type=submit]{flex:none;background:var(--acc);color:#1b1712;padding:6px 14px;border-radius:7px;font-weight:600;cursor:pointer}.nl .quiet{font-size:11.500px;padding:7px 0 0}.nl .quiet a{color:inherit;text-decoration:underline;text-decoration-color:#f2eee540}.credits.end{margin-top:14px}
 @media(max-width:760px){.nl input[type=email]{font-size:16px}body:has(#tourbar) .panel{padding-bottom:240px}}
+.wardtags{position:fixed;inset:0;z-index:3;pointer-events:none}
+.wardtags button{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;padding:3px 7px 4px;border-radius:8px;background:#0f1318e6;border:1px solid #ffffff2e;color:#f2eee5;font:600 11px/1.15 var(--ui);text-shadow:0 1px 2px #000}
+.wardtags button span{font-weight:500;font-variant-numeric:tabular-nums;color:#f2eee5}
+.wardkey{position:fixed;left:24px;top:108px;z-index:3;display:flex;flex-direction:column;gap:8px;max-width:220px;padding:8px 10px;border-radius:10px;background:#0f1318e0;border:1px solid #ffffff24;color:#f2eee5;font:12px/1.3 var(--ui)}
+.wardkey[hidden]{display:none}
+.wardkey b{display:block;font-weight:600}
+.wardkey em{display:block;color:#f2eee5a8;font-style:normal;font-size:11px}
+.wardkey i{display:block;height:8px;margin:5px 0 3px;border-radius:4px}
+.wardkey span{font-variant-numeric:tabular-nums;color:#f2eee5c7}
 
 /* The welcome card used to center with translateX, and its entrance animation only set that transform on the first keyframe. WebKit drops the centering when the animation ends, and Chromium can hold the opening opacity at 0. Center with the box and do not animate it, so the card stays on screen even if the animation never finishes. */
 .card{left:0;right:0;width:min(400px,calc(100% - 32px));margin-left:auto;margin-right:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:none;opacity:1;max-height:calc(100dvh - 24px);overflow:auto;z-index:4;animation:none}
