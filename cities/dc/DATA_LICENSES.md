@@ -10,7 +10,9 @@ Building meshes are the District of Columbia's **Buildings 3D Scene - 2024** (DC
 
 ## OSM landmarks (stream b)
 
-_To be filled by stream (b)._ OpenStreetMap ODbL; follow [https://www.openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+Landmark meshes in `out/landmarks/osm/` are derived from OpenStreetMap data © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) (ODbL 1.0). Required credit: "© OpenStreetMap contributors". Copyright and licence: [https://www.openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+
+The bake reads the Geofabrik District of Columbia extract (`district-of-columbia-latest.osm.pbf` from [download.geofabrik.de](https://download.geofabrik.de/north-america/us/district-of-columbia/)). It does not call the Overpass API. Each mesh carries the same attribution string. A produced work that redistributes the database, or a derivative database, stays under ODbL; displaying the meshes with that credit is the use this project makes.
 
 
 ## DC 2010 layer and Blended landmarks (stream c)

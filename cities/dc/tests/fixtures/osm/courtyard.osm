@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic multipolygon for the OSM landmark builder. Not a Geofabrik extract. -->
+<osm version="0.6">
+  <node id="1" lat="38.8900" lon="-77.0100"/>
+  <node id="2" lat="38.8900" lon="-77.0090"/>
+  <node id="3" lat="38.8908" lon="-77.0090"/>
+  <node id="4" lat="38.8908" lon="-77.0100"/>
+  <node id="5" lat="38.8903" lon="-77.0097"/>
+  <node id="6" lat="38.8903" lon="-77.0093"/>
+  <node id="7" lat="38.8905" lon="-77.0093"/>
+  <node id="8" lat="38.8905" lon="-77.0097"/>
+  <way id="10">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+    <tag k="building" v="yes"/>
+  </way>
+  <way id="11">
+    <nd ref="5"/><nd ref="6"/><nd ref="7"/><nd ref="8"/><nd ref="5"/>
+  </way>
+  <relation id="100">
+    <member type="way" ref="10" role="outer"/>
+    <member type="way" ref="11" role="inner"/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="building" v="office"/>
+    <tag k="height" v="28"/>
+    <tag k="building:levels" v="5"/>
+    <tag k="name" v="Courtyard fixture"/>
+  </relation>
+</osm>
