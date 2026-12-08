@@ -1,3 +1,21 @@
 {
-  "fresh": ["Reflecting Pool"]
+  "fresh": ["Reflecting Pool"],
+  "style": {
+    "townLow": [["brick", 6], ["brownstone", 2], ["stone", 1], ["wood", 1]],
+    "townMid": [["stone", 3], ["brick", 3], ["modern", 2], ["glass", 1]],
+    "townBig": [["modern", 5], ["concrete", 3], ["industrial", 2]],
+    "tall": [["modern", 4], ["glass", 3], ["stone", 3]],
+    "house": [["brick", 5], ["wood", 4], ["stone", 1]],
+    "big": [["industrial", 5], ["concrete", 3], ["modern", 2]],
+    "other": [["brick", 4], ["stone", 3], ["modern", 2], ["glass", 1]]
+  },
+  "surveyGap": 30,
+  "seat": ["^The Pentagon"],
+  "landmarks": [
+    ["^Terminal [12]$|^National Hall$", "glass", 0, 18],
+    ["^Parking [12]$", "concrete", 0, 16],
+    ["^General Aviation", "industrial", 0, 12]
+  ],
+  "canopy": { "wood": 14, "park": 22, "cemetery": 30, "reserve": 26 },
+  "treeCap": 4500
 }

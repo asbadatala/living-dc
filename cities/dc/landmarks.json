@@ -223,6 +223,19 @@
         "candidates": {},
         "reason": "no mesh; shell only"
       }
+    },
+    {
+      "id": "pentagon",
+      "name": "The Pentagon",
+      "lat": 38.870989,
+      "lon": -77.055961,
+      "source": "osm",
+      "cutRadiusM": 250,
+      "sourceDecision": {
+        "picked": null,
+        "candidates": {},
+        "reason": "added; filled by the next bake"
+      }
     }
   ]
 }

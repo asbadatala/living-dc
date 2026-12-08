@@ -35,12 +35,12 @@ class LandmarkTypesTest(unittest.TestCase):
         with self.assertRaises(LandmarkValidationError):
             validate_mesh(mesh)
 
-    def test_manifest_loads_nine_landmarks_in_bounds(self):
+    def test_manifest_loads_ten_landmarks_in_bounds(self):
         m = load_manifest(MANIFEST)
         self.assertEqual(m.v, 1)
-        self.assertEqual(len(m.landmarks), 9)
+        self.assertEqual(len(m.landmarks), 10)
         ids = {x.id for x in m.landmarks}
-        self.assertEqual(len(ids), 9)
+        self.assertEqual(len(ids), 10)
         for lm in m.landmarks:
             self.assertGreater(lm.lat, BOUNDS["south"])
             self.assertLess(lm.lat, BOUNDS["north"])

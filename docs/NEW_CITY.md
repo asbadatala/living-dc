@@ -54,7 +54,11 @@ Three optional files make the bake better. Add them when you want to, and bake a
 | File | What it adds |
 |---|---|
 | `bake.json` → `"gtfs": [addresses]` | Transit lines drawn on the map, from each agency's static GTFS zip. Vehicles then follow them. |
-| `bake.json` → `"landmarks": [[regex, style, tint]]` | Materials for named buildings. Styles: wood, brick, brownstone, stone, concrete, glass, industrial, civic, structure, modern. |
+| `bake.json` → `"landmarks": [[regex, style, tint, height?]]` | Materials for named buildings. Styles: wood, brick, brownstone, stone, concrete, glass, industrial, civic, structure, modern. The optional fourth item is the height in metres when the map gives none. |
+| `bake.json` → `"style": {mix: [[style, weight], ...]}` | The material mix for ordinary buildings, by kind: `tall` (over 22 m), `townBig`, `townMid`, `townLow` (in a dense area), `big`, `house` and `other` (elsewhere). A mix left out keeps the engine's. See `tools/bake/blend.py`. |
+| `bake.json` → `"canopy": {class: metres}`, `"treeCap"` | Metres between scattered trees by ground class (wood, park, reserve, ...), and the most trees in one tile (3,200 when unset). |
+| `bake.json` → `"surveyGap"`, `"surveyFill"`, `"seat"` | For a city that bakes surveyed meshes (`$GEO/i3s/buildings.pkl`): footprints at least `surveyGap` metres from every surveyed mesh are still extruded, so the map does not stop where the survey does (`"surveyFill": false` turns that off). `seat` lists regexes on mesh names modelled from zero, to be stood on the terrain. |
+| `city.json` → `"look"` | How the city is painted: `ground` colours by material name, `water` (shallows, open, deep) and `grade` (`warm` tint, `sat`, `haze`). Left out, the engine's look. |
 | `areas.geojson` | Named neighborhoods as polygons with a `name`. They label the map and mark where streets are lit and built up. `bake.json` → `"dense"` can limit that to some of them. Without the file, the 2.5 km about the centre is one area named after the city. |
 
 A place with an official 3D model or LiDAR can have its own recipe instead, as `cities/<id>/bake.sh`; Boston's is the example.

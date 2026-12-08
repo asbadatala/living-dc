@@ -1,0 +1,5 @@
+{
+  "keep_anchor": true,
+  "material": "limestone",
+  "note": "OSM maps the Pentagon as one multipolygon (relation 89605, 23 m, an outer ring and 42 inner rings: the five-acre courtyard and the light wells between the rings) plus 20 roof-ridge parts from 23 to 25 m. Without keep_anchor the builder keeps only the ridges and drops the building. The facade is Indiana limestone."
+}

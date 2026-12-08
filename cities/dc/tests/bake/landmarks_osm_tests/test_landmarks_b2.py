@@ -147,3 +147,54 @@ class SupremeCourtProofTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PentagonTest(unittest.TestCase):
+    """The Pentagon is one multipolygon (an outer ring, 42 inner rings) under 20 roof-ridge parts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.target = select_targets(["pentagon"])[0]
+        cls.features = load_xml(FIXTURES / "pentagon.osm", [cls.target])
+        cls.mesh = mesh_landmark(cls.features, cls.target)
+        cls.stats = summarise(cls.mesh)
+
+    def test_contract(self):
+        _expect_contract(self, self.mesh)
+
+    def test_body_is_kept_under_the_ridges(self):
+        chosen, _ = choose_features(self.features, self.target, keep_anchor=True)
+        rel = [f for f, _ in chosen if f.osm_type == "relation" and f.osm_id == 89605]
+        self.assertEqual(len(rel), 1)
+        self.assertEqual(len(chosen), 21)
+        bare, _ = choose_features(self.features, self.target)
+        self.assertFalse(any(f.osm_type == "relation" for f, _ in bare))
+
+    def test_five_sides_and_courtyard(self):
+        from landmarks_osm.build import _local_polys
+
+        rel = [f for f in self.features if f.osm_type == "relation"][0]
+        poly = _local_polys(rel)[0]
+        holes = sorted((type(poly)(h).area for h in poly.interiors), reverse=True)
+        self.assertEqual(len(holes), 42)
+        # The courtyard is about five acres (20,234 m²).
+        self.assertAlmostEqual(holes[0], 20234, delta=1500)
+        # Five sides of about 921 ft (281 m). The ring starts partway along one side, so join edges that run the same way.
+        c = np.asarray(poly.convex_hull.simplify(15).exterior.coords)
+        d = np.diff(c, axis=0)
+        ang = np.degrees(np.arctan2(d[:, 1], d[:, 0]))
+        sides = {}
+        for a, ln in zip(ang, np.hypot(d[:, 0], d[:, 1])):
+            k = next((k for k in sides if abs((a - k + 180) % 360 - 180) < 10), a)
+            sides[k] = sides.get(k, 0.0) + ln
+        self.assertEqual(len(sides), 5)
+        for ln in sides.values():
+            self.assertAlmostEqual(ln, 281, delta=8)
+
+    def test_size_and_height(self):
+        # About 921 ft (281 m) a side, so the bbox is about 450 m; 23 m walls, ridges to 25 m.
+        self.assertAlmostEqual(self.stats["dx_m"], 451, delta=6)
+        self.assertAlmostEqual(self.stats["dy_m"], 449, delta=6)
+        self.assertAlmostEqual(self.stats["max_z"], 25.0, places=2)
+        self.assertEqual(self.stats["min_z"], 0.0)
+        self.assertEqual(set(self.mesh.face_mats), {"stone"})

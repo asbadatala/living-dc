@@ -6,7 +6,7 @@ from geo import *
 pbf, out = sys.argv[1], sys.argv[2]
 fab = osmium.geom.WKBFactory()
 PAD = 0.015
-L = {k: [] for k in ('road', 'rail', 'area', 'water', 'waterway', 'pier', 'tree', 'lamp', 'place', 'poi', 'runway', 'barrier', 'named_building', 'osm_building', 'part')}
+L = {k: [] for k in ('road', 'rail', 'area', 'water', 'waterway', 'pier', 'tree', 'lamp', 'place', 'poi', 'runway', 'barrier', 'named_building', 'osm_building', 'part', 'tree_row')}
 ROAD = {'motorway':0,'motorway_link':0,'trunk':1,'trunk_link':1,'primary':2,'primary_link':2,'secondary':3,'secondary_link':3,'tertiary':4,'tertiary_link':4,
         'residential':5,'unclassified':5,'living_street':5,'service':6,'pedestrian':7,'footway':8,'cycleway':8,'path':8,'steps':8,'busway':4,'track':9}
 AREA = {('leisure','park'):'park',('leisure','garden'):'park',('leisure','golf_course'):'golf',('leisure','pitch'):'pitch',('leisure','track'):'track',('leisure','playground'):'playground',
@@ -41,7 +41,8 @@ for o in fp:
     if o.is_way():
         hw, rw, ww = t.get('highway'), t.get('railway'), t.get('waterway')
         ae, mm = t.get('aeroway'), t.get('man_made')
-        if not (hw or rw or ww or ae or mm == 'breakwater' or t.get('barrier') in ('city_wall', 'wall')): continue
+        tr = t.get('natural') == 'tree_row'
+        if not (hw or rw or ww or ae or tr or mm == 'breakwater' or t.get('barrier') in ('city_wall', 'wall')): continue
         if o.is_closed() and (t.get('area') == 'yes'): continue
         try: g = wkb.loads(fab.create_linestring(o), hex=True)
         except Exception: continue
@@ -55,6 +56,9 @@ for o in fp:
             L['rail'].append((g, rw, br, tn, ly, t.get('name', ''), t.get('service', ''), t.get('usage', '')))
         elif ww in ('river', 'stream', 'canal'): L['waterway'].append((g, ww, t.get('name', ''), tn))
         elif ae in ('runway', 'taxiway'): L['runway'].append((g, ae, t.get('ref', ''), t.get('width', '')))
+        # a taxilane is the narrower lane through an apron to the gates; it is painted as a taxiway
+        elif ae == 'taxilane': L['runway'].append((g, 'taxiway', t.get('ref', ''), t.get('width', '') or '15'))
+        elif tr: L['tree_row'].append((g, t.get('height', '')))
         elif t.get('barrier') or mm: L['barrier'].append((g, t.get('barrier') or mm))
         continue
     if o.is_area():

@@ -1,0 +1,18 @@
+{
+  "radius": 500,
+  "places": [
+    ["Georgetown", 38.9055, -77.0650],
+    ["K Street", 38.9025, -77.0380],
+    ["Navy Yard", 38.8765, -77.0020],
+    ["National Mall", 38.8895, -77.0230],
+    ["Capitol Hill", 38.8870, -76.9960],
+    ["Rosslyn", 38.8960, -77.0720],
+    ["Pentagon", 38.8710, -77.0558],
+    ["Reagan National (DCA)", 38.8536, -77.0434],
+    ["Crystal City", 38.8573, -77.0503],
+    ["Old Town Alexandria", 38.8048, -77.0469],
+    ["Arlington Cemetery", 38.8780, -77.0690]
+  ],
+  "grow": { "Pentagon": 20, "Reagan National (DCA)": 30, "Crystal City": 70, "Old Town Alexandria": 1200 },
+  "note": "grow: the fewest building records a rebake must leave within the radius. Overture release 2026-11-18.0 has 33, 46, 98 and 1,641 footprints there, so hundreds is not reachable at the Pentagon, DCA or Crystal City."
+}

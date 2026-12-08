@@ -118,6 +118,18 @@ export interface City {
   /** Entity `source` ids never written to moving-frame history (e.g. bikeshare, WMATA when enabled). */
   noHistory?: string[];
   /**
+   * How this city is painted. Every field is optional; what is left out keeps the engine's look, so a city
+   * without `look` renders as it always has.
+   */
+  look?: {
+    /** ground colours by material name (park, grass, wood, water, footpath, sidewalk, ...), as #rrggbb */
+    ground?: Record<string, string>;
+    /** the water body: shallows, open water and deep water, as #rrggbb */
+    water?: [shallow: string, open: string, deep: string];
+    /** the colour grade: `warm` is the daylight tint (red, green, blue gains), `sat` scales saturation, `haze` scales distance fog */
+    grade?: { warm?: [number, number, number]; sat?: number; haze?: number };
+  };
+  /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.
    */
@@ -196,6 +208,22 @@ export function check(c: any, id: string): City {
   words(c.text?.layerNotes, 'text.layerNotes');
   if (c.text?.omitLayers !== undefined && (!Array.isArray(c.text.omitLayers) || c.text.omitLayers.some((x: unknown) => typeof x !== 'string' || !/^[a-z0-9-]+$/.test(x)))) bad('"text.omitLayers" is a list of layer ids');
   if (c.noHistory !== undefined && (!Array.isArray(c.noHistory) || c.noHistory.some((x: unknown) => typeof x !== 'string' || !x))) bad('"noHistory" is a list of source id strings');
+  if (c.look !== undefined) {
+    const L = c.look, hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    if (!L || typeof L !== 'object' || Array.isArray(L)) bad('"look" is an object');
+    if (L.ground !== undefined) {
+      if (!L.ground || typeof L.ground !== 'object' || Array.isArray(L.ground)) bad('"look.ground" is a map of material name to #rrggbb');
+      for (const [k, v] of Object.entries(L.ground)) if (!/^[a-z]+$/.test(k) || !hex(v)) bad(`"look.ground.${k}" must be #rrggbb`);
+    }
+    if (L.water !== undefined && !(Array.isArray(L.water) && L.water.length === 3 && L.water.every(hex))) bad('"look.water" is three #rrggbb colours: shallows, open, deep');
+    const g = L.grade;
+    if (g !== undefined) {
+      if (!g || typeof g !== 'object' || Array.isArray(g)) bad('"look.grade" is an object');
+      if (g.warm !== undefined && !(Array.isArray(g.warm) && g.warm.length === 3 && g.warm.every((x: unknown) => num(x, 0.8, 1.2)))) bad('"look.grade.warm" is three gains between 0.8 and 1.2');
+      if (g.sat !== undefined && !num(g.sat, 0.5, 1.5)) bad('"look.grade.sat" is between 0.5 and 1.5');
+      if (g.haze !== undefined && !num(g.haze, 0.2, 2)) bad('"look.grade.haze" is between 0.2 and 2');
+    }
+  }
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');
     for (const [k, v] of Object.entries(c.products)) if (!PRODUCTS.includes(k as Product) || typeof v !== 'boolean') bad(`"products.${k}" is not a known on/off flag`);
