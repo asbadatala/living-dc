@@ -28,7 +28,7 @@ export const skyY = (alt: number) => (alt < 250 ? alt : 250 + (alt - 250) * 0.22
 const AIRLINE: [RegExp, string][] = [[/^JBU/, '#1b4f9c'], [/^DAL|^EDV/, '#a3132f'], [/^AAL|^RPA|^ENY|^JIA|^PDT/, '#2f66a8'], [/^UAL/, '#12418c'], [/^SWA/, '#e0a526'], [/^NKS/, '#e5c419'], [/^FFT/, '#2c7a4b'], [/^KAP/, '#2a6ca0'], [/^BAW/, '#1f3c7d'], [/^DLH/, '#1b2f5f'], [/^AFR/, '#2a3f8f'], [/^EIN/, '#1d8a6b'], [/^ICE/, '#173a72'], [/^UAE/, '#b4232c'], [/^QTR/, '#6b2140'], [/^THY/, '#b3202b'], [/^FDX/, '#5b2c86'], [/^UPS/, '#5c3b1e'], [/^ACA|^JZA/, '#b3202b'], [/^VIR/, '#a8182f'], [/^KLM/, '#2f9fd0'], [/^TAP/, '#2e8a4e'], [/^SAS/, '#23357a'], [/^IBE/, '#c8872a'], [/^HAL/, '#5b2a7a'], [/^ASA/, '#1d4f72']];
 
 export class Fleet {
-  tracks = new Map<string, Track>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private linesDraped = false; private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>();
+  tracks = new Map<string, Track>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private linesDraped = false; private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>(); private routeHi: THREE.Mesh | null = null; private routeHiKey = '';
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(0, 0, 0, 'YXZ'); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 };
   constructor(private en: Engine) {
     this.group.matrixAutoUpdate = false; en.scene.add(this.group); const N = 3000, g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['col', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
@@ -112,8 +112,36 @@ export class Fleet {
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
   scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : 16)); }
+  /** The selected bus's baked route, drawn only while it is selected. Rail lines stay as they are. */
+  private routeHighlight() {
+    const id = this.selected, t = id ? this.tracks.get(id) : undefined, route = t?.kind === 'bus' ? String(t.e.props.route ?? '') : '';
+    const paths = route && !this.rail[route] ? this.bus[route] : undefined, key = paths?.length ? `${id}:${route}:${paths.length}` : '';
+    if (key === this.routeHiKey) return;
+    this.routeHiKey = key;
+    if (this.routeHi) { this.routeHi.geometry.dispose(); (this.routeHi.material as THREE.Material).dispose(); this.routeHi.removeFromParent(); this.routeHi = null; }
+    if (!paths?.length || !t) return;
+    const pos: number[] = [], col: number[] = [], ex: number[] = [], color = t.color.clone();
+    if (color.r + color.g + color.b < 0.45) color.set('#ffc72c');
+    for (const l of paths) {
+      const P = l.p;
+      for (let i = 0; i < l.n - 1; i++) {
+        const ia = i * 4, ib = ia + 4, dx = P[ib] - P[ia], dz = P[ib + 1] - P[ia + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+        const yOf = (e: number) => { const y = P[e + 2]; return (y < 0 ? this.en.city.height(P[e], P[e + 1]) : y) + 0.35; };
+        const q = (e: number, sd: number) => { pos.push(P[e], yOf(e), P[e + 1]); col.push(color.r, color.g, color.b); ex.push(nx * sd, nz * sd, l.s[i]); };
+        q(ia, 1); q(ia, -1); q(ib, 1); q(ia, -1); q(ib, -1); q(ib, 1);
+      }
+    }
+    if (pos.length < 9) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('col', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('ex', new THREE.Float32BufferAttribute(ex, 3));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, uniforms: { ...U, uMpp: { value: this.en.mpp } }, vertexShader: 'attribute vec3 col; attribute vec3 ex; uniform float uMpp; varying vec3 vC; void main(){ float w=clamp(uMpp*3.5,4.,14.); vC=col; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.002*gl_Position.w; }', fragmentShader: 'precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.9); }' }));
+    m.frustumCulled = false; m.renderOrder = 41; m.userData.lid = 'bus'; this.lines.add(m); this.routeHi = m;
+  }
   update(now: number, dt: number, skew: number) {
-    if (!this.linesDraped && this.en.city.heightData) { for (const m of [...this.lines.children] as THREE.Mesh[]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.lines.clear(); this.buildLines(); }
+    if (!this.linesDraped && this.en.city.heightData) { for (const m of [...this.lines.children] as THREE.Mesh[]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.lines.clear(); this.routeHi = null; this.routeHiKey = ''; this.buildLines(); }
+    this.routeHighlight();
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
     for (const m of this.lines.children as THREE.Mesh[]) { const mat = m.material as THREE.ShaderMaterial; mat.uniforms.uMpp.value = mpp; const lid = m.userData.lid as string | undefined; if (lid) m.visible = layer(lid)?.on !== false; }
