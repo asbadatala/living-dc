@@ -46,10 +46,12 @@ export interface City {
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
    * `trips` is that agency's GTFS-realtime trip updates, polled on the same cadence. `join` is how positions meet
-   * those updates: `trip` (the default) or `vehicle`. `keyEnv` names an env var whose value is sent as `keyHeader`
-   * (default `api_key`) on the server only. A missing var skips that feed. Each needs a source record of that name.
+   * those updates: `trip` (the default) or `vehicle`. `positions` is a JSON feed of headsigns used when a realtime
+   * trip id is not in the static GTFS. `names` is a stop directory whose ids match the realtime feed. `keyEnv` names
+   * an env var whose value is sent as `keyHeader` (default `api_key`) on the server only. A missing var skips that
+   * feed. Each needs a source record of that name.
    */
-  transit?: { id: string; name: string; vehicles: string; trips?: string; gtfs?: string; keyEnv?: string; keyHeader?: string; join?: 'trip' | 'vehicle'; url?: string }[];
+  transit?: { id: string; name: string; vehicles: string; trips?: string; gtfs?: string; positions?: string; names?: string; keyEnv?: string; keyHeader?: string; join?: 'trip' | 'vehicle'; url?: string }[];
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
@@ -206,6 +208,8 @@ export function check(c: any, id: string): City {
       if (!web(f.vehicles)) bad(`"transit" ${f.id} needs an https "vehicles" address`);
       if (f.trips !== undefined && !web(f.trips)) bad(`"transit" ${f.id} "trips" must be an https address`);
       if (f.gtfs !== undefined && !web(f.gtfs)) bad(`"transit" ${f.id} "gtfs" must be an https address`);
+      if (f.positions !== undefined && !web(f.positions)) bad(`"transit" ${f.id} "positions" must be an https address`);
+      if (f.names !== undefined && !web(f.names)) bad(`"transit" ${f.id} "names" must be an https address`);
       if (f.url !== undefined && !web(f.url)) bad(`"transit" ${f.id} "url" must be an https address`);
       if (f.keyEnv !== undefined && (typeof f.keyEnv !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(f.keyEnv))) bad(`"transit" ${f.id} "keyEnv" is an env var name`);
       if (f.keyHeader !== undefined && (typeof f.keyHeader !== 'string' || !f.keyHeader || /[\r\n:]/.test(f.keyHeader))) bad(`"transit" ${f.id} "keyHeader" is an HTTP header name`);

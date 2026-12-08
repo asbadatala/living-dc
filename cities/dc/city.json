@@ -63,6 +63,8 @@
       "vehicles": "https://api.wmata.com/gtfs/bus-gtfsrt-vehiclepositions.pb",
       "trips": "https://api.wmata.com/gtfs/bus-gtfsrt-tripupdates.pb",
       "gtfs": "https://api.wmata.com/gtfs/bus-gtfs-static.zip",
+      "positions": "https://api.wmata.com/Bus.svc/json/jBusPositions",
+      "names": "https://metropulse.wmata.com/api/metro-bus/stop-routes",
       "keyEnv": "WMATA_API_KEY",
       "keyHeader": "api_key",
       "url": "https://www.wmata.com/service/bus/"

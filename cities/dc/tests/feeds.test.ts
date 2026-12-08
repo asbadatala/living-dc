@@ -25,6 +25,8 @@ describe('live feed configuration', () => {
     expect(metro?.keyHeader).toBe('api_key');
     expect(metro?.vehicles).toMatch(/^https:\/\/api\.wmata\.com\/gtfs\/bus-gtfsrt-vehiclepositions\.pb$/);
     expect(metro?.trips).toMatch(/^https:\/\/api\.wmata\.com\/gtfs\/bus-gtfsrt-tripupdates\.pb$/);
+    expect(metro?.positions).toBe('https://api.wmata.com/Bus.svc/json/jBusPositions');
+    expect(metro?.names).toBe('https://metropulse.wmata.com/api/metro-bus/stop-routes');
     const raw = readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8');
     expect(raw).not.toMatch(/api_key"\s*:\s*"[^"]+/);
     expect(CITY.text?.about).toMatch(/Fairfax Connector/);

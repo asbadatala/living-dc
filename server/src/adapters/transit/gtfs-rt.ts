@@ -1,7 +1,7 @@
-import { defineAdapter } from '../../core/adapter.ts';
+import { defineAdapter, type AdapterContext } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
-import { gtfsBundle, stripRoutePrefix, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
+import { gtfsBundle, stopDirectoryNames, stripRoutePrefix, transitLabel, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -65,10 +65,61 @@ export function nextStops(stops: RtStop[], names: Record<string, string>, now: n
   return out;
 }
 
+/** BusPositions row used when a realtime trip id is not in the static GTFS. */
+export interface BusFix { headsign?: string; direction?: string }
+
+/** Index Bus.svc jBusPositions by VehicleID. The static trip id is a different namespace, so this is the headsign. */
+export function busPositionIndex(body: unknown): Map<string, BusFix> {
+  const rows = body && typeof body === 'object' && Array.isArray((body as { BusPositions?: unknown }).BusPositions)
+    ? (body as { BusPositions: unknown[] }).BusPositions : [];
+  const out = new Map<string, BusFix>();
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const id = String(r.VehicleID ?? '').trim();
+    if (!id) continue;
+    const head = String(r.TripHeadsign ?? '').trim();
+    const direction = String(r.DirectionText ?? '').trim();
+    const fix: BusFix = { headsign: head || undefined, direction: direction || undefined };
+    out.set(id, fix);
+    const bare = id.replace(/^\d+_/, '');
+    if (bare !== id && !out.has(bare)) out.set(bare, fix);
+  }
+  return out;
+}
+
+/** Static headsign wins. Otherwise TripHeadsign, then DirectionText. A leading route number is removed. */
+export function headsignOf(staticHead: string | undefined, position: BusFix | undefined, short?: string): string | undefined {
+  const fromTrip = !staticHead && position?.headsign ? transitLabel(position.headsign) : '';
+  const fromDir = !staticHead && !fromTrip && position?.direction ? transitLabel(position.direction) : '';
+  const head = stripRoutePrefix(staticHead || fromTrip || fromDir, short);
+  return head || undefined;
+}
+
+function positionFor(v: Pick<RtVehicle, 'id' | 'label'>, idx: Map<string, BusFix> | undefined): BusFix | undefined {
+  if (!idx) return undefined;
+  return idx.get(v.id) ?? (v.label ? idx.get(v.label) : undefined) ?? idx.get(v.id.replace(/^\d+_/, ''));
+}
+
+/** The public stop directory needs its own session. The WMATA key is not sent there. */
+async function loadStopNames(ctx: Pick<AdapterContext, 'json'>, url: string): Promise<Record<string, string>> {
+  let body: unknown;
+  if (url.startsWith('https://metropulse.wmata.com/')) {
+    const init = await ctx.json('https://metropulse.wmata.com/api/session/init', {
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ t: Math.floor(Date.now() / 3_600_000) }), timeoutMs: 20_000,
+    });
+    const token = init && typeof init === 'object' && typeof (init as { token?: unknown }).token === 'string' ? (init as { token: string }).token : '';
+    if (!token) return {};
+    body = await ctx.json(url, { headers: { accept: 'application/json', authorization: 'Bearer ' + token, cookie: 'mp_api_session=' + token }, timeoutMs: 30_000, maxBytes: 8e6 });
+  } else body = await ctx.json(url, { timeoutMs: 30_000, maxBytes: 8e6 });
+  return stopDirectoryNames(body);
+}
+
 type Bundle = { at: number; routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> };
 
 export default (CITY.transit ?? []).map((f) => {
-  const id = 'transit-' + f.id; let bag: Bundle | undefined, skipped = false;
+  const id = 'transit-' + f.id; let bag: Bundle | undefined, aliases: Record<string, string> = {}, aliasesAt = 0, skipped = false;
   const join = f.join === 'vehicle' ? 'vehicle' : 'trip';
   return defineAdapter({
     id,
@@ -94,6 +145,25 @@ export default (CITY.transit ?? []).map((f) => {
         const r = await ctx.buffer(f.gtfs, { timeoutMs: 60e3, headers, maxBytes: 40e6 }).then(gtfsBundle).catch(() => undefined);
         bag = r ? { at: now, ...r } : { at: now - 23 * 3600e3, routes: bag?.routes ?? {}, trips: bag?.trips ?? {}, stops: bag?.stops ?? {} };
       }
+      if (f.names && now - aliasesAt > 24 * 3600e3) {
+        try {
+          const extra = await loadStopNames(ctx, f.names);
+          if (Object.keys(extra).length < 10) aliasesAt = now - 23 * 3600e3;
+          else { aliases = extra; aliasesAt = now; }
+        } catch { ctx.log('stop names unavailable'); aliasesAt = now - 23 * 3600e3; }
+      }
+      const stopNames = { ...bag?.stops, ...aliases };
+      let signs: Map<string, BusFix> | undefined;
+      const missingSign = !!f.positions && !!f.trips && d.vehicles.some((v) => {
+        if (!v.id || !inBounds(v.lat, v.lon, 0.05)) return false;
+        const age = v.t ?? d.t ?? now; if (now - age > 10 * 60e3) return false;
+        const up = matchTrip(v, idx, join), tripId = v.trip || up?.trip;
+        return !!tripId && !bag?.trips[tripId]?.headsign;
+      });
+      if (missingSign && f.positions) {
+        try { signs = busPositionIndex(await ctx.json(f.positions, { timeoutMs: 12e3, headers })); }
+        catch { ctx.log('bus positions unavailable'); }
+      }
       const out: Entity[] = [];
       for (const v of d.vehicles) {
         if (!v.id || !inBounds(v.lat, v.lon, 0.05)) continue;
@@ -108,9 +178,9 @@ export default (CITY.transit ?? []).map((f) => {
         };
         // Headsign and the next stops only when this feed publishes trip updates, so a city that lists vehicles alone is unchanged.
         if (f.trips) {
-          const nxt = up ? nextStops(up.stops, bag?.stops ?? {}, now) : [];
+          const nxt = up ? nextStops(up.stops, stopNames, now) : [];
           if (nxt.length) props.next = nxt;
-          const head = trip?.headsign ? stripRoutePrefix(trip.headsign, r?.short || short) : '';
+          const head = headsignOf(trip?.headsign, positionFor(v, signs), r?.short || short);
           props.headsign = head || (up || v.trip ? undefined : 'Out of service / no trip');
           const dir = up?.dir ?? trip?.dir; if (dir != null) props.dir = dir;
         }
