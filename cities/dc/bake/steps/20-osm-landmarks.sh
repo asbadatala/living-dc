@@ -16,5 +16,5 @@ fi
 python3 -m pip install -q "numpy>=2.0" "shapely>=2.0" "osmium>=3.7"
 export PYTHONPATH="$ROOT/cities/dc/bake${PYTHONPATH:+:$PYTHONPATH}"
 python3 -m landmarks_osm "$PBF" "$ROOT/out/landmarks/osm" \
-  --ids lincoln-memorial,jefferson-memorial,white-house
-echo "20-osm-landmarks: wrote Lincoln, Jefferson and the White House"
+  --ids lincoln-memorial,jefferson-memorial,white-house,us-capitol,washington-monument,supreme-court
+echo "20-osm-landmarks: wrote the Mall memorials, Capitol, Monument and Supreme Court"

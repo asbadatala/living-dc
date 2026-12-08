@@ -1,0 +1,736 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="living-dc-landmarks-osm">
+<!-- © OpenStreetMap contributors, ODbL 1.0. Subset of the Geofabrik District of Columbia extract, kept for golden tests. Do not call Overpass. -->
+  <node id="528878173" lat="38.89020360" lon="-77.00495900"/>
+  <node id="528878191" lat="38.89047070" lon="-77.00480150"/>
+  <node id="528878192" lat="38.89031550" lon="-77.00480240"/>
+  <node id="528878193" lat="38.89046980" lon="-77.00459390"/>
+  <node id="528878194" lat="38.89031480" lon="-77.00459470"/>
+  <node id="528878195" lat="38.89048120" lon="-77.00512770"/>
+  <node id="528878196" lat="38.89048100" lon="-77.00495840"/>
+  <node id="528878197" lat="38.89076940" lon="-77.00479990"/>
+  <node id="528878198" lat="38.89076800" lon="-77.00496070"/>
+  <node id="528878199" lat="38.89076830" lon="-77.00512700"/>
+  <node id="528878200" lat="38.89104680" lon="-77.00495990"/>
+  <node id="528878201" lat="38.89092600" lon="-77.00479900"/>
+  <node id="528878202" lat="38.89046790" lon="-77.00406670"/>
+  <node id="528878203" lat="38.89046910" lon="-77.00427530"/>
+  <node id="528878204" lat="38.89031370" lon="-77.00427530"/>
+  <node id="528878205" lat="38.89031310" lon="-77.00406750"/>
+  <node id="528878207" lat="38.89047970" lon="-77.00391610"/>
+  <node id="528878208" lat="38.89076680" lon="-77.00406510"/>
+  <node id="528878209" lat="38.89076790" lon="-77.00427430"/>
+  <node id="528878210" lat="38.89076860" lon="-77.00459280"/>
+  <node id="528878211" lat="38.89076830" lon="-77.00391860"/>
+  <node id="528878212" lat="38.89047950" lon="-77.00375100"/>
+  <node id="528878213" lat="38.89076810" lon="-77.00375030"/>
+  <node id="528878215" lat="38.89092430" lon="-77.00427420"/>
+  <node id="528878217" lat="38.89092540" lon="-77.00459200"/>
+  <node id="528878218" lat="38.89092360" lon="-77.00406430"/>
+  <node id="611391953" lat="38.89153620" lon="-77.00556090"/>
+  <node id="611391958" lat="38.89148450" lon="-77.00556110"/>
+  <node id="611391963" lat="38.89158080" lon="-77.00537740"/>
+  <node id="611391965" lat="38.89157110" lon="-77.00537090"/>
+  <node id="611393025" lat="38.89165840" lon="-77.00555180"/>
+  <node id="611393029" lat="38.89162960" lon="-77.00525720"/>
+  <node id="611393031" lat="38.89178320" lon="-77.00525680"/>
+  <node id="804638505" lat="38.89109890" lon="-77.00363270"/>
+  <node id="804638989" lat="38.89112410" lon="-77.00367710"/>
+  <node id="804640394" lat="38.89109860" lon="-77.00367680"/>
+  <node id="804640718" lat="38.89112440" lon="-77.00363300"/>
+  <node id="806918619" lat="38.89056140" lon="-77.00324370"/>
+  <node id="806918706" lat="38.89135090" lon="-77.00337380"/>
+  <node id="806918718" lat="38.89139520" lon="-77.00337490"/>
+  <node id="806918723" lat="38.89142340" lon="-77.00307220"/>
+  <node id="806918760" lat="38.89135520" lon="-77.00570820"/>
+  <node id="806918916" lat="38.89165840" lon="-77.00555040"/>
+  <node id="806919158" lat="38.89001250" lon="-77.00330730"/>
+  <node id="806919250" lat="38.89165020" lon="-77.00555020"/>
+  <node id="806919256" lat="38.89060500" lon="-77.00327030"/>
+  <node id="806919388" lat="38.89014060" lon="-77.00337640"/>
+  <node id="806919555" lat="38.89060890" lon="-77.00316080"/>
+  <node id="806919663" lat="38.89081440" lon="-77.00331450"/>
+  <node id="806919682" lat="38.89043340" lon="-77.00322090"/>
+  <node id="806919706" lat="38.89122810" lon="-77.00324630"/>
+  <node id="806919737" lat="38.89170960" lon="-77.00508450"/>
+  <node id="806919956" lat="38.89105890" lon="-77.00332590"/>
+  <node id="806919995" lat="38.89131100" lon="-77.00335830"/>
+  <node id="806920017" lat="38.89121530" lon="-77.00337770"/>
+  <node id="806920197" lat="38.89135660" lon="-77.00324360"/>
+  <node id="806920247" lat="38.89059800" lon="-77.00336190"/>
+  <node id="806920302" lat="38.89081310" lon="-77.00336730"/>
+  <node id="806920342" lat="38.89176980" lon="-77.00499410"/>
+  <node id="806920437" lat="38.89152680" lon="-77.00307350"/>
+  <node id="806920448" lat="38.89119630" lon="-77.00335900"/>
+  <node id="806920475" lat="38.89148700" lon="-77.00526530"/>
+  <node id="806920511" lat="38.89027990" lon="-77.00311660"/>
+  <node id="806920593" lat="38.89062880" lon="-77.00335930"/>
+  <node id="806920599" lat="38.89131450" lon="-77.00324400"/>
+  <node id="806920625" lat="38.89127880" lon="-77.00336010"/>
+  <node id="806920661" lat="38.89123740" lon="-77.00319130"/>
+  <node id="806920785" lat="38.89112440" lon="-77.00319300"/>
+  <node id="806920867" lat="38.89141800" lon="-77.00336540"/>
+  <node id="806920891" lat="38.89002970" lon="-77.00335710"/>
+  <node id="806920898" lat="38.89121530" lon="-77.00324620"/>
+  <node id="806920920" lat="38.89107600" lon="-77.00336340"/>
+  <node id="806921028" lat="38.89018060" lon="-77.00329400"/>
+  <node id="806921035" lat="38.89126650" lon="-77.00335990"/>
+  <node id="806921235" lat="38.89142040" lon="-77.00338080"/>
+  <node id="806921291" lat="38.89176970" lon="-77.00508520"/>
+  <node id="806921345" lat="38.89117350" lon="-77.00324580"/>
+  <node id="806921501" lat="38.89132270" lon="-77.00563860"/>
+  <node id="806921630" lat="38.89170890" lon="-77.00501740"/>
+  <node id="806921649" lat="38.89135870" lon="-77.00336020"/>
+  <node id="806921861" lat="38.89012160" lon="-77.00335200"/>
+  <node id="806921994" lat="38.89104510" lon="-77.00334980"/>
+  <node id="806922723" lat="38.89140590" lon="-77.00335640"/>
+  <node id="806922755" lat="38.89027090" lon="-77.00316170"/>
+  <node id="806923110" lat="38.89002960" lon="-77.00337670"/>
+  <node id="806923121" lat="38.89126580" lon="-77.00319220"/>
+  <node id="806923498" lat="38.89082250" lon="-77.00321570"/>
+  <node id="806923552" lat="38.89153370" lon="-77.00336650"/>
+  <node id="806923612" lat="38.89116170" lon="-77.00335770"/>
+  <node id="806924063" lat="38.89140790" lon="-77.00324330"/>
+  <node id="806924259" lat="38.89062130" lon="-77.00336940"/>
+  <node id="806924467" lat="38.89122850" lon="-77.00319120"/>
+  <node id="806924653" lat="38.89178850" lon="-77.00499390"/>
+  <node id="806924734" lat="38.89065660" lon="-77.00335960"/>
+  <node id="806924798" lat="38.89111000" lon="-77.00319440"/>
+  <node id="806924890" lat="38.89066380" lon="-77.00336830"/>
+  <node id="806924894" lat="38.89128650" lon="-77.00337470"/>
+  <node id="806924968" lat="38.89164990" lon="-77.00556320"/>
+  <node id="806925169" lat="38.89106570" lon="-77.00337250"/>
+  <node id="806926018" lat="38.89121760" lon="-77.00324620"/>
+  <node id="806926048" lat="38.89142030" lon="-77.00336540"/>
+  <node id="806926150" lat="38.89121580" lon="-77.00319190"/>
+  <node id="806926268" lat="38.89117390" lon="-77.00319140"/>
+  <node id="806926309" lat="38.89002610" lon="-77.00330740"/>
+  <node id="806926407" lat="38.89015310" lon="-77.00337650"/>
+  <node id="806926832" lat="38.89160590" lon="-77.00494880"/>
+  <node id="806926922" lat="38.89060900" lon="-77.00312260"/>
+  <node id="806927156" lat="38.89042100" lon="-77.00336160"/>
+  <node id="806927339" lat="38.89146530" lon="-77.00336650"/>
+  <node id="806927891" lat="38.89131740" lon="-77.00322440"/>
+  <node id="806927966" lat="38.89137980" lon="-77.00337470"/>
+  <node id="806928045" lat="38.89157710" lon="-77.00535630"/>
+  <node id="806928062" lat="38.89146850" lon="-77.00527930"/>
+  <node id="806928192" lat="38.89059660" lon="-77.00320020"/>
+  <node id="806928266" lat="38.89104460" lon="-77.00324730"/>
+  <node id="806928274" lat="38.89116310" lon="-77.00319350"/>
+  <node id="806928319" lat="38.89078600" lon="-77.00336720"/>
+  <node id="806928355" lat="38.89053620" lon="-77.00335560"/>
+  <node id="806928364" lat="38.89117360" lon="-77.00335790"/>
+  <node id="806928366" lat="38.89040780" lon="-77.00322590"/>
+  <node id="806928417" lat="38.89082240" lon="-77.00323890"/>
+  <node id="806928420" lat="38.89140650" lon="-77.00326690"/>
+  <node id="806928487" lat="38.89111620" lon="-77.00323680"/>
+  <node id="806928512" lat="38.89116270" lon="-77.00324570"/>
+  <node id="806928564" lat="38.89104440" lon="-77.00329210"/>
+  <node id="806928609" lat="38.89029690" lon="-77.00311670"/>
+  <node id="806928768" lat="38.89111470" lon="-77.00335720"/>
+  <node id="806928838" lat="38.89152690" lon="-77.00308330"/>
+  <node id="806928924" lat="38.89104920" lon="-77.00336730"/>
+  <node id="806929095" lat="38.89069040" lon="-77.00335820"/>
+  <node id="806929125" lat="38.89148550" lon="-77.00337950"/>
+  <node id="806929691" lat="38.89189200" lon="-77.00529670"/>
+  <node id="806929830" lat="38.89140370" lon="-77.00335640"/>
+  <node id="806930015" lat="38.89018040" lon="-77.00335170"/>
+  <node id="806930163" lat="38.89068280" lon="-77.00336840"/>
+  <node id="806930398" lat="38.89054500" lon="-77.00336160"/>
+  <node id="806930445" lat="38.89126730" lon="-77.00324430"/>
+  <node id="806930510" lat="38.89082340" lon="-77.00332560"/>
+  <node id="806930532" lat="38.89015960" lon="-77.00337650"/>
+  <node id="806930588" lat="38.89043360" lon="-77.00318670"/>
+  <node id="806930626" lat="38.89060570" lon="-77.00320020"/>
+  <node id="806930789" lat="38.89135870" lon="-77.00324360"/>
+  <node id="806930830" lat="38.89131480" lon="-77.00335830"/>
+  <node id="806930873" lat="38.89040760" lon="-77.00323700"/>
+  <node id="806930944" lat="38.89124710" lon="-77.00337800"/>
+  <node id="806930971" lat="38.89042100" lon="-77.00335480"/>
+  <node id="806931049" lat="38.89003180" lon="-77.00316510"/>
+  <node id="806931274" lat="38.89059580" lon="-77.00336190"/>
+  <node id="806931285" lat="38.89132520" lon="-77.00335850"/>
+  <node id="806931354" lat="38.89081510" lon="-77.00320110"/>
+  <node id="806931357" lat="38.89110970" lon="-77.00323670"/>
+  <node id="806931544" lat="38.89040810" lon="-77.00322080"/>
+  <node id="806931844" lat="38.89074560" lon="-77.00336890"/>
+  <node id="806931957" lat="38.89152870" lon="-77.00338000"/>
+  <node id="806931974" lat="38.89112410" lon="-77.00323700"/>
+  <node id="806932408" lat="38.89077910" lon="-77.00335870"/>
+  <node id="806932516" lat="38.89054530" lon="-77.00324360"/>
+  <node id="806932612" lat="38.89056180" lon="-77.00312230"/>
+  <node id="806932624" lat="38.89137210" lon="-77.00336030"/>
+  <node id="806932878" lat="38.89147950" lon="-77.00526040"/>
+  <node id="806933467" lat="38.89135800" lon="-77.00336020"/>
+  <node id="806933959" lat="38.89053680" lon="-77.00318730"/>
+  <node id="806933967" lat="38.89006670" lon="-77.00335160"/>
+  <node id="806934069" lat="38.89023170" lon="-77.00336030"/>
+  <node id="806934161" lat="38.89104890" lon="-77.00332990"/>
+  <node id="806934184" lat="38.89056930" lon="-77.00312240"/>
+  <node id="806934197" lat="38.89119620" lon="-77.00337390"/>
+  <node id="806934239" lat="38.89105980" lon="-77.00319380"/>
+  <node id="806934342" lat="38.89135610" lon="-77.00322440"/>
+  <node id="806934356" lat="38.89015970" lon="-77.00335160"/>
+  <node id="806934506" lat="38.89042110" lon="-77.00323740"/>
+  <node id="806934609" lat="38.89012150" lon="-77.00337620"/>
+  <node id="806934898" lat="38.89135710" lon="-77.00336020"/>
+  <node id="806935100" lat="38.89002680" lon="-77.00316510"/>
+  <node id="806935199" lat="38.89148570" lon="-77.00336670"/>
+  <node id="806935222" lat="38.89015670" lon="-77.00329380"/>
+  <node id="806935334" lat="38.89059670" lon="-77.00316080"/>
+  <node id="806935481" lat="38.89172120" lon="-77.00498650"/>
+  <node id="806935492" lat="38.89027090" lon="-77.00316510"/>
+  <node id="806935933" lat="38.89072880" lon="-77.00336890"/>
+  <node id="806936154" lat="38.89133320" lon="-77.00337350"/>
+  <node id="806936261" lat="38.89040860" lon="-77.00311740"/>
+  <node id="806936438" lat="38.89152680" lon="-77.00307500"/>
+  <node id="806936641" lat="38.89152880" lon="-77.00336650"/>
+  <node id="806936915" lat="38.89008030" lon="-77.00316470"/>
+  <node id="806937076" lat="38.89161010" lon="-77.00495100"/>
+  <node id="806937127" lat="38.89121540" lon="-77.00335920"/>
+  <node id="806937166" lat="38.89146520" lon="-77.00338030"/>
+  <node id="806937184" lat="38.89059630" lon="-77.00327060"/>
+  <node id="806937455" lat="38.89178320" lon="-77.00529690"/>
+  <node id="806937788" lat="38.89081450" lon="-77.00324940"/>
+  <node id="806937794" lat="38.89105910" lon="-77.00329230"/>
+  <node id="806937813" lat="38.89131750" lon="-77.00324400"/>
+  <node id="806938297" lat="38.89130340" lon="-77.00337490"/>
+  <node id="806938348" lat="38.89105930" lon="-77.00324740"/>
+  <node id="806938427" lat="38.89001220" lon="-77.00335700"/>
+  <node id="806938454" lat="38.89006650" lon="-77.00337690"/>
+  <node id="806938548" lat="38.89117350" lon="-77.00337360"/>
+  <node id="806938622" lat="38.89167770" lon="-77.00570740"/>
+  <node id="806938642" lat="38.89147860" lon="-77.00528600"/>
+  <node id="806938713" lat="38.89082330" lon="-77.00335380"/>
+  <node id="806938945" lat="38.89015650" lon="-77.00316490"/>
+  <node id="806939098" lat="38.89060390" lon="-77.00336920"/>
+  <node id="806939348" lat="38.89075340" lon="-77.00335850"/>
+  <node id="806939421" lat="38.89189150" lon="-77.00499310"/>
+  <node id="806939461" lat="38.89124720" lon="-77.00335970"/>
+  <node id="806939491" lat="38.89142150" lon="-77.00330980"/>
+  <node id="806939524" lat="38.89141850" lon="-77.00330980"/>
+  <node id="806939603" lat="38.89072020" lon="-77.00335830"/>
+  <node id="806939894" lat="38.89108350" lon="-77.00335680"/>
+  <node id="806939904" lat="38.89152790" lon="-77.00330470"/>
+  <node id="806939912" lat="38.89027970" lon="-77.00316470"/>
+  <node id="806940141" lat="38.89153420" lon="-77.00330490"/>
+  <node id="806940471" lat="38.89162210" lon="-77.00492160"/>
+  <node id="2504829672" lat="38.89152190" lon="-77.00515590"/>
+  <node id="4838579444" lat="38.89104500" lon="-77.00391790"/>
+  <node id="4838579463" lat="38.89020220" lon="-77.00391680"/>
+  <node id="4969633611" lat="38.89062610" lon="-77.00512730"/>
+  <node id="5339734767" lat="38.89067490" lon="-77.00375050"/>
+  <node id="5339734769" lat="38.89056030" lon="-77.00375080"/>
+  <node id="5344329909" lat="38.89023240" lon="-77.00316210"/>
+  <node id="5344329910" lat="38.89026380" lon="-77.00316160"/>
+  <node id="5344350769" lat="38.89104580" lon="-77.00441120"/>
+  <node id="5344371105" lat="38.89020290" lon="-77.00441550"/>
+  <node id="5344371107" lat="38.89013790" lon="-77.00362900"/>
+  <node id="5344380219" lat="38.89013770" lon="-77.00368160"/>
+  <node id="5344380220" lat="38.89011260" lon="-77.00368140"/>
+  <node id="5344380421" lat="38.89011290" lon="-77.00362880"/>
+  <node id="5344471689" lat="38.89062490" lon="-77.00375060"/>
+  <node id="8298743868" lat="38.89020240" lon="-77.00401940"/>
+  <node id="8461960868" lat="38.89158150" lon="-77.00500900"/>
+  <node id="8461961164" lat="38.89104560" lon="-77.00426410"/>
+  <way id="42363189">
+    <nd ref="528878197"/>
+    <nd ref="528878210"/>
+    <nd ref="528878217"/>
+    <nd ref="528878201"/>
+    <nd ref="528878197"/>
+  </way>
+  <way id="42363190">
+    <nd ref="528878192"/>
+    <nd ref="528878194"/>
+    <nd ref="528878193"/>
+    <nd ref="528878191"/>
+    <nd ref="528878192"/>
+  </way>
+  <way id="42363193">
+    <nd ref="528878209"/>
+    <nd ref="528878208"/>
+    <nd ref="528878218"/>
+    <nd ref="528878215"/>
+    <nd ref="528878209"/>
+  </way>
+  <way id="42363194">
+    <nd ref="4838579444"/>
+    <nd ref="528878211"/>
+    <nd ref="528878213"/>
+    <nd ref="5339734767"/>
+    <nd ref="5344471689"/>
+    <nd ref="5339734769"/>
+    <nd ref="528878212"/>
+    <nd ref="528878207"/>
+    <nd ref="4838579463"/>
+    <nd ref="8298743868"/>
+    <nd ref="5344371105"/>
+    <nd ref="528878173"/>
+    <nd ref="528878196"/>
+    <nd ref="528878195"/>
+    <nd ref="4969633611"/>
+    <nd ref="528878199"/>
+    <nd ref="528878198"/>
+    <nd ref="528878200"/>
+    <nd ref="5344350769"/>
+    <nd ref="8461961164"/>
+    <nd ref="4838579444"/>
+  </way>
+  <way id="42363195">
+    <nd ref="528878204"/>
+    <nd ref="528878205"/>
+    <nd ref="528878202"/>
+    <nd ref="528878203"/>
+    <nd ref="528878204"/>
+  </way>
+  <way id="66418900">
+    <nd ref="804640718"/>
+    <nd ref="804638505"/>
+    <nd ref="804640394"/>
+    <nd ref="804638989"/>
+    <nd ref="804640718"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="20050405"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732288">
+    <nd ref="806918916"/>
+    <nd ref="806919250"/>
+    <nd ref="806924968"/>
+    <nd ref="611391953"/>
+    <nd ref="611391958"/>
+    <nd ref="611391965"/>
+    <nd ref="611391963"/>
+    <nd ref="806928045"/>
+    <nd ref="806938642"/>
+    <nd ref="806928062"/>
+    <nd ref="806921501"/>
+    <nd ref="806918760"/>
+    <nd ref="806938622"/>
+    <nd ref="611393025"/>
+    <nd ref="806918916"/>
+    <tag k="addr:housenumber" v="100"/>
+    <tag k="addr:street" v="Maryland Avenue Northeast"/>
+    <tag k="building" v="office"/>
+    <tag k="building:levels" v="5"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0011"/>
+    <tag k="dcgis:square" v="0726"/>
+    <tag k="name" v="United Methodist Building"/>
+    <tag k="roof:levels" v="0"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732512">
+    <nd ref="806920599"/>
+    <nd ref="806930830"/>
+    <nd ref="806931285"/>
+    <nd ref="806936154"/>
+    <nd ref="806918706"/>
+    <nd ref="806934898"/>
+    <nd ref="806933467"/>
+    <nd ref="806930789"/>
+    <nd ref="806920197"/>
+    <nd ref="806934342"/>
+    <nd ref="806927891"/>
+    <nd ref="806937813"/>
+    <nd ref="806920599"/>
+    <tag k="addr:housenumber" v="111"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0024"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732535">
+    <nd ref="806928768"/>
+    <nd ref="806928487"/>
+    <nd ref="806931357"/>
+    <nd ref="806924798"/>
+    <nd ref="806934239"/>
+    <nd ref="806938348"/>
+    <nd ref="806928266"/>
+    <nd ref="806928564"/>
+    <nd ref="806937794"/>
+    <nd ref="806919956"/>
+    <nd ref="806934161"/>
+    <nd ref="806921994"/>
+    <nd ref="806928924"/>
+    <nd ref="806925169"/>
+    <nd ref="806920920"/>
+    <nd ref="806939894"/>
+    <nd ref="806928768"/>
+    <tag k="addr:housenumber" v="101"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0049"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732596">
+    <nd ref="806930626"/>
+    <nd ref="806919256"/>
+    <nd ref="806937184"/>
+    <nd ref="806931274"/>
+    <nd ref="806920247"/>
+    <nd ref="806939098"/>
+    <nd ref="806924259"/>
+    <nd ref="806920593"/>
+    <nd ref="806924734"/>
+    <nd ref="806924890"/>
+    <nd ref="806930163"/>
+    <nd ref="806929095"/>
+    <nd ref="806939603"/>
+    <nd ref="806935933"/>
+    <nd ref="806931844"/>
+    <nd ref="806939348"/>
+    <nd ref="806932408"/>
+    <nd ref="806928319"/>
+    <nd ref="806920302"/>
+    <nd ref="806938713"/>
+    <nd ref="806930510"/>
+    <nd ref="806919663"/>
+    <nd ref="806937788"/>
+    <nd ref="806928417"/>
+    <nd ref="806923498"/>
+    <nd ref="806931354"/>
+    <nd ref="806930626"/>
+    <tag k="addr:housenumber" v="23"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0043"/>
+    <tag k="dcgis:square" v="0759"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732622">
+    <nd ref="806928487"/>
+    <nd ref="806928768"/>
+    <nd ref="806923612"/>
+    <nd ref="806928512"/>
+    <nd ref="806928274"/>
+    <nd ref="806920785"/>
+    <nd ref="806931974"/>
+    <nd ref="806928487"/>
+    <tag k="addr:housenumber" v="103"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0049"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732732">
+    <nd ref="806930789"/>
+    <nd ref="806933467"/>
+    <nd ref="806921649"/>
+    <nd ref="806932624"/>
+    <nd ref="806927966"/>
+    <nd ref="806918718"/>
+    <nd ref="806929830"/>
+    <nd ref="806922723"/>
+    <nd ref="806928420"/>
+    <nd ref="806924063"/>
+    <nd ref="806930789"/>
+    <tag k="addr:housenumber" v="113"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0025"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732790">
+    <nd ref="806928838"/>
+    <nd ref="806936438"/>
+    <nd ref="806920437"/>
+    <nd ref="806918723"/>
+    <nd ref="806939491"/>
+    <nd ref="806939524"/>
+    <nd ref="806920867"/>
+    <nd ref="806926048"/>
+    <nd ref="806921235"/>
+    <nd ref="806937166"/>
+    <nd ref="806927339"/>
+    <nd ref="806935199"/>
+    <nd ref="806929125"/>
+    <nd ref="806931957"/>
+    <nd ref="806936641"/>
+    <nd ref="806923552"/>
+    <nd ref="806940141"/>
+    <nd ref="806939904"/>
+    <nd ref="806928838"/>
+    <tag k="addr:housenumber" v="115"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0008"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66732878">
+    <nd ref="806931274"/>
+    <nd ref="806937184"/>
+    <nd ref="806919256"/>
+    <nd ref="806930626"/>
+    <nd ref="806928192"/>
+    <nd ref="806935334"/>
+    <nd ref="806919555"/>
+    <nd ref="806926922"/>
+    <nd ref="806934184"/>
+    <nd ref="806932612"/>
+    <nd ref="806918619"/>
+    <nd ref="806932516"/>
+    <nd ref="806930398"/>
+    <nd ref="806931274"/>
+    <tag k="addr:housenumber" v="19"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0045"/>
+    <tag k="dcgis:square" v="0759"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733049">
+    <nd ref="806931544"/>
+    <nd ref="806936261"/>
+    <nd ref="806928609"/>
+    <nd ref="806920511"/>
+    <nd ref="806939912"/>
+    <nd ref="806935492"/>
+    <nd ref="806922755"/>
+    <nd ref="5344329910"/>
+    <nd ref="5344329909"/>
+    <nd ref="806934069"/>
+    <nd ref="806927156"/>
+    <nd ref="806930971"/>
+    <nd ref="806934506"/>
+    <nd ref="806930873"/>
+    <nd ref="806928366"/>
+    <nd ref="806931544"/>
+    <tag k="addr:housenumber" v="11"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0046"/>
+    <tag k="dcgis:square" v="0759"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733092">
+    <nd ref="806928512"/>
+    <nd ref="806923612"/>
+    <nd ref="806928364"/>
+    <nd ref="806938548"/>
+    <nd ref="806934197"/>
+    <nd ref="806920448"/>
+    <nd ref="806937127"/>
+    <nd ref="806926018"/>
+    <nd ref="806920898"/>
+    <nd ref="806926150"/>
+    <nd ref="806926268"/>
+    <nd ref="806921345"/>
+    <nd ref="806928512"/>
+    <tag k="addr:housenumber" v="105"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0815"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733103">
+    <nd ref="806938945"/>
+    <nd ref="806936915"/>
+    <nd ref="806931049"/>
+    <nd ref="806935100"/>
+    <nd ref="806926309"/>
+    <nd ref="806919158"/>
+    <nd ref="806938427"/>
+    <nd ref="806920891"/>
+    <nd ref="806923110"/>
+    <nd ref="806938454"/>
+    <nd ref="806933967"/>
+    <nd ref="806921861"/>
+    <nd ref="806934609"/>
+    <nd ref="806919388"/>
+    <nd ref="806926407"/>
+    <nd ref="806930532"/>
+    <nd ref="806934356"/>
+    <nd ref="806930015"/>
+    <nd ref="806921028"/>
+    <nd ref="806935222"/>
+    <nd ref="806938945"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733181">
+    <nd ref="806939421"/>
+    <nd ref="806924653"/>
+    <nd ref="806920342"/>
+    <nd ref="806921291"/>
+    <nd ref="806919737"/>
+    <nd ref="806921630"/>
+    <nd ref="806935481"/>
+    <nd ref="806940471"/>
+    <nd ref="806937076"/>
+    <nd ref="806926832"/>
+    <nd ref="8461960868"/>
+    <nd ref="2504829672"/>
+    <nd ref="806932878"/>
+    <nd ref="806920475"/>
+    <nd ref="806938642"/>
+    <nd ref="806928045"/>
+    <nd ref="611391963"/>
+    <nd ref="611393029"/>
+    <nd ref="611393031"/>
+    <nd ref="806937455"/>
+    <nd ref="806929691"/>
+    <nd ref="806939421"/>
+    <tag k="addr:housenumber" v="110"/>
+    <tag k="addr:street" v="Maryland Avenue Northeast"/>
+    <tag k="building" v="office"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0816"/>
+    <tag k="dcgis:square" v="0726"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733258">
+    <nd ref="806931544"/>
+    <nd ref="806928366"/>
+    <nd ref="806930873"/>
+    <nd ref="806934506"/>
+    <nd ref="806930971"/>
+    <nd ref="806928355"/>
+    <nd ref="806933959"/>
+    <nd ref="806930588"/>
+    <nd ref="806919682"/>
+    <nd ref="806931544"/>
+    <tag k="building" v="yes"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733458">
+    <nd ref="806920599"/>
+    <nd ref="806930445"/>
+    <nd ref="806921035"/>
+    <nd ref="806920625"/>
+    <nd ref="806924894"/>
+    <nd ref="806938297"/>
+    <nd ref="806919995"/>
+    <nd ref="806930830"/>
+    <nd ref="806920599"/>
+    <tag k="addr:housenumber" v="109"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0023"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="66733463">
+    <nd ref="806926018"/>
+    <nd ref="806937127"/>
+    <nd ref="806920017"/>
+    <nd ref="806930944"/>
+    <nd ref="806939461"/>
+    <nd ref="806921035"/>
+    <nd ref="806930445"/>
+    <nd ref="806923121"/>
+    <nd ref="806920661"/>
+    <nd ref="806924467"/>
+    <nd ref="806919706"/>
+    <nd ref="806926018"/>
+    <tag k="addr:housenumber" v="107"/>
+    <tag k="addr:street" v="2nd Street Northeast"/>
+    <tag k="building" v="house"/>
+    <tag k="dataset" v="buildings"/>
+    <tag k="dcgis:captureyear" v="19990331"/>
+    <tag k="dcgis:lot" v="0814"/>
+    <tag k="dcgis:square" v="0758"/>
+    <tag k="house" v="terraced"/>
+    <tag k="source" v="dcgis"/>
+  </way>
+  <way id="553692145">
+    <nd ref="5344380219"/>
+    <nd ref="5344380220"/>
+    <nd ref="5344380421"/>
+    <nd ref="5344371107"/>
+    <nd ref="5344380219"/>
+    <tag k="building" v="yes"/>
+  </way>
+  <relation id="286501">
+    <member type="w" ref="42363189" role="inner"/>
+    <member type="w" ref="42363194" role="outer"/>
+    <member type="w" ref="42363193" role="inner"/>
+    <member type="w" ref="42363190" role="inner"/>
+    <member type="w" ref="42363195" role="inner"/>
+    <tag k="addr:city" v="Washington"/>
+    <tag k="addr:housenumber" v="1"/>
+    <tag k="addr:postcode" v="20543"/>
+    <tag k="addr:state" v="DC"/>
+    <tag k="addr:street" v="1st Street Northeast"/>
+    <tag k="amenity" v="courthouse"/>
+    <tag k="architect" v="Cass Gilbert (1867 – 1934)"/>
+    <tag k="building" v="office"/>
+    <tag k="building:levels" v="5"/>
+    <tag k="building:wikidata" v="Q1579670"/>
+    <tag k="building:wikipedia" v="en:United States Supreme Court Building"/>
+    <tag k="contact:phone" v="+1 202-479-3000"/>
+    <tag k="dcgis:address" v="1 1st St, NE"/>
+    <tag k="dcgis:aid" v="0"/>
+    <tag k="dcgis:area" v="8139.00238"/>
+    <tag k="dcgis:gis" v="HSE_0550"/>
+    <tag k="dcgis:label" v="Supreme Court (NR Exempt)"/>
+    <tag k="dcgis:length" v="708.475039198"/>
+    <tag k="dcgis:list_info" v="Reg"/>
+    <tag k="dcgis:nr_eligibl" v="0"/>
+    <tag k="dcgis:objectid" v="254"/>
+    <tag k="dcgis:ssl" v="0728 0843"/>
+    <tag k="dcgis:update_date" v="Mon Mar 21 00:00:00 UTC 2005"/>
+    <tag k="height" v="28"/>
+    <tag k="name" v="Supreme Court of the United States"/>
+    <tag k="name:br" v="Lez-veur ar Stadoù-Unanet"/>
+    <tag k="name:de" v="Oberster Gerichtshof der Vereinigten Staaten"/>
+    <tag k="name:en" v="Supreme Court of the United States"/>
+    <tag k="name:es" v="Corte Suprema de los Estados Unidos"/>
+    <tag k="name:fr" v="Cour suprême des États-Unis"/>
+    <tag k="name:hi" v="संयुक्त राज्य अमेरिका का उच्चतम न्यायालय"/>
+    <tag k="name:pt" v="Suprema Corte dos Estados Unidos"/>
+    <tag k="name:zh" v="美国最高法院"/>
+    <tag k="office" v="court"/>
+    <tag k="opening_hours" v="Mo-Fr 09:00-15:00"/>
+    <tag k="short_name" v="SCOTUS"/>
+    <tag k="tourism" v="attraction"/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="website" v="https://www.supremecourt.gov/"/>
+    <tag k="wikidata" v="Q1579670"/>
+    <tag k="wikimedia_commons" v="File:USSupremeCourtWestFacade.JPG"/>
+    <tag k="wikipedia" v="en:Supreme Court of the United States"/>
+    <tag k="year_of_construction" v="1935"/>
+  </relation>
+</osm>

@@ -1,0 +1,15 @@
+{
+  "replace": [
+    {
+      "osm_type": "way",
+      "osm_id": 766761337,
+      "kind": "obelisk",
+      "base_m": 16.802,
+      "top_m": 10.503,
+      "shaft_m": 152.4,
+      "apex_m": 169.164,
+      "material": "stone",
+      "note": "NPS dimensions: base 55 ft 1.5 in, shaft top 34 ft 5.5 in, shaft 500 ft, pyramidion 55 ft, total 555 ft. The OSM height tag is 169.294 m (555 ft 5.125 in). The square is centered on the shaft; the east entrance pavilion stays a separate part."
+    }
+  ]
+}

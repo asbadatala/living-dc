@@ -198,18 +198,21 @@ def choose_features(features: list[Feature], target: Target) -> tuple[list[tuple
     return chosen, zone
 
 
-def _apply_override(target: Target, chosen, pieces: list):
+def _load_spec(target: Target):
     path = OVERRIDES / f"{target.id}.json"
-    if not path.exists():
-        return chosen, pieces
-    spec = json.loads(path.read_text(encoding="utf8"))
-    from landmarks_osm.overrides import apply_override
-
-    return apply_override(target, chosen, pieces, spec)
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf8"))
 
 
 def mesh_landmark(features: list[Feature], target: Target) -> LandmarkMesh:
     chosen, _zone = choose_features(features, target)
+    spec = _load_spec(target)
+    extras = []
+    if spec:
+        from landmarks_osm.overrides import prepare
+
+        chosen, extras = prepare(target, chosen, spec)
     pieces = []
     for feature, polys in chosen:
         height, min_h, roof_h, angle = part_heights(feature.tags)
@@ -232,7 +235,7 @@ def mesh_landmark(features: list[Feature], target: Target) -> LandmarkMesh:
             )
             if len(piece.triangles):
                 pieces.append(piece)
-    chosen, pieces = _apply_override(target, chosen, pieces)
+    pieces.extend(p for p in extras if len(p.triangles))
     if not pieces:
         raise RuntimeError(f"{target.id}: OSM parts produced an empty mesh")
     vertices = np.vstack([p.vertices for p in pieces]).astype(np.float32)

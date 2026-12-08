@@ -1,0 +1,48 @@
+{
+  "drop_min_height_m": 49.4,
+  "retag": [
+    {
+      "osm_type": "way",
+      "osm_ids": [311181726, 311181727, 657315658, 507459309, 507459310, 507459311, 507459312, 507459313],
+      "building:material": "marble",
+      "roof:material": "stone",
+      "note": "OSM tags the wing roofs copper. The Capitol is marble and painted cast iron, so the wings, center block and turrets stay light stone."
+    }
+  ],
+  "revolve": {
+    "segments": 64,
+    "material": "stone",
+    "statue_material": "metal",
+    "statue_from_z": 82.0,
+    "note": "Replaces the stacked dome rings and the Statue of Freedom. The outer dome follows the OSM spherical cap (radius 13.42 m, eaves 55.3 m, rise 12 m) out to the tholos. The tip is 288 ft (87.7824 m), the Architect of the Capitol figure to the top of the statue. Wings, drum and terraces stay OSM extrusions. Origin is the centroid of the dropped rings.",
+    "profile": [
+      [16.4, 49.4],
+      [14.75, 49.4],
+      [14.75, 51.8],
+      [13.42, 51.8],
+      [13.42, 55.3],
+      [12.481, 59.7107],
+      [11.273, 61.811],
+      [9.931, 63.3713],
+      [8.589, 64.5205],
+      [7.247, 65.4],
+      [6.173, 65.955],
+      [5.35, 66.3052],
+      [5.35, 67.3],
+      [3.71, 67.3],
+      [3.71, 70.2],
+      [3.08, 70.2],
+      [3.08, 74.8],
+      [3.71, 74.8],
+      [3.71, 76.2],
+      [1.55, 76.2],
+      [1.55, 78.7],
+      [1.317, 80.2803],
+      [1.085, 80.8424],
+      [0.94, 81.0854],
+      [0.7, 84.2],
+      [0.35, 86.4],
+      [0.0, 87.7824]
+    ]
+  }
+}
