@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, readdirSync } from 'fs';
+import { gunzipSync } from 'zlib';
+import { join } from 'path';
+import { decodeTile } from '../web/src/engine/codec.ts';
 import {
   MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkGround, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, tilesKeptNear, whiteHouseMesh,
+  keepFootprints, landmarkGround, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
   type Built,
 } from '../web/src/engine/landmarks.ts';
 
@@ -72,6 +76,47 @@ describe('white house', () => {
     let groups = 0, prev = -1e9;
     for (const x of xs) { if (x - prev > 1.2) groups++; prev = x; }
     expect(groups).toBe(PORTICO.columns);
+  });
+});
+
+function isInjected(name: string): boolean {
+  return name.includes('©') || landmarkKind(name) !== null;
+}
+
+describe('pinned DC pack', () => {
+  const dir = join(process.cwd(), 'web/public/city/b');
+  const pack = existsSync(dir);
+  (pack ? it : it.skip)('has no generic pick box overlapping an injected landmark after client repair', () => {
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.bin.gz')) continue;
+      const u = gunzipSync(readFileSync(join(dir, f)));
+      const { head, s } = decodeTile(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength));
+      if (!s.info) continue;
+      const [tx, ty] = f.replace('.bin.gz', '').split('_').map(Number);
+      const state = { p: s.p!.slice(), a: s.a!.slice(), i: s.i!.slice(), info: s.info!.slice() };
+      repairLandmarkTile(head, state, tx, ty);
+      suppressLandmarkOverlaps(head, state, tx, ty);
+      const names = head.names ?? [], info = state.info;
+      const cx = tx * 1000 + 500, cz = -(ty * 1000 + 500);
+      const boxes: { nm: string; inj: boolean; box: { x0: number; x1: number; z0: number; z1: number } }[] = [];
+      for (let r = 0; r < info.length / 7; r++) {
+        const nm = names[info[r * 7 + 6]] ?? '';
+        boxes.push({
+          nm, inj: isInjected(nm),
+          box: {
+            x0: cx + info[r * 7] / 4, x1: cx + info[r * 7 + 2] / 4,
+            z0: cz - info[r * 7 + 3] / 4, z1: cz - info[r * 7 + 1] / 4,
+          },
+        });
+      }
+      for (const lm of boxes.filter((b) => b.inj)) {
+        for (const sh of boxes.filter((b) => !b.inj)) {
+          const x0 = Math.max(lm.box.x0, sh.box.x0), x1 = Math.min(lm.box.x1, sh.box.x1);
+          const z0 = Math.max(lm.box.z0, sh.box.z0), z1 = Math.min(lm.box.z1, sh.box.z1);
+          expect(x1 <= x0 || z1 <= z0, `${f}: ${lm.nm} still overlaps ${sh.nm}`).toBe(true);
+        }
+      }
+    }
   });
 });
 
@@ -153,6 +198,24 @@ describe('tile repair', () => {
     expect(p[1] / 16).toBeGreaterThan(2.5);
     expect(p[5] / 16).toBeCloseTo(1.625, 5);
   });
+  it('drops a generic shell that shares a landmark footprint', () => {
+    const credited = [vert(0, 0, 0), vert(18, 0, 0), vert(18, 14, 169), vert(0, 14, 169)];
+    const shell = [vert(1, 1, 0), vert(22, 1, 0), vert(22, 16, 169), vert(1, 16, 169)];
+    const all = [...credited, ...shell];
+    const p = Int16Array.from(all.flat());
+    const a = new Uint8Array(all.length * 4);
+    const faces = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+    const info = Int16Array.from([
+      Math.round(0 * 4), Math.round(0 * 4), Math.round(18 * 4), Math.round(14 * 4), 0, Math.round(169 * 4), 1,
+      Math.round(1 * 4), Math.round(1 * 4), Math.round(22 * 4), Math.round(16 * 4), 0, Math.round(169 * 4), 2,
+    ]);
+    const s = { p, a, i: Uint16Array.from(faces), info };
+    const head = { names: ['', 'Washington Monument · © OpenStreetMap contributors', 'i3s-530-0'] };
+    expect(suppressLandmarkOverlaps(head, s, 0, 0)).toBe(true);
+    expect(s.info.length / 7).toBe(1);
+    expect(s.i.length).toBe(6);
+  });
+
   it('reads the Cathedral and the Castle above sea level', () => {
     expect(landmarkGround(110.5, true, 0)).toBe(110.5);
     expect(Math.round(110.5 * 3.281)).toBe(363);

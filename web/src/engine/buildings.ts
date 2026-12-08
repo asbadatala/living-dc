@@ -15,7 +15,7 @@ void main(){
   REFLCLIP
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
   ${'' /* a landmark's far hull is a windowed box. Drop it where the full mesh stands, including a hull that straddles the tile edge and escapes the cell mask */}
-  if(uMode>1.5){ for(int i=0;i<8;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } }
+  if(uKeepN>0.&&int(vA.w+.5)!=4&&int(vA.w+.5)!=7){ for(int i=0;i<8;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } }
   vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
   int st=int(vA.x+.5); float r=floor(vA.y+.5)/255., H=floor(vA.z+.5); int tint=int(vA.w+.5); float r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); float px=max(length(dFdx(vP)),length(dFdy(vP)));
   vec3 wall,roof; float fh=3.3, ww=2.6, wf=.46, wfh=.5; float glass=0.;
