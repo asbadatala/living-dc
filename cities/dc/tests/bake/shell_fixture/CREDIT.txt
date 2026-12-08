@@ -1,0 +1,4 @@
+Two leaf geometries from DCGIS "Buildings 3D Scene - 2024"
+(I3S layer 3D_Buildings_2024_Maximum_Height_Web_Scene_WSL1, resources 969 and 530).
+Licence: CC BY 4.0. Credit: District of Columbia.
+Excerpted only so the shell decoder can be tested offline. Not a redistribution of the layer.

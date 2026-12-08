@@ -5,7 +5,7 @@ Each parallel stream edits only its own heading below.
 
 ## I3S shell and terrain (stream a)
 
-_To be filled by stream (a)._ DCGIS Buildings 3D Scene 2024 (CC BY 4.0), ODbL OSM/Overture, Terrarium attribution.
+Building meshes are the District of Columbia's **Buildings 3D Scene - 2024** (DCGIS / Office of the Chief Technology Officer), served as I3S from `3D_Buildings_2024_Maximum_Height_Web_Scene_WSL1`, **CC BY 4.0**. Credit: District of Columbia. Lidar flown March 2024; returns inside the U.S. Secret Service redaction boundary are absent from the layer. Streets, water, and place names are **OpenStreetMap** (ODbL; https://www.openstreetmap.org/copyright) from the Geofabrik District of Columbia extract. Water polygons also use **Overture Maps** (ODbL). Terrain is **AWS Terrarium** elevation tiles (Mapzen Terrarium / AWS Open Data). The downtown slice and the full-city shell are baked offline; the running site does not call ArcGIS.
 
 
 ## OSM landmarks (stream b)

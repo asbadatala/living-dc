@@ -401,6 +401,11 @@ BYT = collections.defaultdict(list)
 for k, (a, b) in enumerate(bt): BYT[(int(a), int(b))].append(k)
 BAREA = shapely.area(bg) if len(bg) else np.zeros(0)
 log('overture buildings', len(rows), 'osm buildings', len(OB), 'areas', len(HOODS))
+# A city may bake surveyed meshes (DC I3S) instead of extruding Overture footprints.
+# $GEO/i3s/buildings.pkl: {(tx,ty): [(name, kind, verts Nx3, faces Mx3), ...]}.
+_i3s_path = os.path.join(GEO, 'i3s', 'buildings.pkl')
+I3S = pickle.load(open(_i3s_path, 'rb')) if os.path.exists(_i3s_path) else None
+if I3S is not None: log('i3s meshes', sum(len(v) for v in I3S.values()), 'tiles', len(I3S))
 
 def hood_at(x, n):
     r = HTREE.query(shapely.points(x, n), predicate='within'); return HOODS[r[0]][0] if len(r) else ''
@@ -508,7 +513,20 @@ def building_tile(tx, ty):
         if name: k = names.setdefault(name, len(names) + 1)
         info.append([round((x_0 - ox) * 4), round((n_0 - on) * 4), round((x_1 - ox) * 4), round((n_1 - on) * 4), round(z0 * 4), round(top * 4), k])
 
-    ks = BYT.get((tx, ty), [])
+    if I3S is not None:
+        for nm, _ty, v, f in I3S.get((tx, ty), ()):
+            if len(v) < 3 or len(f) < 1: continue
+            z0, top = float(np.min(v[:, 2])), float(np.max(v[:, 2]))
+            r = rnd01(float(np.mean(v[:, 0])), float(np.mean(v[:, 1])))
+            sty = STY['stone'] if top - z0 > 18 else STY['concrete']
+            B.add(np.asarray(v), z0, sty, r, np.asarray(f).reshape(-1), top, ox, on, 0)
+            rec(float(np.min(v[:, 0])), float(np.min(v[:, 1])), float(np.max(v[:, 0])), float(np.max(v[:, 1])), z0, top, nm or '')
+            hull = shapely.convex_hull(shapely.multipoints(np.asarray(v[:, :2], dtype=np.float64)))
+            if getattr(hull, 'geom_type', '') == 'Polygon' and hull.area > 12:
+                bld_geoms.append(hull); emit_mid(hull, z0, top, sty, r, 0)
+        ks = []
+    else:
+        ks = BYT.get((tx, ty), [])
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
@@ -653,7 +671,9 @@ if __name__ == '__main__':
                 if mn: man['m'].append((tx, ty))
                 if tn or ln: man['t'].append((tx, ty))
                 far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
-    for (tx, ty), items in far.items():
+    for (tx, ty), items in sorted(far.items()):
+        # Completion order is not stable; far meshes must be, or the checksum moves every bake.
+        items = sorted(items, key=lambda t: (round(float(np.mean(t[0][:, 0])), 2), round(float(np.mean(t[0][:, 1])), 2), round(float(t[5]), 2), int(t[2])))
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
         for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)
         if B.n: write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); man['l'].append((tx, ty)); tot['lv'] += B.n
@@ -671,6 +691,7 @@ if __name__ == '__main__':
         if name and c <= 5:
             p = g.interpolate(.5, normalized=True); k = (name, round(p.x / 2500), round(p.y / 2500))
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
+    for k in man: man[k].sort()
     json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})
