@@ -1,0 +1,54 @@
+{
+  "layer": "Buildings_SLP",
+  "item": "8fd9ea00c27946bdabf01695437602dc",
+  "features": [
+    {
+      "id": "washington-monument",
+      "file": "washington-monument.i3s.gz",
+      "node": "33-0-0-0-0-2",
+      "featureId": 79392,
+      "kind": "obelisk",
+      "anchor": [
+        -8575366.583618794,
+        4706356.9329609815,
+        22.386500000000524
+      ]
+    },
+    {
+      "id": "smithsonian-castle",
+      "file": "smithsonian-castle.i3s.gz",
+      "node": "34-0-0-0-2-1",
+      "featureId": 79848,
+      "kind": "castle",
+      "anchor": [
+        -8574082.641914174,
+        4705578.9794664765,
+        18.65700000000652
+      ]
+    },
+    {
+      "id": "loc-jefferson",
+      "file": "loc-jefferson.i3s.gz",
+      "node": "29-0-0-1-2-2",
+      "featureId": 79572,
+      "kind": "dome",
+      "anchor": [
+        -8572001.51720435,
+        4706050.384128401,
+        41.99674999999843
+      ]
+    },
+    {
+      "id": "white-house",
+      "file": "white-house.i3s.gz",
+      "node": "33-0-0-0-0-2",
+      "featureId": 73050,
+      "kind": "house",
+      "anchor": [
+        -8575366.583618794,
+        4706356.9329609815,
+        22.386500000000524
+      ]
+    }
+  ]
+}
