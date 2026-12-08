@@ -5,7 +5,7 @@ import { join } from 'path';
 import { decodeTile } from '../web/src/engine/codec.ts';
 import {
   MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkGround, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
+  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
   type Built,
 } from '../web/src/engine/landmarks.ts';
 
@@ -221,7 +221,13 @@ describe('tile repair', () => {
     expect(Math.round(110.5 * 3.281)).toBe(363);
     expect(landmarkGround(7.3, true, 0)).toBeCloseTo(7.3, 5);
     expect(Math.round(7.3 * 3.281)).toBe(24);
+    expect(landmarkGround(0, true, 12.4)).toBe(12.4);
     expect(landmarkGround(0, false, 114.75)).toBe(114.75);
     expect(landmarkGround(null, false, 9.3)).toBe(9.3);
+  });
+  it('uses the obelisk apex for the Monument, so both cards say 555 ft', () => {
+    expect(Math.round(landmarkHeight('Washington Monument', 4, 173.25, 169) * 3.281)).toBe(555);
+    expect(Math.round(landmarkHeight('Washington Monument', 0, MONUMENT.apex, 169) * 3.281)).toBe(555);
+    expect(Math.round(169 * 3.281)).toBe(554);
   });
 });

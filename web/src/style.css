@@ -70,6 +70,7 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
 
 @media(max-width:840px),(pointer:coarse){
   .ib{width:44px;height:44px}
+  .card .acts button{min-width:44px;min-height:44px;padding:10px 16px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
   .feedhead{min-width:44px;min-height:44px;padding:10px 12px;box-sizing:border-box}
   .mast .by a,.credits a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;padding:0 2px}
   .panel,.drawer{background:#161b20}
@@ -78,7 +79,9 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
   .feedbox{bottom:72px}
 }
 @media(max-width:760px){
-  .rail{flex-wrap:wrap;row-gap:2px;justify-content:flex-start}
-  .mast{top:118px}
+  .rail{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:0;padding:4px 2px;scrollbar-width:none}
+  .rail .ib{flex:none}
+  .rail::-webkit-scrollbar{display:none}
+  .mast{top:68px}
   body:has(.panel:not([hidden])) .status,body:has(.panel:not([hidden])) .feedbox,body:has(.drawer:not([hidden])) .status,body:has(.drawer:not([hidden])) .feedbox{visibility:hidden}
 }
