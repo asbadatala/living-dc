@@ -1,0 +1,103 @@
+# Staging/production deploy to Ankit's VPS over SSH. Skips cleanly when deploy secrets are unset.
+name: dc-deploy
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Compose profile (tunnel, caddy, or none)
+        default: tunnel
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'shared/**'
+      - 'web/**'
+      - 'cities/dc/**'
+      - 'compose.yaml'
+      - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dc-deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dc-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip when deploy secrets are absent
+        id: gate
+        env:
+          H: ${{ secrets.DC_DEPLOY_HOST }}
+          K: ${{ secrets.DC_DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$H" ] || [ -z "$K" ]; then
+            echo "DC_DEPLOY_HOST or DC_DEPLOY_SSH_KEY not set; skipping deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure SSH
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DC_DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DC_DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Deploy over SSH
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          SSH_USER: ${{ secrets.DC_DEPLOY_USER }}
+          SSH_HOST: ${{ secrets.DC_DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ secrets.DC_DEPLOY_PATH }}
+          PROFILE: ${{ github.event.inputs.profile || 'tunnel' }}
+        run: |
+          set -e
+          U="${SSH_USER:-ubuntu}"
+          D="${DEPLOY_PATH:-/opt/living-dc}"
+          H="$U@$SSH_HOST"
+          git archive HEAD | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$H" "mkdir -p '$D' && tar -xf - -C '$D'"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$H" \
+            "cd '$D' && export COMPOSE_FILE=compose.yaml:cities/dc/deploy/compose.override.yaml CITY=dc COMPOSE_PROJECT_NAME=living-dc && \
+             P=$PROFILE; PROFILE_ARG=\$([ \"\$P\" = none ] || echo --profile \$P); \
+             docker compose \$PROFILE_ARG up -d --build --remove-orphans && docker image prune -f >/dev/null"
+          echo "waiting for local health"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$H" \
+            "cd '$D' && export COMPOSE_FILE=compose.yaml:cities/dc/deploy/compose.override.yaml COMPOSE_PROJECT_NAME=living-dc && \
+             for i in \$(seq 1 24); do \
+               cid=\$(docker compose ps -q app 2>/dev/null); \
+               [ -n \"\$cid\" ] || { sleep 5; continue; }; \
+               s=\$(docker inspect -f '{{.State.Health.Status}}' \"\$cid\" 2>/dev/null || echo starting); \
+               [ \"\$s\" = healthy ] && break; sleep 5; \
+             done; curl -fsS localhost:8787/api/health"
+
+      - name: Public health check
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          PUB: ${{ secrets.DC_PUBLIC_URL }}
+        run: |
+          if [ -z "$PUB" ]; then
+            echo "DC_PUBLIC_URL unset; skipping public health check."
+            exit 0
+          fi
+          curl -fsS "$PUB/api/health" | tee health.json
+          node -e "const h=require('./health.json'); if(!h.ok){console.error('health not ok'); process.exit(1)}"
+
+      - name: Notify on failure
+        if: failure() && steps.gate.outputs.skip != 'true'
+        env:
+          HOOK: ${{ secrets.DC_HEALTH_WEBHOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then exit 0; fi
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\":\"Living DC deploy failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "$HOOK" || true

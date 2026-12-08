@@ -1,0 +1,19 @@
+# Living Washington DC — use with the root compose file:
+#   export COMPOSE_FILE=compose.yaml:cities/dc/deploy/compose.override.yaml
+#   export CITY=dc
+#   export COMPOSE_PROJECT_NAME=living-dc
+#   docker compose --profile tunnel up -d --build
+name: living-dc
+
+services:
+  app:
+    image: living-dc
+    environment:
+      CITY: dc
+    mem_limit: 1536m
+
+  tunnel:
+    profiles: [tunnel]
+
+  caddy:
+    profiles: [caddy]
