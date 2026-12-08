@@ -2,7 +2,7 @@ import { crc32 } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gtfsBundle, gtfsStops, gtfsTrips, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
+import { gtfsBundle, gtfsStops, gtfsTrips, stripRoutePrefix, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
 import { indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
 import { ROOT } from '../server/src/core/load.ts';
 
@@ -51,6 +51,13 @@ describe('rider-facing names', () => {
     expect(transitLabel('Fairfax Dr & N Vermont St')).toBe('Fairfax Dr & N Vermont St');
     expect(transitLabel('Monument Dr - DOWNTOWN D.C.')).toBe('Monument Dr – Downtown D.C.');
     expect(transitLabel('699 DOWNTOWN D.C.')).toBe('699 Downtown D.C.');
+    expect(transitLabel('H ST NE+UNION STATION GARAGE')).toBe('H St NE & Union Station Garage');
+    expect(stripRoutePrefix('699 Monument Dr', '699')).toBe('Monument Dr');
+    expect(stripRoutePrefix('401 Tysons West Park', '401')).toBe('Tysons West Park');
+    expect(stripRoutePrefix(transitLabel('699 DOWNTOWN D.C.'), '699')).toBe('Downtown D.C.');
+    expect(stripRoutePrefix('699', '699')).toBe('699');
+    expect(stripRoutePrefix('Monument Dr – Downtown D.C.', '699')).toBe('Monument Dr – Downtown D.C.');
+    expect(stripRoutePrefix('4011 Something Else', '401')).toBe('4011 Something Else');
   });
 });
 
@@ -95,6 +102,18 @@ describe('trip updates', () => {
       { stop: 'Clarendon', min: 7 },
       { stop: 'Ballston', min: 12 },
     ]);
+  });
+
+  it('names a short stop id from stop_code and skips an id with no name', () => {
+    const text = 'stop_id,stop_code,stop_name\n1003869,28327,H ST NE+UNION STATION GARAGE\n';
+    const names = gtfsStops(text);
+    expect(names['28327']).toBe('H St NE & Union Station Garage');
+    expect(names['1003869']).toBe('H St NE & Union Station Garage');
+    const soon = (now + 180) * 1000;
+    expect(nextStops([{ stop: '28327', seq: 1, t: soon }], names, now * 1000)).toEqual([
+      { stop: 'H St NE & Union Station Garage', min: 3 },
+    ]);
+    expect(nextStops([{ stop: '28327', seq: 1, t: soon }], {}, now * 1000)).toEqual([]);
   });
 
   it('joins a vehicle that has no trip id by vehicle id', () => {

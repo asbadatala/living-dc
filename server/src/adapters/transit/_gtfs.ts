@@ -81,7 +81,7 @@ const QUAD = /^(NW|NE|SW|SE)$/i;
 export function transitLabel(raw: string): string {
   if (raw === 'Out of service / no trip') return raw;
   const words: string[] = [];
-  for (const tok of raw.replace(/@/g, ' & ').replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ').split(/[\s,]+/)) {
+  for (const tok of raw.replace(/[@+]/g, ' & ').replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ').split(/[\s,]+/)) {
     const trimmed = tok.trim();
     if (trimmed === '-' || trimmed === '–' || trimmed === '—') { if (words.at(-1) !== '–') words.push('–'); continue; }
     const bare = trimmed.replace(/^[^A-Za-z0-9&]+|[^A-Za-z0-9&]+$/g, '');
@@ -93,6 +93,21 @@ export function transitLabel(raw: string): string {
   while (words.at(-1) === '&' || words.at(-1) === '–') words.pop();
   return words.join(' ');
 }
+
+/**
+ * A headsign often repeats the route number ("699 Monument Dr"). The number is already the card's
+ * headline, so it comes off here. A headsign that is only the number stays, so the row is not blank.
+ */
+export function stripRoutePrefix(headsign: string, short?: string): string {
+  const s = (short ?? '').trim();
+  if (!s || !headsign || headsign === 'Out of service / no trip') return headsign;
+  const esc = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^${esc}(?:\\s*[–—-]\\s*|\\s+)`, 'i').exec(headsign);
+  if (!m) return headsign;
+  const rest = headsign.slice(m[0].length).trim();
+  return rest || headsign;
+}
+
 function labelWord(w: string): string {
   // "D.C." and "U.S." stay initials. A trailing period is restored so the token reads as a name.
   if (/^(?:[A-Za-z]\.)+[A-Za-z]?$/.test(w)) return w.replace(/[A-Za-z]/g, (c) => c.toUpperCase()).replace(/\.$/, '') + '.';
@@ -115,10 +130,16 @@ export function gtfsTrips(text: string): Record<string, GtfsTrip> {
   }
   return out;
 }
-/** stops.txt names, keyed by stop_id. */
+/** stops.txt names, keyed by stop_id and, when it differs, by stop_code. A realtime feed may use either. */
 export function gtfsStops(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const r of csv(text)) if (r.stop_id && r.stop_name) out[r.stop_id] = transitLabel(r.stop_name) || r.stop_name;
+  for (const r of csv(text)) {
+    if (!r.stop_name) continue;
+    const name = transitLabel(r.stop_name) || r.stop_name;
+    if (r.stop_id) out[r.stop_id] = name;
+    const code = (r.stop_code ?? '').trim();
+    if (code && code !== r.stop_id) out[code] = name;
+  }
   return out;
 }
 /** routes, trips and stops from one static GTFS zip. Kept in memory by the caller; nothing is written. */
