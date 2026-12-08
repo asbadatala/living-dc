@@ -84,6 +84,20 @@ export interface City {
   credit?: boolean;
   /** Entity `source` ids never written to moving-frame history (e.g. bikeshare, WMATA when enabled). */
   noHistory?: string[];
+  /**
+   * Optional products baked beside the tiles. Each is fetched only when true.
+   * A city that does not bake them leaves the flag false so the page does not 404.
+   */
+  products?: Partial<Record<Product, boolean>>;
+}
+
+/** Baked products a city may ship next to its tiles. Absent or false: do not fetch. */
+export const PRODUCTS = ['future', 'tours', 'past', 'overlays', 'years'] as const;
+export type Product = (typeof PRODUCTS)[number];
+
+/** Whether this city baked that optional product. */
+export function hasProduct(name: Product, c: City = CITY): boolean {
+  return c.products?.[name] === true;
 }
 
 /** Whether replay history must omit entities from this source. */
@@ -140,6 +154,10 @@ export function check(c: any, id: string): City {
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
   if (c.noHistory !== undefined && (!Array.isArray(c.noHistory) || c.noHistory.some((x: unknown) => typeof x !== 'string' || !x))) bad('"noHistory" is a list of source id strings');
+  if (c.products !== undefined) {
+    if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');
+    for (const [k, v] of Object.entries(c.products)) if (!PRODUCTS.includes(k as Product) || typeof v !== 'boolean') bad(`"products.${k}" is not a known on/off flag`);
+  }
   return c as City;
 }
 

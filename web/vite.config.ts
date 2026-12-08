@@ -14,7 +14,7 @@ const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png'
 /** The city in use (CITY, boston when unset): its facts inlined for the browser, its words in the page, its own static files served and shipped. */
 const city: Plugin = {
   name: 'city',
-  config: () => ({ define: { __CITY__: JSON.stringify(CITY) } }),
+  config: () => ({ define: { __CITY__: JSON.stringify(CITY), __HAS_PREVIEW__: existsSync(join(cityStatic, 'media/preview.mp4')) } }),
   transformIndexHtml(html) {
     const boot = existsSync(join(cityDir, 'boot.svg')) ? readFileSync(join(cityDir, 'boot.svg'), 'utf8').trim() : BOOT;
     // what search engines and link previews read: the site and who made it, as schema.org data (%PUBLIC_URL% is filled in by the server)

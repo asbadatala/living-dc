@@ -1,4 +1,4 @@
-import { defineAdapter, ts, localDate, localOffsetMs } from '../../core/adapter.ts';
+import { defineAdapter, HttpError, ts, localDate, localOffsetMs } from '../../core/adapter.ts';
 import { CENTER, type CityEvent, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { fromOmm, look, sgp4, subpoint, sunlit, sunVec, type Elements, type Vec } from './_orbit.ts';
@@ -14,7 +14,7 @@ export const sunEl = (t: number) => look(sunVec(t), t, LAT, LON).el;
 
 const FAMOUS: Record<number, string> = { 25544: 'International Space Station', 48274: 'Tiangong space station', 20580: 'Hubble Space Telescope' };
 /** CelesTrak: fetched at most every 6 h (their limit is one download per 2 h per group); positions are propagated locally. */
-let sats: { el: Elements; at: (t: number) => Vec }[] = [], satsAt = 0, passes: CityEvent[] = [], passesAt = 0;
+let sats: { el: Elements; at: (t: number) => Vec }[] = [], satsAt = 0, passes: CityEvent[] = [], passesAt = 0, gpNext = 0, gpFails = 0;
 
 const celestrak = defineAdapter({
   id: 'celestrak',
@@ -24,20 +24,39 @@ const celestrak = defineAdapter({
     const now = Date.now();
     if (!sats.length || now - satsAt > 6 * 3600e3) {
       let raw = ctx.cacheGet<any[]>('gp');
-      if (!raw) {
-        raw = [];
-        for (const g of ['stations', 'visual']) raw.push(...await ctx.json(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=json`, { timeoutMs: 40000 }));
-        ctx.cacheSet('gp', raw, 6 * 3600e3);
+      let refresh = true;
+      if (!raw && now < gpNext) {
+        ctx.log('celestrak cooling down after a failed fetch');
+        if (!sats.length) { ctx.setEntities([]); return; }
+        refresh = false;
+      } else if (!raw) {
+        try {
+          raw = [];
+          for (const g of ['stations', 'visual']) raw.push(...await ctx.json(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=json`, { timeoutMs: 40000 }));
+          ctx.cacheSet('gp', raw, 6 * 3600e3);
+          gpFails = 0;
+        } catch (e) {
+          gpFails = Math.min(gpFails + 1, 6);
+          const ra = e instanceof HttpError && e.retryAfterMs ? e.retryAfterMs : 0;
+          gpNext = now + Math.max(ra, 60e3 * 2 ** gpFails);
+          ctx.log(`celestrak unavailable (${e instanceof Error ? e.message : e}); the city keeps running`);
+          if (!sats.length) { ctx.setEntities([]); return; }
+          refresh = false;
+        }
       }
-      const seen = new Set<number>(), list: typeof sats = [];
-      for (const o of raw) {
-        const el = fromOmm(o); if (seen.has(el.id) || now - el.epoch > 5 * 864e5 || 2 * Math.PI / el.n >= 225) continue; // stale elements are not worth drawing
-        // of the station complex keep one object each, not every docked module
-        if (/POISK|NAUKA|WENTIAN|MENGTIAN|PROGRESS|SOYUZ-MS|DRAGON|SHENZHOU|TIANZHOU|CYGNUS|HTV/.test(el.name)) continue;
-        seen.add(el.id); list.push({ el, at: sgp4(el) });
+      if (refresh && raw) {
+        const seen = new Set<number>(), list: typeof sats = [];
+        for (const o of raw) {
+          const el = fromOmm(o); if (seen.has(el.id) || now - el.epoch > 5 * 864e5 || 2 * Math.PI / el.n >= 225) continue; // stale elements are not worth drawing
+          // of the station complex keep one object each, not every docked module
+          if (/POISK|NAUKA|WENTIAN|MENGTIAN|PROGRESS|SOYUZ-MS|DRAGON|SHENZHOU|TIANZHOU|CYGNUS|HTV/.test(el.name)) continue;
+          seen.add(el.id); list.push({ el, at: sgp4(el) });
+        }
+        if (!list.length) {
+          ctx.log('celestrak returned no fresh elements');
+          if (!sats.length) { ctx.setEntities([]); return; }
+        } else { sats = list; satsAt = now; passesAt = 0; }
       }
-      if (!list.length) throw new Error('no fresh orbital elements');
-      sats = list; satsAt = now; passesAt = 0;
     }
     const dark = sunEl(now) < -6, out: Entity[] = []; let litUp = 0;
     for (const { el, at } of sats) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasProduct } from '../../../shared/city.ts';
 import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 
 /**
@@ -15,7 +16,7 @@ export class PastMaps {
   private bitmaps = typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }) : null; private loader = new THREE.TextureLoader();
   constructor(scene: THREE.Scene, private height: (x: number, z: number) => number, private view: () => { x: number; z: number; mpp: number }) { this.group.renderOrder = 1; scene.add(this.group); }
 
-  async load() { try { const r = await fetch('/city/past/maps.json', { priority: 'low' }); if (r.ok) this.maps = ((await r.json()) as { maps: PastMap[] }).maps; } catch { /* a city without them */ } return this.maps.length > 0; }
+  async load() { if (!hasProduct('past')) return false; try { const r = await fetch('/city/past/maps.json', { priority: 'low' }); if (r.ok) this.maps = ((await r.json()) as { maps: PastMap[] }).maps; } catch { /* a city without them */ } return this.maps.length > 0; }
   /** The maps that cover a place, oldest first. */
   at(x: number, z: number) { const lon = toLon(x), lat = toLat(z); return this.maps.filter((m) => lon >= m.b[0] && lon <= m.b[2] && lat >= m.b[1] && lat <= m.b[3]); }
   show(id: string | null) { this.current = this.maps.find((m) => m.id === id) ?? null; this.update(); }

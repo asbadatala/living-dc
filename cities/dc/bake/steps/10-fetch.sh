@@ -20,6 +20,16 @@ fi
 PY=$V/bin/python
 mkdir -p "$G/osm" "$G/overture" "$G/i3s" "$G/ras" "$G/misc"
 
+# Dated extracts and one Overture release. See cities/dc/bake/sources.env.
+. "$ROOT/cities/dc/bake/sources.env"
+: "${OSM_STAMP:?cities/dc/bake/sources.env must set OSM_STAMP (YYMMDD, not latest)}"
+: "${OVERTURE_RELEASE:?cities/dc/bake/sources.env must set OVERTURE_RELEASE}"
+: "${GTFS_SHA256:?cities/dc/bake/sources.env must set GTFS_SHA256}"
+export OVERTURE_RELEASE
+case "$OSM_STAMP" in
+  *latest*) echo "10-fetch: OSM_STAMP must be a date stamp, not latest" >&2; exit 1 ;;
+esac
+
 fetch_pbf() {
   dest=$1
   url=$2
@@ -31,16 +41,27 @@ fetch_pbf() {
   mv "$dest.part" "$dest"
 }
 
-# A bounds change moves the ground grid, so the clipped inputs have to be rebuilt.
+check_md5() {
+  file=$1 sum=$2
+  [ -n "$sum" ] || return 0
+  got=$(md5sum "$file" | awk '{print $1}')
+  [ "$got" = "$sum" ] || { echo "10-fetch: $file md5 $got does not match pinned $sum" >&2; rm -f "$file"; exit 1; }
+}
+
+# A bounds change, or a new source pin, moves the inputs, so the clipped files have to be rebuilt.
 KEY=$("$PY" -c 'import json; b=json.load(open("cities/dc/city.json"))["bounds"]; print("%.4f,%.4f,%.4f,%.4f" % (b["south"], b["west"], b["north"], b["east"]))')
-if [ "$(cat "$G/osm/bounds.key" 2>/dev/null || true)" != "$KEY" ]; then
-  rm -f "$G/osm/layers.pkl" "$G/osm/region.osm.pbf" "$G/overture/water.parquet" "$G/overture/building.parquet" "$G/ras/dtm10f.npy"
-  printf '%s\n' "$KEY" > "$G/osm/bounds.key"
+PIN="$KEY $OSM_STAMP $OVERTURE_RELEASE $GTFS_SHA256"
+if [ "$(cat "$G/osm/bounds.key" 2>/dev/null || true)" != "$PIN" ]; then
+  rm -f "$G/osm/layers.pkl" "$G/osm/region.osm.pbf" "$G/osm/dc.osm.pbf" "$G/osm/va.osm.pbf" "$G/osm/md.osm.pbf" \
+    "$G/overture/water.parquet" "$G/overture/building.parquet" "$G/ras/dtm10f.npy" "$G/misc/gtfs_0.zip"
 fi
 
-fetch_pbf "$G/osm/dc.osm.pbf" "https://download.geofabrik.de/north-america/us/district-of-columbia-latest.osm.pbf"
-fetch_pbf "$G/osm/va.osm.pbf" "https://download.geofabrik.de/north-america/us/virginia-latest.osm.pbf"
-fetch_pbf "$G/osm/md.osm.pbf" "https://download.geofabrik.de/north-america/us/maryland-latest.osm.pbf"
+fetch_pbf "$G/osm/dc.osm.pbf" "https://download.geofabrik.de/north-america/us/district-of-columbia-${OSM_STAMP}.osm.pbf"
+fetch_pbf "$G/osm/va.osm.pbf" "https://download.geofabrik.de/north-america/us/virginia-${OSM_STAMP}.osm.pbf"
+fetch_pbf "$G/osm/md.osm.pbf" "https://download.geofabrik.de/north-america/us/maryland-${OSM_STAMP}.osm.pbf"
+check_md5 "$G/osm/dc.osm.pbf" "$OSM_DC_MD5"
+check_md5 "$G/osm/va.osm.pbf" "$OSM_VA_MD5"
+check_md5 "$G/osm/md.osm.pbf" "$OSM_MD_MD5"
 if [ ! -s "$G/osm/region.osm.pbf" ]; then
   command -v osmium >/dev/null 2>&1 || { echo "10-fetch: osmium-tool is required to clip the state extracts" >&2; exit 1; }
   BBOX=$("$PY" -c 'import json; b=json.load(open("cities/dc/city.json"))["bounds"]; p=0.02; print("%.5f,%.5f,%.5f,%.5f" % (b["west"]-p, b["south"]-p, b["east"]+p, b["north"]+p))')
@@ -51,11 +72,9 @@ if [ ! -s "$G/osm/region.osm.pbf" ]; then
 fi
 
 GTFS="$G/misc/gtfs_0.zip"
-if [ ! -s "$GTFS" ]; then
-  echo "downloading WMATA rail GTFS"
-  curl -fSL --retry 3 -o "$GTFS.part" "https://files.mobilitydatabase.org/mdb-1847/latest.zip"
-  mv "$GTFS.part" "$GTFS"
-fi
+fetch_pbf "$GTFS" "$GTFS_URL"
+echo "$GTFS_SHA256  $GTFS" | sha256sum -c -
+printf '%s\n' "$PIN" > "$G/osm/bounds.key"
 "$PY" -c "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); need={'shapes.txt','routes.txt','trips.txt'}; missing=need-set(z.namelist()); assert not missing, missing" "$GTFS"
 
 [ -s "$G/overture/water.parquet" ] || "$PY" tools/bake/fetch_overture.py "$G/overture"
@@ -63,6 +82,12 @@ fi
 [ -s "$G/ras/dtm10f.npy" ] || "$PY" tools/bake/fill_dtm.py "$G/ras"
 CLIP="${DC_I3S_CLIP:-all}"
 "$PY" cities/dc/bake/shell/fetch_i3s.py "$G/i3s" "$CLIP"
+# The scene service has no dated snapshot. Once a bake records I3S_NODES_SHA256,
+# a later download that does not match is refused instead of silently changing the tiles.
+if [ -n "${I3S_NODES_SHA256:-}" ]; then
+  got=$(sha256sum "$G/i3s/nodes.json" | awk '{print $1}')
+  [ "$got" = "$I3S_NODES_SHA256" ] || { echo "10-fetch: I3S nodes $got do not match pinned $I3S_NODES_SHA256" >&2; exit 1; }
+fi
 if [ ! -s "$G/i3s/shell.pkl" ] || [ "$G/i3s/clip.json" -nt "$G/i3s/shell.pkl" ]; then
   "$PY" cities/dc/bake/shell/i3s_split.py "$G/i3s" "$G/i3s/shell.pkl"
 fi

@@ -20,14 +20,20 @@ import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { CITY } from '../../shared/city.ts';
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
+/** True when this city ships cities/<id>/static/media/preview.mp4. Vite replaces it; a city without the film must not request it. */
+declare const __HAS_PREVIEW__: boolean;
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;
 const prog = (s: string, k: number) => { boot.querySelector('p')!.textContent = s; ink.style.strokeDashoffset = String(1 - Math.min(1, k)); };
 prog('Laying out the streets', 0.06);
-/** Shown when the city cannot run here: the film, and a way to try anyway. */
+/** Shown when the city cannot run here: the still (and the film, when this city ships one), and a way to try anyway. */
 function fallback(why: string, retry: boolean): never {
-  const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, h('h1', {}, CITY.title), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
-  f.querySelector('video')!.muted = true; document.body.append(f); boot.remove(); (window as any).lb = { fallback: why }; throw new Error(why);
+  const line = __HAS_PREVIEW__ ? why : why.replaceAll('a short film of the city', 'a still of the city').replaceAll('a short film of it', 'a still of it');
+  const picture = __HAS_PREVIEW__
+    ? h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true })
+    : h('img', { src: '/media/poster.jpg', alt: CITY.title });
+  const f = h('div', { class: 'fall' }, picture, h('div', {}, h('h1', {}, CITY.title), h('p', {}, line), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
+  const video = f.querySelector('video'); if (video) video.muted = true; document.body.append(f); boot.remove(); (window as any).lb = { fallback: line }; throw new Error(line);
 }
 const sess = (k: string) => { try { return sessionStorage.getItem('lb.' + k); } catch { return null; } };
 if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out of graphics memory. Here is a short film of the city instead.', true);

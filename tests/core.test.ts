@@ -50,6 +50,14 @@ describe('runtime', () => {
 });
 
 describe('http', () => {
+  it('keeps a body while Cache-Control max-age is fresh', async () => {
+    let hits = 0; const srv = createServer((_q, r) => { hits++; r.setHeader('cache-control', 'public, max-age=60'); r.end('cached'); }); await new Promise<void>((f) => srv.listen(0, f)); const h = new Http(new AbortController().signal), u = `http://localhost:${(srv.address() as any).port}/`;
+    expect(await h.text(u)).toBe('cached'); expect(await h.text(u)).toBe('cached'); expect(hits).toBe(1); srv.close();
+  });
+  it('retries a 429 before failing', async () => {
+    let hits = 0; const srv = createServer((_q, r) => { hits++; if (hits === 1) { r.writeHead(429); r.end('no'); return; } r.end('yes'); }); await new Promise<void>((f) => srv.listen(0, f)); const h = new Http(new AbortController().signal);
+    expect(await h.text(`http://localhost:${(srv.address() as any).port}/`)).toBe('yes'); expect(hits).toBe(2); srv.close();
+  });
   it('revalidates with ETag and caps response size', async () => {
     let hits = 0; const srv = createServer((q, r) => { hits++; if (q.url === '/big') return void r.end(Buffer.alloc(5000)); if (q.headers['if-none-match'] === '"v"') return void r.writeHead(304).end(); r.setHeader('etag', '"v"'); r.end('{"a":1}'); }); await new Promise<void>((f) => srv.listen(0, f)); const b = `http://localhost:${(srv.address() as any).port}`, h = new Http(new AbortController().signal); expect(await h.json(b + '/')).toEqual({ a: 1 }); expect(await h.json(b + '/')).toEqual({ a: 1 }); expect(hits).toBe(2); await expect(h.buffer(b + '/big', { maxBytes: 100 })).rejects.toThrow(/over 100/); srv.close();
   });

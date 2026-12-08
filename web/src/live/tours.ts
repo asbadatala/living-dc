@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasProduct } from '../../../shared/city.ts';
 
 /**
  * Guided tours a city may bake beside its tiles: /city/tours/tours.json. A tour is a list of stops, each with a place,
@@ -13,7 +14,7 @@ export class Tours {
   tours: Tour[] = []; current: Tour | null = null; at = 0; private line: THREE.Object3D | null = null;
   constructor(private scene: THREE.Scene, private height: (x: number, z: number) => number) {}
 
-  async load() { try { const r = await fetch('/city/tours/tours.json', { priority: 'low' }); if (r.ok) this.tours = ((await r.json()) as { tours: Tour[] }).tours; } catch { /* a city without them */ } return this.tours.length > 0; }
+  async load() { if (!hasProduct('tours')) return false; try { const r = await fetch('/city/tours/tours.json', { priority: 'low' }); if (r.ok) this.tours = ((await r.json()) as { tours: Tour[] }).tours; } catch { /* a city without them */ } return this.tours.length > 0; }
   audio(t: Tour, i: number) { return t.stops[i]?.a ? `/city/tours/audio/${t.id}/${i}.mp3` : null; }
   image(t: Tour, i: number) { return t.stops[i]?.i ? `/city/tours/img/${t.id}/${i}.jpg` : null; }
 
