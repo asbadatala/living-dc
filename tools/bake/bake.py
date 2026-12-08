@@ -39,7 +39,11 @@ con = duckdb.connect()
 ov = con.execute(f"select subtype, class, name, is_salt, wkb from '{GEO}/overture/water.parquet' where subtype not in ('physical','human_made')").fetchall()
 ocean = [to_local(shapely.from_wkb(bytes(r[4]))) for r in ov if r[0] == 'ocean']
 ocean = [g if g.is_valid else g.buffer(0) for g in ocean]
-inland = [(g, n) for g, w, n, s, td in L['water'] if g.area > 200 and w not in ('wastewater',)]
+# A reflecting pool, pond or reservoir is not the tide. Marking one tidal unions it
+# into the ocean polygon, and a long thin pool is lost there, so the Mall shows
+# the gray-tan land colour where the water should be.
+STILL_WATER = {'pond', 'lake', 'reservoir', 'reflecting_pool', 'fountain', 'moat', 'swimming_pool', 'basin'}
+inland = [(g, w, n) for g, w, n, s, td in L['water'] if g.area > 200 and w not in ('wastewater',)]
 big_ocean = shapely.union_all(ocean) if ocean else Polygon()
 shapely.prepare(big_ocean)
 piers = [g for g, k, fl in L['pier'] if fl != 'yes' and g.area > 20]
@@ -48,7 +52,7 @@ log('water', len(ocean), len(inland), 'piers', len(piers))
 # height grid: smooth DTM from Terrarium, water filled from nearest shore
 dtm = np.load(GEO + '/ras/dtm10f.npy'); H10, W10 = dtm.shape; N_END = (TY1 + 1) * TILE
 T10 = Affine(10, 0, GX0, 0, -10, N_END)
-wet_geoms = [g for g in ocean + [g for g, _ in inland] if not g.is_empty]
+wet_geoms = [g for g in ocean + [g for g, _, _ in inland] if not g.is_empty]
 wet = rasterize([(g, 1) for g in wet_geoms], out_shape=dtm.shape, transform=T10, dtype='u1', all_touched=True).astype(bool) if wet_geoms else np.zeros(dtm.shape, bool)
 pier_r = rasterize([(g, 1) for g in piers], out_shape=dtm.shape, transform=T10, dtype='u1').astype(bool) if piers else np.zeros_like(wet)
 wet &= ~pier_r
@@ -78,13 +82,14 @@ def water_level(g):
 FRESH = ('Lake', 'Pond', 'Reservoir', 'Lough', 'Loch', 'Lac ', 'Lago') + tuple(BAKE.get('fresh', []))
 def fresh(n): return any(k in (n or '') for k in FRESH)
 W_ITEMS = []
-for g, n in inland:
+for g, w, n in inland:
     for p in shapely.get_parts(g):
         lo, hi = water_level(p); tidal = False
-        if not big_ocean.is_empty and lo < 2.2 and p.area > 3000 and p.distance(big_ocean) < 15:
+        still = w in STILL_WATER or fresh(n)
+        if not still and not big_ocean.is_empty and lo < 2.2 and p.area > 3000 and p.distance(big_ocean) < 15:
             tidal = p.buffer(10).intersection(big_ocean).area > 20
         lvl = None if (hi - lo > 5 and p.area > 60000) else max(0.6, lo - 0.5)
-        W_ITEMS.append((p, lvl, tidal and not fresh(n), n))
+        W_ITEMS.append((p, lvl, tidal, n))
 names = [w[3] for w in W_ITEMS if w[2]]; log('tidal inland polys', len(names), [x for x in names if x][:20])
 wt_geo = [w[0] for w in W_ITEMS]
 ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
@@ -514,16 +519,28 @@ def building_tile(tx, ty):
         info.append([round((x_0 - ox) * 4), round((n_0 - on) * 4), round((x_1 - ox) * 4), round((n_1 - on) * 4), round(z0 * 4), round(top * 4), k])
 
     if I3S is not None:
-        for nm, _ty, v, f in I3S.get((tx, ty), ()):
+        # tint 4 is plain warm stone with no window grid (see the building shader)
+        for nm, kind, v, f in I3S.get((tx, ty), ()):
             if len(v) < 3 or len(f) < 1: continue
             z0, top = float(np.min(v[:, 2])), float(np.max(v[:, 2]))
             r = rnd01(float(np.mean(v[:, 0])), float(np.mean(v[:, 1])))
-            sty = STY['stone'] if top - z0 > 18 else STY['concrete']
-            B.add(np.asarray(v), z0, sty, r, np.asarray(f).reshape(-1), top, ox, on, 0)
+            landmark = kind in ('osm', 'cc3d')
+            # A convex-hull extrusion is a flat-topped windowed box. That is what
+            # replaced the Monument's pyramidion and the Lincoln colonnade at the
+            # distances the Mall is viewed from. Landmarks keep their own mesh.
+            sty = STY['stone'] if landmark or top - z0 > 18 else STY['concrete']
+            tint = 4 if landmark else 0
+            idx = np.asarray(f).reshape(-1)
+            B.add(np.asarray(v), z0, sty, r, idx, top, ox, on, tint)
             rec(float(np.min(v[:, 0])), float(np.min(v[:, 1])), float(np.max(v[:, 0])), float(np.max(v[:, 1])), z0, top, nm or '')
             hull = shapely.convex_hull(shapely.multipoints(np.asarray(v[:, :2], dtype=np.float64)))
             if getattr(hull, 'geom_type', '') == 'Polygon' and hull.area > 12:
-                bld_geoms.append(hull); emit_mid(hull, z0, top, sty, r, 0)
+                bld_geoms.append(hull)
+                if landmark:
+                    M.add(np.asarray(v), z0, sty, r, idx, top, ox, on, tint)
+                    tall.append((np.asarray(v), z0, sty, r, idx, top, float(hull.area), tint))
+                else:
+                    emit_mid(hull, z0, top, sty, r, 0)
         ks = []
     else:
         ks = BYT.get((tx, ty), [])

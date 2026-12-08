@@ -79,7 +79,7 @@ describe('landmark schema (python)', () => {
     const venvPy = join(ROOT, '.geo/dc/venv/bin/python');
     const py = existsSync(venvPy) ? venvPy : 'python3';
     if (py === 'python3') {
-      execFileSync('python3', ['-m', 'pip', 'install', '-q', '--break-system-packages', 'numpy'], {
+      execFileSync('python3', ['-m', 'pip', 'install', '-q', '--break-system-packages', 'numpy', 'shapely'], {
         cwd: ROOT,
         stdio: ['pipe', 'pipe', 'pipe'],
       });

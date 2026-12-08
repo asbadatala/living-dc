@@ -46,6 +46,11 @@ export interface City {
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
+  /**
+   * Named models a click should open even when the baked shell under them is a generic box.
+   * `r` is metres from (x, z). `credit` is the model maker, shown on the card.
+   */
+  models?: { name: string; x: number; z: number; r: number; h: number; credit: string }[];
   labels?: {
     /** names drawn on water and other open ground: [name, x, z, most kilometres of camera distance it shows at] */
     water?: [string, number, number, number][];
@@ -157,6 +162,10 @@ export function check(c: any, id: string): City {
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');
     for (const [k, v] of Object.entries(c.products)) if (!PRODUCTS.includes(k as Product) || typeof v !== 'boolean') bad(`"products.${k}" is not a known on/off flag`);
+  }
+  if (c.models !== undefined) {
+    if (!Array.isArray(c.models)) bad('"models" is a list');
+    for (const m of c.models) if (typeof m?.name !== 'string' || !m.name || !num(m.x, -2e5, 2e5) || !num(m.z, -2e5, 2e5) || !num(m.r, 1, 500) || !num(m.h, 1, 500) || typeof m.credit !== 'string' || !m.credit) bad('"models" entries need name, x, z, r, h and credit');
   }
   return c as City;
 }

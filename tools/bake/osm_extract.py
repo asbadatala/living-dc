@@ -59,7 +59,8 @@ for o in fp:
         continue
     if o.is_area():
         nat, mm, lu, b = t.get('natural'), t.get('man_made'), t.get('landuse'), t.get('building')
-        want = nat == 'water' or t.get('waterway') in ('riverbank', 'dock') or lu in ('reservoir', 'basin') or mm in ('pier', 'breakwater', 'quay', 'groyne') or bool(b) or 'building:part' in t
+        waterish = nat == 'water' or t.get('water') in ('reflecting_pool', 'pond', 'reservoir', 'lake', 'basin', 'moat', 'canal') or t.get('waterway') in ('riverbank', 'dock') or lu in ('reservoir', 'basin')
+        want = waterish or mm in ('pier', 'breakwater', 'quay', 'groyne') or bool(b) or 'building:part' in t
         cls = None
         for (k, v), c in AREA.items():
             if t.get(k) == v: cls = c; break
@@ -76,7 +77,7 @@ for o in fp:
         g = to_local(g)
         if not g.is_valid: g = g.buffer(0)
         if g.is_empty: continue
-        if nat == 'water' or t.get('waterway') in ('riverbank', 'dock') or lu in ('reservoir', 'basin'):
+        if waterish:
             if t.get('intermittent') != 'yes': L['water'].append((g, t.get('water', ''), t.get('name', ''), t.get('salt', ''), t.get('tidal', '')))
         elif mm in ('pier', 'breakwater', 'quay', 'groyne'): L['pier'].append((g, mm, t.get('floating', '')))
         elif cls: L['area'].append((g, cls, t.get('name', ''), t.get('sport', '')))

@@ -1,40 +1,27 @@
-# Living Washington DC — product spec
+# Living Washington DC
 
-Status: agreed for V1 scaffold (Dec 8, 2026). Implementation tracks parallel streams after PR1.
+A miniature Washington that runs on the real city's data. Built on Living Boston (MIT). The WebGL city and the feeds are one Node process. This project does not run on Vercel.
 
-## Pitch
+## How it runs
 
-"A miniature Washington that runs on the real city's data."
+`server/src/main.ts` is a persistent Node server (default port 8787). It serves the built page, keeps a SQLite history (`data/living.db`), polls the feed adapters, and pushes updates over SSE (`/api/stream`). The page is a WebGL city baked from open data into quantized tiles. Vite on port 5173 is the development page and proxies `/api` to that server.
 
-**30-second demo path:** open on the National Mall at golden hour, glide Capitol → Washington Monument → Lincoln Memorial, click a Metrorail vehicle and ride along, fly to the White House, flip to night.
+```sh
+CITY=dc npm run dev          # page on :5173, server on :8787
+CITY=dc npm start            # production server, after npm run build
+```
 
-## Screens
+Tiles are not in git. `cities/dc/tiles.env` pins the pack `living-dc-city-fc30754c6b.tar` (meta version `fc30754c6b`). `TILES_DIR` points the server at a unpacked pack. WMATA stays off: no adapter key, and the registry stubs stay disabled.
 
-Inherited from the Living Boston engine: panels, search, ride-along, layers, time, About. No DC-specific UI restyle in V1.
+## Hard constraints
 
-## Data and validation
+- No paid data. No Cityweft. No Google 3D Tiles.
+- No data caches in the repo (`cityweft/`, `dc3d`, `.geo/`, `out/`, `web/public/`).
+- Crime only as day-old aggregates. No 311 free text.
+- MIT license, with the Living Boston notice, and the "Built on Living Boston" credit.
 
-Each live or baked source has a `registry/` record (licence, cadence, status). Spot-check list for landmarks and feeds:
+## Landmarks and tiles
 
-- Capitol dome, Washington Monument taper (~555 ft), Lincoln colonnade, Jefferson dome, White House columns, Smithsonian Castle towers, Library of Congress Jefferson Building dome
-- A Red Line train at Metro Center (when WMATA is enabled)
-- Capital Bikeshare dock near Union Station
-- DCA arrivals
+Eight landmark meshes are injected into the 2024 I3S shell. Five come from OpenStreetMap (U.S. Capitol, Washington Monument, Lincoln Memorial, Jefferson Memorial, White House). Three come from CyberCity3D (Smithsonian Castle, Washington National Cathedral, Library of Congress Jefferson Building). Washington Union Station has no mesh and stays the shell. The bake drops any generic shell whose footprint overlaps an injected mesh, keeps the real mesh at every level of detail, and paints those meshes as plain warm stone. The National Cathedral stays the CyberCity3D mesh: it passes the cathedral gate (82.95 m, tapered top, 422 triangles), and there is no OSM cathedral target. See `DECISIONS.md`.
 
-## Loading, empty, error
-
-Inherited from the engine (boot skyline, source-health panel). Without baked tiles the app shows the engine empty state and must not crash.
-
-## UI kit
-
-Inherited from Living Boston.
-
-## Scope (V1)
-
-- DC proper plus roughly a 2 km OSM/Overture buffer (Rosslyn, Pentagon, Crystal City) once the shell stream widens bounds.
-- Landmarks from OSM builder, CC3D/Blended I3S extraction, or 2024 I3S slab fallback per `landmarks.json`.
-- No building records, tours, past maps, future layer, or WMATA/Bikeshare history.
-
-## Open items (Ankit)
-
-Repo creation, merge policy, WMATA developer key and §8(b) email, hosting accounts, Living World entry, landmark screenshot policy, Enjoy the Show scheduling — tracked in CTO plan §11.
+The pinned tile pack is `fc30754c6b`. A rebake is a different checksum and is not this pin.

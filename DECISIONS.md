@@ -25,3 +25,15 @@ Integrated bake (a3) results:
 | Washington Monument | **osm** | 0.1622 | 0.1701 | OSM 169.16 m (555 ft) and 380 m² footprint vs CC3D 168.90 m and 356 m². |
 
 All other landmarks use the only mesh available (OSM for Lincoln, Jefferson, White House; CC3D for Castle, National Cathedral, LOC). Union Station stays shell-only until an OSM mesh lands. White House CC3D redaction fill remains off (`CC3D_REDACTION_FILL` unset).
+
+The hard limits above stay standing for this landmark pass: no paid data (no Cityweft, no Google 3D Tiles), no data caches in the repo, crime only as day-old aggregates, no 311 free text, MIT with the Living Boston credit, WMATA off.
+
+## National Cathedral stays CyberCity3D (Dec 8, 2026)
+
+The office-complex reading was an I3S shell left beside the mesh, drawn with the window-grid shader. The CC3D mesh itself is the cathedral.
+
+Checked against `cities/dc/landmarks.json` and the offline fixture `cities/dc/tests/fixtures/cc3d/national-cathedral.i3s.gz`: 279 vertices, 422 triangles, height 82.95 m, footprint 7,629 m², bbox 147.7 × 140.9 m, tip about 22 m. `passes("cathedral")` accepts that shape. A slab with the same height and footprint fails the gate, because the tip must stay under 40 m and under 0.35 of the long side. `landmarks_osm` has no cathedral target, so there is no OSM mesh to switch to. Source stays `cc3d`.
+
+## Layers, Places, and About as modals (proposed, not adopted)
+
+Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
