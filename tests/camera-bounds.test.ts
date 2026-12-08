@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CITY } from '../shared/city.ts';
-import { MIN_DIST, TOUCH_FLING, TOUCH_PAN, cityFrame, containFocus, gestureStep, maxDist } from '../web/src/engine/camera.ts';
+import { MIN_DIST, TOUCH_FLING, TOUCH_PAN, cityFrame, containFocus, frameActivity, gestureStep, maxDist, onCity } from '../web/src/engine/camera.ts';
 
 describe('camera stays on the city', () => {
   it('shares one closest distance, the wheel stop, with snaps', () => {
@@ -39,6 +39,27 @@ describe('camera stays on the city', () => {
     expect(framed.dist).toBeGreaterThanOrEqual(MIN_DIST);
     expect(framed.dist).toBeLessThanOrEqual(whole.dist);
     expect(framed.dist).toBeLessThan(80_000);
+  });
+
+  it('frames an activity past the tiles above the city, and stays close when the target is on it', () => {
+    const box = cityFrame(), aspect = 1.6, from = { ...CITY.view.open };
+    const cx = (box.minX + box.maxX) / 2, cz = (box.minZ + box.maxZ) / 2;
+    const away = (x: number, z: number) => Math.hypot(x - cx, z - cz);
+    for (const [x, z] of [[box.minX - 40000, cz], [box.maxX + 40000, cz], [cx, box.minZ - 40000], [cx, box.maxZ + 50000]]) {
+      const bug = containFocus(x, z, 2600, from.tilt, from.az, aspect);
+      const framed = frameActivity(x, z, from, aspect, 2600);
+      expect(onCity(framed.x!, framed.z!)).toBe(true);
+      expect(framed.dist!).toBeGreaterThan(4000);
+      expect(framed.dist!).toBeGreaterThan(bug.dist);
+      expect(away(framed.x!, framed.z!)).toBeLessThan(away(bug.x, bug.z));
+      const kept = containFocus(framed.x!, framed.z!, framed.dist!, framed.tilt ?? from.tilt, framed.az ?? from.az, aspect);
+      expect(kept.x).toBeCloseTo(framed.x!, 0);
+      expect(kept.z).toBeCloseTo(framed.z!, 0);
+    }
+    const here = frameActivity(cx, cz, from, aspect, 2600);
+    expect(here.dist!).toBeLessThanOrEqual(2600);
+    expect(away(here.x!, here.z!)).toBeLessThan(50);
+    expect(here.az).toBeUndefined();
   });
 
   it('does not zoom on a twist, and a pinch no longer multiplies one to one', () => {

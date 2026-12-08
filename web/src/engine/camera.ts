@@ -57,6 +57,32 @@ export function maxDist(tiltDeg: number, aspect: number, az = 0): number {
   return lo;
 }
 
+/** True when a ground point lies on the baked city, not past the tile edge. */
+export function onCity(x: number, z: number): boolean {
+  const b = cityFrame();
+  return x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ;
+}
+
+/**
+ * Where an activity click should land. A target on the city is framed up close.
+ * One past the tiles is not chased to the rim: the lens stays above the city, at a
+ * height that still shows it, looking toward where the target actually is.
+ */
+export function frameActivity(x: number, z: number, from: Pose, aspect: number, close: number): Partial<Pose> {
+  if (onCity(x, z)) {
+    const c = containFocus(x, z, Math.min(from.dist, close), from.tilt, from.az, aspect);
+    return { x: c.x, z: c.z, dist: c.dist };
+  }
+  const box = cityFrame(), cx = (box.minX + box.maxX) / 2, cz = (box.minZ + box.maxZ) / 2;
+  const az = (Math.atan2(x - cx, -(z - cz)) * 180) / Math.PI, tilt = 30;
+  const cap = maxDist(tilt, aspect, az), dist = Math.min(cap * 0.72, 6400);
+  const aimed = containFocus(x, z, dist, tilt, az, aspect);
+  // The clamped aim still sits on the rim. Come most of the way back so the city, not the fog, fills the frame.
+  const pull = 0.72;
+  const c = containFocus(aimed.x + (cx - aimed.x) * pull, aimed.z + (cz - aimed.z) * pull, aimed.dist, tilt, az, aspect);
+  return { x: c.x, z: c.z, dist: c.dist, az, tilt };
+}
+
 /** Pull a pose back onto the city. Distance cannot pass the shared minimum or the gray void. */
 export function containFocus(x: number, z: number, dist: number, tilt: number, az: number, aspect: number): { x: number; z: number; dist: number } {
   const d = clamp(dist, MIN_DIST, maxDist(tilt, aspect, az)), box = cityFrame(), ext = footprint(d, tilt, az, aspect);
