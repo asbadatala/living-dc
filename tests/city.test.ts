@@ -93,6 +93,7 @@ describe('files', () => {
     expect(pin).toContain('OSM_STAMP=261207');
     expect(pin).toContain('OVERTURE_RELEASE=2026-11-18.0');
     expect(fetch).not.toContain('-latest.osm.pbf');
+    expect(readFileSync(join(ROOT, 'cities/dc/bake/steps/20-osm-landmarks.sh'), 'utf8')).not.toContain('-latest');
     expect(fetch).toContain('${OSM_STAMP}.osm.pbf');
     expect(overture).toContain('https://extensions.duckdb.org');
     expect(overture).not.toContain('install spatial;load spatial');
