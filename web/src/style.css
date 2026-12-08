@@ -46,3 +46,30 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
 /* the city's email signup, in About and under the last stop of a tour */
 .nl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.nl label{display:block;font-size:12.500px;margin-bottom:8px}.nl div{display:flex;gap:8px}.nl input[type=email]{flex:1;min-width:0;padding:6px 9px;border:1px solid #f2eee540;border-radius:7px;background:#0b0e1299;font-size:13px}.nl input[type=email]:focus{border-color:var(--acc)}.nl input[type=submit]{flex:none;background:var(--acc);color:#1b1712;padding:6px 14px;border-radius:7px;font-weight:600;cursor:pointer}.nl .quiet{font-size:11.500px;padding:7px 0 0}.nl .quiet a{color:inherit;text-decoration:underline;text-decoration-color:#f2eee540}.credits.end{margin-top:14px}
 @media(max-width:760px){.nl input[type=email]{font-size:16px}body:has(#tourbar) .panel{padding-bottom:240px}}
+
+/* The welcome card used to center with translateX, and its entrance animation only set that transform on the first keyframe. WebKit drops the centering when the animation ends, and Chromium can hold the opening opacity at 0. Center with the box and do not animate it, so the card stays on screen even if the animation never finishes. */
+.card{left:0;right:0;width:min(400px,calc(100% - 32px));margin-left:auto;margin-right:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:none;opacity:1;max-height:calc(100dvh - 24px);overflow:auto;z-index:4;animation:none}
+/* At a tablet width the centered card sits on the activity feed. Park it on the right and leave the feed where it is. */
+@media(min-width:700px) and (max-width:1120px){.card{left:auto;right:16px;margin-left:0;margin-right:0;width:min(320px,calc(100% - 380px));max-width:340px}}
+
+.ib{position:relative}
+.tip{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;white-space:nowrap;background:#161b20;color:var(--ink);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:550;line-height:1.2;pointer-events:none;z-index:8;box-shadow:0 6px 18px #0008}
+.ib:hover .tip,.ib:focus-visible .tip{display:flex}
+.tip kbd{font:600 11px/1 var(--ui);color:var(--acc);border:1px solid var(--line);border-radius:4px;padding:2px 4px}
+.rail .ib:nth-last-child(-n+3) .tip{left:auto;right:0;transform:none}
+@media(pointer:coarse){.tip{display:none!important}}
+
+@media(max-width:840px),(pointer:coarse){
+  .ib{width:44px;height:44px}
+  .feedhead{min-width:44px;min-height:44px;padding:10px 12px;box-sizing:border-box}
+  .mast .by a,.credits a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;padding:0 2px}
+  .panel,.drawer{background:#161b20}
+  .panel .dh,.drawer .dh{position:sticky;top:-18px;z-index:3;background:#161b20;margin-left:-20px;margin-right:-20px;padding:18px 20px 8px}
+  .status{bottom:12px;min-height:44px;max-width:min(360px,calc(100vw - 32px));overflow:hidden;white-space:nowrap;text-overflow:ellipsis;align-items:center}
+  .feedbox{bottom:72px}
+}
+@media(max-width:760px){
+  .rail{flex-wrap:wrap;row-gap:2px;justify-content:flex-start}
+  .mast{top:118px}
+  body:has(.panel:not([hidden])) .status,body:has(.panel:not([hidden])) .feedbox,body:has(.drawer:not([hidden])) .status,body:has(.drawer:not([hidden])) .feedbox{visibility:hidden}
+}
