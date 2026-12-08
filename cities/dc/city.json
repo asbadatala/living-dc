@@ -6,7 +6,7 @@
   "region": "Washington, District of Columbia",
   "description": "A miniature Washington that runs on the real city's data.",
   "tz": "America/New_York",
-  "center": { "lat": 38.8895, "lon": -77.0352 },
+  "center": { "lat": 38.88947692, "lon": -77.03519469 },
   "bounds": { "south": 38.872, "west": -77.075, "north": 38.935, "east": -77.0 },
   "sea": [38.8, -77.12, 38.95, -76.95],
   "air": { "lat": 38.85, "lon": -77.04, "nm": 25 },
@@ -30,18 +30,27 @@
   },
   "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus"],
   "places": [
-    ["U.S. Capitol", { "x": 2900, "z": -30, "dist": 2200, "az": 250, "tilt": 32 }],
-    ["Washington Monument", { "x": 0, "z": 0, "dist": 1400, "az": 220, "tilt": 28 }],
-    ["Lincoln Memorial", { "x": -1400, "z": 20, "dist": 1800, "az": 70, "tilt": 30 }],
-    ["Jefferson Memorial", { "x": 350, "z": 900, "dist": 2000, "az": 340, "tilt": 28 }],
-    ["White House", { "x": 950, "z": -720, "dist": 1600, "az": 200, "tilt": 30 }],
-    ["Smithsonian Castle", { "x": 850, "z": 320, "dist": 1500, "az": 230, "tilt": 32 }],
-    ["Washington National Cathedral", { "x": 500, "z": -5100, "dist": 2800, "az": 160, "tilt": 34 }],
-    ["Library of Congress", { "x": 2950, "z": 180, "dist": 2000, "az": 260, "tilt": 32 }],
-    ["Union Station", { "x": 3200, "z": -650, "dist": 2200, "az": 275, "tilt": 30 }],
-    ["National Mall", { "x": 1200, "z": 50, "dist": 5200, "az": 248, "tilt": 26 }],
-    ["Whole city", { "x": 0, "z": 0, "dist": 22000, "az": 0, "tilt": 48 }]
+    ["U.S. Capitol", { "x": 2268, "z": -45, "dist": 2200, "az": 250, "tilt": 32 }],
+    ["Washington Monument", { "x": -7, "z": -1, "dist": 1400, "az": 220, "tilt": 28 }],
+    ["Lincoln Memorial", { "x": -1300, "z": 23, "dist": 1800, "az": 70, "tilt": 30 }],
+    ["Jefferson Memorial", { "x": -111, "z": 896, "dist": 2000, "az": 340, "tilt": 28 }],
+    ["White House", { "x": -117, "z": -910, "dist": 1600, "az": 200, "tilt": 30 }],
+    ["Smithsonian Castle", { "x": 792, "z": 146, "dist": 1500, "az": 230, "tilt": 32 }],
+    ["Washington National Cathedral", { "x": -3077, "z": -4573, "dist": 2800, "az": 160, "tilt": 34 }],
+    ["Library of Congress", { "x": 2644, "z": 94, "dist": 2000, "az": 260, "tilt": 32 }],
+    ["Union Station", { "x": 2510, "z": -917, "dist": 2200, "az": 275, "tilt": 30 }],
+    ["National Mall", { "x": 1100, "z": -20, "dist": 4800, "az": 248, "tilt": 26 }],
+    ["Whole city", { "x": 0, "z": 0, "dist": 14000, "az": 0, "tilt": 48 }]
   ],
+  "labels": {
+    "water": [
+      ["Potomac River", -1718, 1607, 14],
+      ["Tidal Basin", -330, 941, 5],
+      ["Washington Channel", 1058, 1829, 6],
+      ["Anacostia River", 3054, 2384, 12]
+    ],
+    "squares": "Lafayette|Freedom|McPherson|Franklin|Pershing"
+  },
   "text": {
     "bikeshare": "Capital Bikeshare",
     "layers": { "bikes": "Capital Bikeshare docks" },
