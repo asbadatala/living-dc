@@ -23,7 +23,7 @@ Landmark meshes in `out/landmarks/cc3d/` come from two District scene layers. Th
 - Service: `https://services.arcgis.com/neT9SoYxizqTHZPH/arcgis/rest/services/3D_Buildings_Blended_WebScene__PROPSED_FINAL_DRAFT_WSL1/SceneServer` (I3S 1.10).
 - Licence: Creative Commons Attribution 4.0 International. Credit the DC Office of the Chief Technology Officer.
 - The item snippet says the scene is multipatch features from the 2013 and 2024 3D building datasets. The description also says lidar inside the US Secret Service redaction boundary was removed.
-- Checked at the Smithsonian Castle, the Library of Congress Jefferson dome, the Washington Monument, and the White House block: Blended geometry there is missing or only a few metres tall, so those landmarks are not taken from this layer.
+- Checked at the Smithsonian Castle, the Library of Congress Jefferson dome, the Washington Monument, the U.S. Capitol, the National Cathedral, and the White House block: Blended geometry there is missing or only a few metres tall, so those landmarks are not taken from this layer.
 
 ### DC 3D Buildings, 2005/2010 (credit requested, no CC grant)
 
@@ -31,7 +31,7 @@ Landmark meshes in `out/landmarks/cc3d/` come from two District scene layers. Th
 - Service: `https://tiles.arcgis.com/tiles/neT9SoYxizqTHZPH/arcgis/rest/services/Buildings_SLP/SceneServer`.
 - Structures captured from 2005 imagery with 2010 updates, produced for the District of Columbia by CyberCity3D, Inc.
 - The scene service does not state a CC or CC0 grant. The District requests that users credit the District of Columbia Office of Planning. Access information also names CyberCity3D. Every mesh from this layer carries that credit.
-- Use here is those few landmark buildings, not the citywide layer. Takedown: open an issue on `https://github.com/asbadatala/living-dc`.
+- Use here is those few landmark buildings (Castle, Library of Congress, Monument, Capitol, National Cathedral, and the optional redaction fill), not the citywide layer. Takedown: open an issue on `https://github.com/asbadatala/living-dc`.
 - Redaction-zone fill (White House, Treasury, Eisenhower Executive Office Building) is written only when `CC3D_REDACTION_FILL=1`. The default is off.
 
 Fixtures under `cities/dc/tests/fixtures/cc3d/` are single-building excerpts of Buildings_SLP so the decoder tests can run offline. Same credit. They are not a copy of the citywide layer.

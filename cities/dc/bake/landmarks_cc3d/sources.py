@@ -42,7 +42,7 @@ class Target:
     lat: float
     lon: float
     search_m: float
-    kind: str  # obelisk, castle, dome, house
+    kind: str  # obelisk, castle, dome, capitol, cathedral, house
     redaction: bool = False
 
 
@@ -60,6 +60,15 @@ PRIMARY: tuple[Target, ...] = (
         "dome",
     ),
     Target("washington-monument", "Washington Monument", 38.889484, -77.035279, 50, "obelisk"),
+    Target("us-capitol", "U.S. Capitol", 38.889886, -77.009056, 90, "capitol"),
+    Target(
+        "national-cathedral",
+        "Washington National Cathedral",
+        38.930671,
+        -77.070656,
+        80,
+        "cathedral",
+    ),
 )
 
 # Inside the Secret Service lidar redaction. Off unless CC3D_REDACTION_FILL=1.
