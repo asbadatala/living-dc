@@ -1,5 +1,25 @@
 [
   {
+    "id": "capital-bikeshare",
+    "name": "Capital Bikeshare GBFS",
+    "provider": "Capital Bikeshare / Lyft",
+    "category": "transit",
+    "docs": "https://www.capitalbikeshare.com/system-data",
+    "endpoint": "https://gbfs.lyft.com/gbfs/2.3/dca-cabi/en/station_status.json",
+    "dataType": "GBFS 2.3",
+    "coverage": "DC, Arlington and Alexandria service area",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "~1 min per feed",
+    "updateFrequency": "~1 min",
+    "observedLatency": null,
+    "license": "Capital Bikeshare Data License Agreement; display in product with attribution; not redistributed as standalone dataset; excluded from replay history",
+    "class": "live",
+    "status": "integrated",
+    "limitations": "Station-level counts only; no history frames; no floating-bike inventory.",
+    "adapter": "capital-bikeshare"
+  },
+  {
     "id": "wmata-rail",
     "name": "WMATA Metrorail vehicle positions",
     "provider": "Washington Metropolitan Area Transit Authority",

@@ -13,7 +13,7 @@ import { Db } from './core/db.ts';
 import { loadEnv } from './core/env.ts';
 import { cityHelper, loadAdapters, loadRegistry, loadRules, ROOT, tilesCity, tilesDir } from './core/load.ts';
 import type { AdapterContext } from './core/adapter.ts';
-import { CITY } from '../../shared/city.ts';
+import { CITY, historyExcluded } from '../../shared/city.ts';
 import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
@@ -152,7 +152,8 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       // whole five-minute blocks: identical for everyone, so the CDN and a small cache absorb replays
       const b = num(q.get('b'), NaN), end = (b + 1) * 300e3; if (!db || !Number.isInteger(b) || b < 5e6 || b > 2e7) return send(req, res, { error: 'bad block' }, 400);
       const closed = end < Date.now() - 20e3, k = `b${b}${closed ? '' : ':' + Math.floor(Date.now() / 15000)}`; let out = blocks.get(k);
-      if (!out) { out = await heavy.run(async () => { const hit = blocks.get(k); if (hit) return hit; const f = db!.block(b); return gz('[' + f.map((x) => `{"t":${x.t * 1000},"rows":${gunzipSync(x.body).toString()}}`).join(',') + ']', { level: 5 }); }); blocks.set(k, out); }
+      if (!out) { out = await heavy.run(async () => { const hit = blocks.get(k); if (hit) return hit; const f = db!.block(b); const srcOf = (id: string) => id.includes(':') ? id.slice(0, id.indexOf(':')) : id;
+        return gz('[' + f.map((x) => { const rows = JSON.parse(gunzipSync(x.body).toString()) as unknown[][]; const kept = rows.filter((r) => !historyExcluded(srcOf(String(r[0])))); return `{"t":${x.t * 1000},"rows":${JSON.stringify(kept)}}`; }).join(',') + ']', { level: 5 }); }); blocks.set(k, out); }
       return body(res, out, closed ? 'public, max-age=86400' : 'public, max-age=10');
     }
     case '/api/history/context': {

@@ -39,7 +39,17 @@ Fixtures under `cities/dc/tests/fixtures/cc3d/` are single-building excerpts of 
 
 ## Live feeds (stream d)
 
-_To be filled by stream (d)._ Capital Bikeshare data license; adsb.lol ODbL; Open-Meteo CC BY 4.0; DC open data CC BY 4.0 / CC0.
+| Source | Licence / terms | Notes |
+|--------|-----------------|-------|
+| Capital Bikeshare GBFS | [Data License Agreement](https://www.capitalbikeshare.com/data-license-agreement) | Station display with attribution; no standalone redistribution; excluded from SQLite history via `noHistory`. |
+| adsb.fi | Personal, non-commercial use | Default aircraft provider; cite and link adsb.fi. |
+| adsb.lol | ODbL 1.0 | Fallback aircraft provider (`AIRCRAFT_PROVIDER=adsb.lol`). |
+| Open Waters AIS | Personal-use terms | Optional `OPENWATERS_TOKEN`; same pattern as Living Boston. |
+| Open-Meteo | CC BY 4.0 | Engine weather adapter. |
+| NOAA CO-OPS station 8594900 | US government public domain | Washington tide gauge. |
+| USGS 01646500 | US government public domain | Potomac flow at Little Falls. |
+| MPD crime / DC 311 (ArcGIS) | CC BY 4.0 / CC0 on DC Open Data | Ward aggregates only; crime at least one day old; 311 counts without free text. |
+| WMATA (registry stub) | WMATA Terms of Use | Disabled in V1; no adapter; must not appear in history when enabled later. |
 
 
 ## Deploy artifacts (stream e)

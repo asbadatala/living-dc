@@ -1,0 +1,18 @@
+{
+  "_comment": "Cloudflare WAF custom rules (Security → WAF → Custom rules). Replace ${HOSTNAME} and maintain blocked_ips for WMATA takedown requests.",
+  "rate_limit_stream": {
+    "name": "Living DC — rate limit SSE connects",
+    "expression": "(http.host eq \"${HOSTNAME}\") and (http.request.uri.path eq \"/api/stream\")",
+    "action": "rate_limit",
+    "characteristics": ["ip.src"],
+    "period": 60,
+    "requests_per_period": 30,
+    "mitigation_timeout": 600
+  },
+  "block_list": {
+    "name": "Living DC — block listed clients",
+    "expression": "(http.host eq \"${HOSTNAME}\") and ip.src in {\"${BLOCKED_IP_1}\" \"${BLOCKED_IP_2}\"}",
+    "action": "block",
+    "notes": "Add IPs when a data provider asks you to block a client (WMATA §8). Update via dashboard; no app redeploy."
+  }
+}
