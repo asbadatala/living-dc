@@ -58,8 +58,54 @@ export function unzip(buf: Buffer, names: string[]): Record<string, string> {
 }
 
 export interface GtfsRoute { name: string; color?: string; /** route_short_name, the number or letter riders use */ short?: string; /** GTFS route_type */ type?: number }
-export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
-  const f = unzip(zip, ['routes.txt']), out: Record<string, GtfsRoute> = {};
-  for (const r of csv(f['routes.txt'] ?? '')) out[r.route_id] = { name: r.route_long_name || r.route_short_name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
+function routesFrom(text: string): Record<string, GtfsRoute> {
+  const out: Record<string, GtfsRoute> = {};
+  for (const r of csv(text)) out[r.route_id] = { name: r.route_long_name || r.route_short_name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
   return out;
+}
+export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
+  return routesFrom(unzip(zip, ['routes.txt'])['routes.txt'] ?? '');
+}
+
+export interface GtfsTrip { /** trip_headsign */ headsign?: string; route?: string; shape?: string; /** direction_id */ dir?: number }
+/** trips.txt: headsign, route, shape and direction, keyed by trip_id. In memory only. */
+export function gtfsTrips(text: string): Record<string, GtfsTrip> {
+  const out: Record<string, GtfsTrip> = {};
+  for (const r of csv(text)) {
+    if (!r.trip_id) continue;
+    const d = r.direction_id;
+    out[r.trip_id] = { headsign: r.trip_headsign || undefined, route: r.route_id || undefined, shape: r.shape_id || undefined, dir: d === '' || d == null ? undefined : +d };
+  }
+  return out;
+}
+/** stops.txt names, keyed by stop_id. */
+export function gtfsStops(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of csv(text)) if (r.stop_id && r.stop_name) out[r.stop_id] = r.stop_name;
+  return out;
+}
+/** routes, trips and stops from one static GTFS zip. Kept in memory by the caller; nothing is written. */
+export function gtfsBundle(zip: Buffer): { routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> } {
+  const f = unzip(zip, ['routes.txt', 'trips.txt', 'stops.txt']);
+  return { routes: routesFrom(f['routes.txt'] ?? ''), trips: gtfsTrips(f['trips.txt'] ?? ''), stops: gtfsStops(f['stops.txt'] ?? '') };
+}
+
+export interface RtStop { stop?: string; seq?: number; /** epoch ms, departure or arrival */ t?: number; skip?: boolean }
+export interface RtTrip { trip?: string; route?: string; dir?: number; vehicle?: string; stops: RtStop[] }
+/** GTFS-realtime TripUpdates. */
+export function tripUpdates(buf: Buffer): { t?: number; trips: RtTrip[] } {
+  const feed = pb(buf), head = msg(feed, 1), trips: RtTrip[] = [];
+  for (const e of feed.get(2) ?? []) {
+    if (!Buffer.isBuffer(e)) continue;
+    const ent = pb(e), tu = msg(ent, 3); if (!tu) continue;
+    const trip = msg(tu, 1), veh = msg(tu, 3), stops: RtStop[] = [];
+    for (const raw of tu.get(2) ?? []) {
+      if (!Buffer.isBuffer(raw)) continue;
+      const st = pb(raw), dep = msg(st, 3), arr = msg(st, 2), time = num(dep, 2) ?? num(arr, 2), rel = num(st, 5);
+      stops.push({ stop: str(st, 4), seq: num(st, 1), t: time ? time * 1000 : undefined, skip: rel === 1 });
+    }
+    trips.push({ trip: str(trip, 1), route: str(trip, 5), dir: num(trip, 6), vehicle: str(veh, 1), stops });
+  }
+  const t = num(head, 3);
+  return { t: t ? t * 1000 : undefined, trips };
 }
