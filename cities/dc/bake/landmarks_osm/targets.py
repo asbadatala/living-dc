@@ -1,0 +1,36 @@
+"""Landmark targets the OSM builder knows how to emit.
+
+b1 covers the Mall memorials whose OSM parts already carry roof tags.
+b2 appends the Capitol, the Washington Monument and the Supreme Court.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Target:
+    id: str
+    name: str
+    wikidata: str
+    lat: float
+    lon: float
+    radius_m: float
+
+
+TARGETS: list[Target] = [
+    Target("lincoln-memorial", "Lincoln Memorial", "Q213559", 38.889268, -77.050177, 55),
+    Target("jefferson-memorial", "Jefferson Memorial", "Q326183", 38.881406, -77.036469, 20),
+    Target("white-house", "White House", "Q35525", 38.897676, -77.036543, 20),
+]
+
+
+def select_targets(ids: list[str] | None) -> list[Target]:
+    if not ids:
+        return list(TARGETS)
+    wanted = set(ids)
+    found = [t for t in TARGETS if t.id in wanted]
+    missing = wanted - {t.id for t in found}
+    if missing:
+        raise SystemExit(f"unknown landmark id: {', '.join(sorted(missing))}")
+    return found

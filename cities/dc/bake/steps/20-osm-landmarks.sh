@@ -1,4 +1,20 @@
 #!/bin/sh
-# Stream (b): build OSM landmark meshes into out/landmarks/osm/
-echo "20-osm-landmarks: not implemented (stream b)"
-exit 1
+# Stream (b): OSM landmark meshes -> out/landmarks/osm/<id>.npz
+# Source is the Geofabrik District of Columbia extract (ODbL). Never Overpass.
+# PyPI renamed the pyosmium distribution to "osmium"; the import name is unchanged.
+set -eu
+: "${ROOT:?run with: CITY=dc npm run bake}"
+G="${G:-$ROOT/.geo/dc}"
+mkdir -p "$G" "$ROOT/out/landmarks/osm"
+PBF="$G/district-of-columbia-latest.osm.pbf"
+URL="https://download.geofabrik.de/north-america/us/district-of-columbia/district-of-columbia-latest.osm.pbf"
+if [ ! -s "$PBF" ]; then
+  echo "20-osm-landmarks: downloading Geofabrik DC extract"
+  curl -fL --retry 3 --retry-delay 2 -o "$PBF.partial" "$URL"
+  mv "$PBF.partial" "$PBF"
+fi
+python3 -m pip install -q "numpy>=2.0" "shapely>=2.0" "osmium>=3.7"
+export PYTHONPATH="$ROOT/cities/dc/bake${PYTHONPATH:+:$PYTHONPATH}"
+python3 -m landmarks_osm "$PBF" "$ROOT/out/landmarks/osm" \
+  --ids lincoln-memorial,jefferson-memorial,white-house
+echo "20-osm-landmarks: wrote Lincoln, Jefferson and the White House"
