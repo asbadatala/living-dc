@@ -9,7 +9,7 @@ import { iconPath } from '../live/world.ts';
 import { LAYERS, layer, layerOfEntity, layerOfEvent, saveLayers } from '../live/layers.ts';
 import { ago, dayKey, fDay, fTime, fWhen, h, safeUrl, svg } from './dom.ts';
 import type { Clock } from './clock.ts';
-import type { Pose } from '../engine/camera.ts';
+import { frameActivity, onCity, type Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { isPhone } from '../engine/device.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
@@ -65,13 +65,14 @@ export class App {
   renderFeed() { if (this.feedEl.hidden) return; const items = this.feedItems(), now = this.clock.now(), key = items.map((i) => i.id + i.text).join('|') + this.hood; if (key !== this.feedKey) { const had = new Set([...this.feedEl.children].map((c) => (c as any).k)); this.feedKey = key; this.feedEl.replaceChildren(...items.map((i) => { const li = h('li', { class: i.c + (had.size && !had.has(i.id) ? ' new' : '') }, h('button', { onclick: i.act }, h('time', {}, ago(now - i.t)), h('span', {}, i.text, i.sub ? h('em', {}, i.sub) : null))); (li as any).k = i.id; (li as any).ts = i.t; return li; })); if (!items.length) this.feedEl.append(h('li', { class: 'quiet' }, 'Nothing notable right now.')); } else for (const li of this.feedEl.children) { const tm = li.querySelector('time'); if (tm) tm.textContent = ago(now - (li as any).ts); } }
   // ------------------------------------------------------------ selection
   select(s: Sel | null, fly = false) {
-    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && p) { const d = this.en.rig.goal.dist; this.en.rig.flyTo({ x: p[0], z: p[1], dist: Math.min(d, s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600) }); if (s.t === 'entity' && this.fleet.tracks.has(s.id)) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
+    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && p) { const rig = this.en.rig, close = s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600; rig.flyTo(frameActivity(p[0], p[1], rig.goal, rig.cam.aspect || 1, close)); if (s.t === 'entity' && this.fleet.tracks.has(s.id) && onCity(p[0], p[1])) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
   }
   private where(s: Sel): [number, number] | null { if (s.t === 'entity') { const t = this.fleet.tracks.get(s.id); if (t) return [t.x, t.z]; const e = this.live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } if (s.t === 'event') { const e = this.live.events.get(s.id); if (!e) return null; const v = e.props.venue ? this.world.venues.get(String(e.props.venue)) : null; return e.lat != null ? [toX(e.lon!), toZ(e.lat)] : v ? [toX(v.lon), toZ(v.lat)] : null; } if (s.t === 'obs') { const o = this.live.obs.get(s.id) ?? this.clock.pastObs.find((x) => x.id === s.id); return o?.lat != null ? [toX(o.lon!), toZ(o.lat)] : null; } return [s.x, s.z]; }
   // ---- ride along: the camera sits low behind a vehicle and turns as it turns, until the visitor takes the camera back
   private riding: string | null = null; private rideTimer: ReturnType<typeof setInterval> | null = null; private rideOpened = false;
   ride() {
     if (this.sel?.t !== 'entity') return; const id = this.sel.id, rig = this.en.rig, t0 = this.fleet.tracks.get(id); if (!t0) return;
+    if (!onCity(t0.x, t0.z)) { rig.flyTo(frameActivity(t0.x, t0.z, rig.goal, rig.cam.aspect || 1, 2600)); this.refreshPanel(true); return; }
     // high enough to see over the roofs beside a street; a plane or a ferry has open air and wants more room
     const air = t0.kind === 'aircraft' || t0.kind === 'helicopter', sea = t0.kind === 'ferry' || t0.kind === 'vessel';
     rig.startFollow(() => this.fleet.pos(id)); rig.goal.dist = air ? 420 : sea ? 260 : 240; rig.goal.tilt = air ? 18 : sea ? 24 : 38; this.riding = id;
@@ -83,7 +84,7 @@ export class App {
     }, 120); }
     this.refreshPanel(true);
   }
-  follow() { if (this.sel?.t !== 'entity') return; const id = this.sel.id; this.en.rig.startFollow(() => this.fleet.pos(id)); if (this.en.rig.goal.dist > 5200) this.en.rig.goal.dist = 1900; this.refreshPanel(true); }
+  follow() { if (this.sel?.t !== 'entity') return; const id = this.sel.id, t = this.fleet.tracks.get(id), rig = this.en.rig; if (t && !onCity(t.x, t.z)) { rig.flyTo(frameActivity(t.x, t.z, rig.goal, rig.cam.aspect || 1, 2600)); this.refreshPanel(true); return; } rig.startFollow(() => this.fleet.pos(id)); if (rig.goal.dist > 5200) rig.goal.dist = 1900; this.refreshPanel(true); }
   tick(now: number) { if (now - this.panelT > 900) { this.panelT = now; this.refreshPanel(false); } if (this.ambient && now > this.cineHold && now > this.cineNext) this.cinematic(now); }
   private row(k: string, v: any) { return v == null || v === '' ? null : h('div', { class: 'row' }, h('dt', {}, k), h('dd', {}, v)); }
   private refreshPanel(force: boolean) {
@@ -171,7 +172,7 @@ export class App {
     if (e && MOVING.has(e.kind)) return; const vk = e?.kind === 'venue' ? String(e.props.venue) : null, now = this.clock.now(), evs = [...this.live.events.values()].filter((x) => (vk ? x.props.venue === vk : false)).sort((a, b) => (a.start ?? a.t) - (b.start ?? b.t)).slice(0, 8); if (evs.length) box.append(h('h3', {}, 'On here'), ...evs.map((x) => h('button', { class: 'near', onclick: () => this.select({ t: 'event', id: x.id }) }, h('span', {}, x.title), h('em', {}, x.start ? (x.props.allDay ? fDay(x.start) : fWhen(x.start, now)) : ''))));
     if (!vk && this.clock.isLive) { try { const r = await (await fetch(`/api/near?lat=${toLat(p[1]).toFixed(5)}&lon=${toLon(p[0]).toFixed(5)}&r=320`)).json(), self = 'id' in s ? s.id : ''; const l = [...r.entities.filter((x: Entity) => !MOVING.has(x.kind) && x.id !== self && ['station', 'venue', 'camera', 'gauge', 'bikeshare', 'art'].includes(x.kind)).slice(0, 4), ...r.events.filter((x: CityEvent) => x.id !== self && !['311', 'permit', 'construction', 'crash'].includes(x.kind) && (!x.end || x.end > now)).slice(0, 5)]; if (l.length && box.isConnected) box.append(h('h3', {}, 'Nearby'), ...l.map((x: any) => h('button', { class: 'near', onclick: () => this.select({ t: x.title ? 'event' : 'entity', id: x.id }, true) }, h('span', {}, x.title ?? x.label), h('em', {}, `${x.d} m`)))); } catch { /* optional */ } }
   }
-  fly(lon: number, lat: number, dist = 1500) { this.en.rig.flyTo({ x: toX(lon), z: toZ(lat), dist: Math.min(this.en.rig.goal.dist, dist) }); }
+  fly(lon: number, lat: number, dist = 1500) { const rig = this.en.rig; rig.flyTo(frameActivity(toX(lon), toZ(lat), rig.goal, rig.cam.aspect || 1, Math.min(rig.goal.dist, dist))); }
   // ------------------------------------------------------------ drawers
   toggle(id: string) { if (this.open === id) this.close(); else { this.close(); this.open = id; this.drawer.hidden = false; this.drawer.className = 'drawer d-' + id; document.getElementById('b-' + id)?.classList.add('on'); ({ search: () => this.renderSearch(), layers: () => this.renderLayers(), places: () => this.renderPlaces(), time: () => this.renderTime(), sources: () => void this.renderSources(), settings: () => this.renderSettings(), about: () => this.renderAbout() } as any)[id]?.(); } }
   close() { this.open = ''; this.drawer.hidden = true; this.drawer.replaceChildren(); document.querySelectorAll('.ib.on').forEach((b) => b.classList.remove('on')); (document.activeElement as HTMLElement)?.blur?.(); }
