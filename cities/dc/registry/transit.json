@@ -126,5 +126,29 @@
     },
     "limitations": "Most of the county is outside the map. Only the piece inside the bake bounds is drawn. Positions are not stored.",
     "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "transit-metrobus",
+    "name": "Metrobus",
+    "provider": "Washington Metropolitan Area Transit Authority",
+    "category": "transit",
+    "docs": "https://developer.wmata.com/",
+    "endpoint": "https://api.wmata.com/gtfs/bus-gtfsrt-vehiclepositions.pb",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "Metrobus routes inside the map",
+    "auth": "api_key header, server-side only",
+    "pricing": "free developer tier",
+    "rateLimit": "one server poll every 15 s for positions and trip updates, fanned out to clients; static GTFS at most once a day",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Data: WMATA. WMATA Transit Data Terms of Use. Times are estimates and may change. No WMATA logo and no implied endorsement. Positions are not stored.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Parsing is covered by synthetic GTFS-realtime fixtures. The live feed is not called from tests. The feed is skipped when its env var is unset."
+    },
+    "limitations": "Requires a server env var. Skipped, with a log line and no crash, when that var is missing. Route shapes are not baked into the tile pack. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
   }
 ]

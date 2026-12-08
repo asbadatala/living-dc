@@ -36,14 +36,14 @@ describe('DC layers panel', () => {
 
   it('keeps the rows that have a District or city-scoped source', () => {
     expect(names()).toEqual(expect.arrayContaining([
-      'Metrorail and the DC Streetcar', 'ART and Fairfax Connector', 'Aircraft', 'Boats on the rivers',
+      'Metrorail and the DC Streetcar', 'ART, Fairfax Connector and Metrobus', 'Aircraft', 'Boats on the rivers',
       'Ambient traffic', 'Metrorail stations', 'Tide & river gauges', 'Sky & satellites',
       'Weather alerts', 'Precipitation radar', 'Capital Bikeshare', 'Injury crashes',
       '311 requests', 'Published safety reports', 'Wildlife sightings', 'Weather & environment sensors',
     ]));
     expect(LAYERS.find((l) => l.id === 'buoys')?.group).toBe('Rivers & sky');
     expect(LAYERS.find((l) => l.id === '311')?.note).toBe('by ward');
-    expect(LAYERS.find((l) => l.id === 'bus')?.name).toBe('ART and Fairfax Connector');
+    expect(LAYERS.find((l) => l.id === 'bus')?.name).toBe('ART, Fairfax Connector and Metrobus');
     expect(layerOfEntity({ kind: 'bikeshare', source: 'capital-bikeshare' } as any)?.name).toBe('Capital Bikeshare');
     expect(layerOfEntity({ kind: 'gauge', source: 'tide-dc' } as any)?.name).toBe('Tide & river gauges');
     expect(layerOfEvent({ kind: 'weather-alert', source: 'nws-alerts' } as any)?.id).toBe('weatheralerts');

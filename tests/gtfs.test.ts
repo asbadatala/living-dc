@@ -134,6 +134,21 @@ describe('feed auth', () => {
     expect(JSON.stringify(skipped)).not.toContain('not-a-real-key');
   });
 
+  it('skips Metrobus before any request when its env var is missing', () => {
+    const dc = JSON.parse(readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8'));
+    const f = dc.transit.find((x: { id: string }) => x.id === 'metrobus');
+    const skipped = transitHeaders(f, {});
+    expect(skipped.skip).toBe('WMATA_API_KEY is unset; skipping this feed');
+    expect(skipped.headers).toBeUndefined();
+    expect(JSON.stringify(skipped)).not.toMatch(/[0-9a-f]{16,}/i);
+    const named = transitHeaders(f, { WMATA_API_KEY: 'not-a-real-key' });
+    expect(named.headers).toEqual({ api_key: 'not-a-real-key' });
+    expect(named.skip).toBeUndefined();
+    const web = readFileSync(join(ROOT, 'web/src/live/fleet.ts'), 'utf8') + readFileSync(join(ROOT, 'web/src/ui/app.ts'), 'utf8');
+    expect(web).not.toContain('WMATA_API_KEY');
+    expect(web).not.toContain('api.wmata.com');
+  });
+
   it('does not opt Boston or Seattle into trip updates or a key', () => {
     for (const id of ['boston', 'seattle']) {
       const c = JSON.parse(readFileSync(join(ROOT, 'cities', id, 'city.json'), 'utf8'));
