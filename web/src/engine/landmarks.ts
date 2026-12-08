@@ -145,12 +145,35 @@ const NAME: Record<string, 'obelisk' | 'white-house' | 'stone'> = {
   'Washington National Cathedral': 'stone',
   'Library of Congress (Thomas Jefferson Building)': 'stone',
 };
+const TITLE: Record<string, string> = {
+  'washington-monument': 'Washington Monument',
+  'white-house': 'White House',
+  'us-capitol': 'U.S. Capitol',
+  'lincoln-memorial': 'Lincoln Memorial',
+  'jefferson-memorial': 'Jefferson Memorial',
+  'smithsonian-castle': 'Smithsonian Castle',
+  'national-cathedral': 'Washington National Cathedral',
+  'loc-jefferson': 'Library of Congress',
+};
 
 export function landmarkKind(label: string): 'obelisk' | 'white-house' | 'stone' | null {
   if (!label) return null;
   if (SLUG[label]) return SLUG[label];
   const bare = label.split(' · ')[0] ?? label;
   return NAME[bare] ?? null;
+}
+
+/** Card title for an injected mesh label (slug or credited name). */
+export function landmarkTitle(label: string): string | null {
+  if (!label) return null;
+  if (TITLE[label]) return TITLE[label];
+  const bare = label.split(' · ')[0] ?? label;
+  if (NAME[bare]) return bare;
+  return null;
+}
+
+export function landmarkIsInjected(name: string): boolean {
+  return name.includes('©') || landmarkKind(name) !== null;
 }
 
 /** 1 km tiles that can hold a named model, so the full mesh is requested past the mid-LOD distance. */
@@ -187,9 +210,7 @@ function writeBox(info: Int16Array, r: number, ox: number, on: number, b: Box) {
   info[o + 4] = q(b.z0 * 4); info[o + 5] = q(b.top * 4);
 }
 
-function isInjectedLandmark(name: string): boolean {
-  return name.includes('©') || landmarkKind(name) !== null;
-}
+const isInjectedLandmark = landmarkIsInjected;
 
 /** Shared-floor area of two east/north boxes, in square metres. */
 function footprintOverlap(a: Box, b: Box): number {
