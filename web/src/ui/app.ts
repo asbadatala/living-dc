@@ -116,9 +116,10 @@ export class App {
     else if (e.kind === 'vessel') { kick = p.class ? `${p.class[0].toUpperCase()}${p.class.slice(1)} vessel` : 'Vessel'; rows.push(this.row('Status', p.status), this.row('Destination', p.dest), this.row('Speed', e.speed != null ? `${(e.speed / 0.5144).toFixed(1)} kt` : null), this.row('Length', p.length ? `${Math.round(p.length)} m` : null)); }
     else if (mv && e.kind === 'bus' && (p.headsign != null || Array.isArray(p.next))) {
       kick = 'Bus'; title = p.route ? String(p.route) : e.label;
-      const route = [p.route, p.routeName && p.routeName !== p.route ? p.routeName : null].filter(Boolean).join(' · ');
-      const next = Array.isArray(p.next) ? p.next.slice(0, 3).map((s: { stop?: string; min?: number }) => `${s.stop ?? 'Stop'}${s.min == null ? '' : s.min <= 0 ? ' (now)' : ` (${s.min} min)`}`).join(', ') : '';
-      rows.push(this.row('Route', route), this.row('Toward', p.headsign), this.row('Vehicle', p.vehicle), this.row('Next', next), this.row('Crowding', OCC[p.occupancy]));
+      const long = p.routeName && p.routeName !== p.route ? String(p.routeName).replace(/(?<=[A-Za-z])-(?=[A-Za-z])/g, '–') : '';
+      const upcoming = Array.isArray(p.next) ? p.next.slice(0, 3) : [];
+      const next = upcoming.length ? h('div', { class: 'row nexts' }, h('dt', {}, 'Next'), h('dd', {}, ...upcoming.map((s: { stop?: string; min?: number }) => h('div', { class: 'nxt' }, h('span', {}, s.stop ?? 'Stop'), h('b', {}, s.min == null ? '' : s.min <= 0 ? 'now' : `${s.min} min`))))) : null;
+      rows.push(this.row('Route', long), this.row('Toward', p.headsign), this.row('Vehicle', p.vehicle), next, this.row('Crowding', OCC[p.occupancy]));
     }
     else if (mv) { kick = ({ subway: 'Subway', lightrail: 'Trolley', commuter: 'Commuter rail', bus: 'Bus', silverline: 'Silver Line', ferry: 'Ferry', shuttle: 'Shuttle', amtrak: 'Amtrak' } as any)[e.kind]; title = ['Red', 'Orange', 'Blue'].includes(p.route) ? `${p.route} Line` : /^Green/.test(p.route) ? `Green Line ${p.route.slice(-1)}` : p.route === 'Mattapan' ? 'Mattapan trolley' : e.label; rows.push(this.row('Toward', p.to), this.row(STAT[p.status] ?? 'Stop', p.stop), this.row('Crowding', OCC[p.occupancy]), this.row('Car', p.vehicle), this.row('Train', p.train), this.row('Speed', e.speed ? `${Math.round(e.speed * 2.237)} mph` : null), tr?.u === 1 ? this.row('Position', 'Underground') : null); }
     else if (e.kind === 'bikeshare') { kick = TEXT.bikeshare ?? 'Bike share'; rows.push(this.row('Bikes', `${p.bikes ?? 0}${p.ebikes ? `, ${p.ebikes} electric` : ''}`), this.row('Open docks', p.docks), this.row('Status', p.status)); }

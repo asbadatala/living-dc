@@ -115,18 +115,22 @@ export class Fleet {
   /** The selected bus's baked route, drawn only while it is selected. Rail lines stay as they are. */
   private routeHighlight() {
     const id = this.selected, t = id ? this.tracks.get(id) : undefined, route = t?.kind === 'bus' ? String(t.e.props.route ?? '') : '';
-    const paths = route && !this.rail[route] ? this.bus[route] : undefined, key = paths?.length ? `${id}:${route}:${paths.length}` : '';
+    const all = route && !this.rail[route] ? this.bus[route] : undefined;
+    const dir = t?.e.props.dir as number | undefined;
+    const paths = all && dir != null ? all.filter((p) => p.dir < 0 || p.dir === dir) : all;
+    const draw = paths?.length ? paths : all;
+    const key = draw?.length ? `${id}:${route}:${dir ?? ''}:${draw.length}` : '';
     if (key === this.routeHiKey) return;
     this.routeHiKey = key;
     if (this.routeHi) { this.routeHi.geometry.dispose(); (this.routeHi.material as THREE.Material).dispose(); this.routeHi.removeFromParent(); this.routeHi = null; }
-    if (!paths?.length || !t) return;
+    if (!draw?.length || !t) return;
     const pos: number[] = [], col: number[] = [], ex: number[] = [], color = t.color.clone();
     if (color.r + color.g + color.b < 0.45) color.set('#ffc72c');
-    for (const l of paths) {
+    for (const l of draw) {
       const P = l.p;
       for (let i = 0; i < l.n - 1; i++) {
         const ia = i * 4, ib = ia + 4, dx = P[ib] - P[ia], dz = P[ib + 1] - P[ia + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
-        const yOf = (e: number) => { const y = P[e + 2]; return (y < 0 ? this.en.city.height(P[e], P[e + 1]) : y) + 0.35; };
+        const yOf = (e: number) => { const y = P[e + 2]; return (y < 0 ? this.en.city.height(P[e], P[e + 1]) : y) + 1.2; };
         const q = (e: number, sd: number) => { pos.push(P[e], yOf(e), P[e + 1]); col.push(color.r, color.g, color.b); ex.push(nx * sd, nz * sd, l.s[i]); };
         q(ia, 1); q(ia, -1); q(ib, 1); q(ia, -1); q(ib, -1); q(ib, 1);
       }
@@ -136,8 +140,9 @@ export class Fleet {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('col', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('ex', new THREE.Float32BufferAttribute(ex, 3));
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, uniforms: { ...U, uMpp: { value: this.en.mpp } }, vertexShader: 'attribute vec3 col; attribute vec3 ex; uniform float uMpp; varying vec3 vC; void main(){ float w=clamp(uMpp*3.5,4.,14.); vC=col; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.002*gl_Position.w; }', fragmentShader: 'precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.9); }' }));
-    m.frustumCulled = false; m.renderOrder = 41; m.userData.lid = 'bus'; this.lines.add(m); this.routeHi = m;
+    // 4px on screen, constant in clip space, drawn above the roads. A 1m side sample only supplies the direction; skip it when that sample crosses the camera, or the stroke fills the view.
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false, uniforms: { ...U, uMpp: { value: 1 } }, vertexShader: 'attribute vec3 col; attribute vec3 ex; uniform vec2 uRes; varying vec3 vC; void main(){ vC=col; vec4 clip=projectionMatrix*viewMatrix*vec4(position,1.); vec2 n=vec2(0.); if(clip.w>0.05){ vec4 side=projectionMatrix*viewMatrix*vec4(position+vec3(ex.x,0.,ex.y),1.); if(side.w>0.05){ vec2 d=side.xy/side.w-clip.xy/clip.w; float len=length(d); if(len>1e-5&&len<0.25) n=d/len; } clip.xy+=n*(4./uRes.y)*clip.w; } gl_Position=clip; gl_Position.z-=.001*gl_Position.w; }', fragmentShader: 'precision highp float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,0.72); }' }));
+    m.frustumCulled = false; m.renderOrder = 36; m.userData.lid = 'bus'; this.lines.add(m); this.routeHi = m;
   }
   update(now: number, dt: number, skew: number) {
     if (!this.linesDraped && this.en.city.heightData) { for (const m of [...this.lines.children] as THREE.Mesh[]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.lines.clear(); this.routeHi = null; this.routeHiKey = ''; this.buildLines(); }

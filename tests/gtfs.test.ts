@@ -2,7 +2,7 @@ import { crc32 } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gtfsBundle, gtfsStops, gtfsTrips, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
+import { gtfsBundle, gtfsStops, gtfsTrips, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
 import { indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
 import { ROOT } from '../server/src/core/load.ts';
 
@@ -38,6 +38,20 @@ function zipStored(files: Record<string, string>): Buffer {
   return Buffer.concat([...locals, central, end]);
 }
 
+describe('rider-facing names', () => {
+  it('title-cases a headsign and drops the side-of-street codes', () => {
+    expect(transitLabel('SHIRLINGTON')).toBe('Shirlington');
+    expect(transitLabel('FAIRFAX DR EB @ N VERMONT ST FS')).toBe('Fairfax Dr & N Vermont St');
+    expect(transitLabel('N GLEBE RD SB @ 19TH ST N NS')).toBe('N Glebe Rd & 19th St N');
+    expect(transitLabel('S QUINCY ST NB AT SHIRLINGTON STATION BAY E')).toBe('S Quincy St & Shirlington Station');
+    expect(transitLabel('BALLSTON STATION BAY J')).toBe('Ballston Station');
+    expect(transitLabel('PENTAGON TRANSIT CENTER BAY U3')).toBe('Pentagon Transit Center');
+    expect(transitLabel('162 Hybla Valley - Mt Vernon Hosp - Arlington Dr')).toBe('162 Hybla Valley – Mt Vernon Hosp – Arlington Dr');
+    expect(transitLabel('Out of service / no trip')).toBe('Out of service / no trip');
+    expect(transitLabel('Fairfax Dr & N Vermont St')).toBe('Fairfax Dr & N Vermont St');
+  });
+});
+
 describe('static GTFS', () => {
   const zip = zipStored({
     'routes.txt': 'route_id,route_short_name,route_long_name,route_type,route_color\n41,41,Ballston,3,E31837\n',
@@ -48,7 +62,7 @@ describe('static GTFS', () => {
     const g = gtfsBundle(zip);
     expect(g.routes['41']).toMatchObject({ short: '41', name: 'Ballston', color: '#E31837', type: 3 });
     expect(gtfsTrips('trip_id,trip_headsign,route_id,direction_id\nT1,Ballston,41,1\n').T1).toEqual({ headsign: 'Ballston', route: '41', shape: undefined, dir: 1 });
-    expect(gtfsStops('stop_id,stop_name\nA,Rosslyn\n')).toEqual({ A: 'Rosslyn' });
+    expect(gtfsStops('stop_id,stop_name\nA,Rosslyn\nB,FAIRFAX DR EB @ N VERMONT ST FS\n')).toEqual({ A: 'Rosslyn', B: 'Fairfax Dr & N Vermont St' });
     expect(g.trips.T1.headsign).toBe('Ballston');
     expect(g.stops.A).toBe('Rosslyn');
   });

@@ -67,6 +67,36 @@ export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
   return routesFrom(unzip(zip, ['routes.txt'])['routes.txt'] ?? '');
 }
 
+const SIDE = /^(FS|NS|MB|EB|WB|NB|SB)$/i;
+const QUAD = /^(NW|NE|SW|SE)$/i;
+
+/**
+ * A GTFS name as a rider would read it. Headsigns and stops are stored in capitals, with the side of the
+ * street glued on (FS, NS, MB, EB, WB, NB, SB, BAY J). That comes off here, once, before anything is shown.
+ */
+export function transitLabel(raw: string): string {
+  if (raw === 'Out of service / no trip') return raw;
+  const words: string[] = [];
+  for (const tok of raw.replace(/@/g, ' & ').replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ').split(/[\s,]+/)) {
+    const trimmed = tok.trim();
+    if (trimmed === '-' || trimmed === '–' || trimmed === '—') { if (words.at(-1) !== '–') words.push('–'); continue; }
+    const bare = trimmed.replace(/^[^A-Za-z0-9&]+|[^A-Za-z0-9&]+$/g, '');
+    if (!bare || SIDE.test(bare)) continue;
+    if (bare === '&' || /^AT$/i.test(bare)) { if (words.at(-1) !== '&') words.push('&'); continue; }
+    words.push(labelWord(bare));
+  }
+  while (words[0] === '&' || words[0] === '–') words.shift();
+  while (words.at(-1) === '&' || words.at(-1) === '–') words.pop();
+  return words.join(' ');
+}
+function labelWord(w: string): string {
+  if (QUAD.test(w) || /^[NSEW]$/i.test(w)) return w.toUpperCase();
+  const ord = /^(\d+)(st|nd|rd|th)$/i.exec(w);
+  if (ord) return ord[1] + ord[2].toLowerCase();
+  if (/[a-z]/.test(w) && /[A-Z]/.test(w)) return w;
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
 export interface GtfsTrip { /** trip_headsign */ headsign?: string; route?: string; shape?: string; /** direction_id */ dir?: number }
 /** trips.txt: headsign, route, shape and direction, keyed by trip_id. In memory only. */
 export function gtfsTrips(text: string): Record<string, GtfsTrip> {
@@ -74,14 +104,15 @@ export function gtfsTrips(text: string): Record<string, GtfsTrip> {
   for (const r of csv(text)) {
     if (!r.trip_id) continue;
     const d = r.direction_id;
-    out[r.trip_id] = { headsign: r.trip_headsign || undefined, route: r.route_id || undefined, shape: r.shape_id || undefined, dir: d === '' || d == null ? undefined : +d };
+    const head = r.trip_headsign ? transitLabel(r.trip_headsign) : '';
+    out[r.trip_id] = { headsign: head || undefined, route: r.route_id || undefined, shape: r.shape_id || undefined, dir: d === '' || d == null ? undefined : +d };
   }
   return out;
 }
 /** stops.txt names, keyed by stop_id. */
 export function gtfsStops(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const r of csv(text)) if (r.stop_id && r.stop_name) out[r.stop_id] = r.stop_name;
+  for (const r of csv(text)) if (r.stop_id && r.stop_name) out[r.stop_id] = transitLabel(r.stop_name) || r.stop_name;
   return out;
 }
 /** routes, trips and stops from one static GTFS zip. Kept in memory by the caller; nothing is written. */

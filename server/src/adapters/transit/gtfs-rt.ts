@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
-import { gtfsBundle, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
+import { gtfsBundle, transitLabel, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -53,7 +53,7 @@ export function matchTrip(v: Pick<RtVehicle, 'id' | 'trip'>, idx: ReturnType<typ
 export function nextStops(stops: RtStop[], names: Record<string, string>, now: number, n = 3): { stop: string; min: number }[] {
   const rows = stops.filter((s) => !s.skip && s.stop && s.t != null && s.t >= now - 30_000);
   rows.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.t! - b.t!);
-  return rows.slice(0, n).map((s) => ({ stop: names[s.stop!] || s.stop!, min: Math.max(0, Math.round((s.t! - now) / 60000)) }));
+  return rows.slice(0, n).map((s) => ({ stop: transitLabel(names[s.stop!] || s.stop!), min: Math.max(0, Math.round((s.t! - now) / 60000)) }));
 }
 
 type Bundle = { at: number; routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> };
@@ -101,7 +101,8 @@ export default (CITY.transit ?? []).map((f) => {
         if (f.trips) {
           const nxt = up ? nextStops(up.stops, bag?.stops ?? {}, now) : [];
           if (nxt.length) props.next = nxt;
-          props.headsign = trip?.headsign ?? (up || v.trip ? undefined : 'Out of service / no trip');
+          const head = trip?.headsign ? transitLabel(trip.headsign) : '';
+          props.headsign = head || (up || v.trip ? undefined : 'Out of service / no trip');
           const dir = up?.dir ?? trip?.dir; if (dir != null) props.dir = dir;
         }
         out.push({
