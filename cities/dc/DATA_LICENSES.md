@@ -50,7 +50,9 @@ Fixtures under `cities/dc/tests/fixtures/cc3d/` are single-building excerpts of 
 | Open-Meteo | CC BY 4.0 | Engine weather adapter. |
 | NOAA CO-OPS station 8594900 | US government public domain | Washington tide gauge. |
 | USGS 01646500 | US government public domain | Potomac flow at Little Falls. |
-| MPD crime / DC 311 (ArcGIS) | CC BY 4.0 / CC0 on DC Open Data | Ward aggregates only; crime at least one day old; 311 counts without free text. |
+| MPD crime / DC 311 (ArcGIS) | CC BY 4.0 / CC0 on DC Open Data | Ward aggregates only; crime at least one day old; 311 counts without free text. Drawn as ward shapes from DC GIS Administrative Boundaries (Ward - 2022). |
+| DC GIS metro stations (MapServer 51) | DC open data; station names and lines originate with WMATA and are served by OCTO | Locations and line colors only. No WMATA API key and no live vehicle positions. |
+| DDOT Vision Zero crash injury points | CC BY 4.0 (DC open data) | Counts by ward for 30 days ending yesterday. No address and no narrative. |
 | WMATA (registry stub) | WMATA Terms of Use | Disabled in V1; no adapter; must not appear in history when enabled later. |
 
 

@@ -27,7 +27,7 @@ export const RULES: Rule[] = [
     const t = c.env('tide'); if (!t?.levelM) return;
     const g = c.entities('gauge').find((e) => e.source === 'tide-dc'), p = { lat: 38.873333, lon: -77.02167 };
     if (Math.abs(t.surgeM ?? 0) > 0.25) c.emit({ id: 'surge', kind: 'harbor', text: `The Potomac at Washington is running ${Math.abs(t.surgeM!).toFixed(2)} m ${t.surgeM > 0 ? 'above' : 'below'} the predicted tide.`, certainty: 'observed', ...p, weight: 0.5, evidence: g ? [g] : [] });
-    else if (t.trend) c.emit({ id: 'tide-trend', kind: 'harbor', text: `Tide is ${t.trend} at the Washington gauge (${t.levelM} m MLLW).`, certainty: 'observed', ...p, weight: 0.35, evidence: g ? [g] : [] });
+    else if (t.trend) c.emit({ id: 'tide-trend', kind: 'harbor', text: `Tide is ${t.trend} at the Washington gauge (${t.levelM} m above mean lower low water).`, certainty: 'observed', ...p, weight: 0.35, evidence: g ? [g] : [] });
   } },
   { id: 'river', run(c) {
     const r = c.env('river'); if (!r?.flowM3s) return;
@@ -36,7 +36,7 @@ export const RULES: Rule[] = [
   } },
   { id: 'bikes', run(c) {
     const b = c.entities('bikeshare'); if (b.length < 40) return;
-    const empty = b.filter((e) => !(Number(e.props.bikes) > 0) && Number(e.props.capacity) > 8);
-    if (empty.length >= 8) c.emit({ id: 'bikes-empty', kind: 'streets', text: `${empty.length} Capital Bikeshare docks are empty right now.`, certainty: 'observed', lat: empty[0].lat, lon: empty[0].lon, weight: 0.4, evidence: empty.slice(0, 5), sources: ['capital-bikeshare'] });
+    const empty = b.filter((e) => e.props.bikes === 0 && Number(e.props.capacity) > 8);
+    if (empty.length >= 8) c.emit({ id: 'bikes-empty', kind: 'streets', text: `${empty.length} Capital Bikeshare stations have no bikes available right now.`, certainty: 'observed', lat: empty[0].lat, lon: empty[0].lon, weight: 0.4, evidence: empty.slice(0, 5), sources: ['capital-bikeshare'] });
   } },
 ];

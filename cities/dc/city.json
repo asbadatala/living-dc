@@ -64,6 +64,8 @@
   },
   "text": {
     "bikeshare": "Capital Bikeshare",
+    "welcome": "Planes and boats here are live. Metro lines and stations are the map; trains and buses are not moving, because that live feed is off. ",
+    "about": "A miniature Washington that runs on the real city's data. Planes overhead and boats on the rivers are real and moving where they were last reported. Metro lines and stations are the published map. Trains and buses are not live: that feed is off. The sun, tide and weather follow the real ones.",
     "layers": { "bikes": "Capital Bikeshare docks" },
     "searchHint": "Try \"U.S. Capitol\", \"Washington Monument\", \"DCA\" or \"tide\".",
     "credits": [

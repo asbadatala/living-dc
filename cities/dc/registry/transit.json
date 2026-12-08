@@ -58,5 +58,25 @@
     "status": "unavailable",
     "limitations": "Disabled in V1 alongside wmata-rail.",
     "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "dc-metro-stations",
+    "name": "Metrorail stations (DC GIS)",
+    "provider": "District of Columbia OCTO",
+    "category": "transit",
+    "docs": "https://opendata.dc.gov/",
+    "endpoint": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Rail_Bus_WebMercator/MapServer/51",
+    "dataType": "ArcGIS MapServer",
+    "coverage": "Metrorail stations inside the city map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "ArcGIS service limits",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "DC open data. Station names and line colors originate with WMATA.",
+    "class": "static",
+    "status": "integrated",
+    "limitations": "Locations and line names only. No live trains and no WMATA API key.",
+    "adapter": "dc-metro-stations"
   }
 ]

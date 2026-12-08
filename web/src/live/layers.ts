@@ -43,6 +43,7 @@ export const LAYERS: Layer[] = [
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id
 for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; }
+if (CITY.id === 'dc') { const c = LAYERS.find((l) => l.id === 'counters'); if (c) c.note = 'not published'; }
 const eMap = new Map<string, Layer[]>(), vMap = new Map<string, Layer[]>();
 for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.get(k) ?? []), l]); for (const k of l.events ?? []) vMap.set(k, [...(vMap.get(k) ?? []), l]); }
 const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
