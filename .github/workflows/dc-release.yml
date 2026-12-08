@@ -89,7 +89,7 @@ jobs:
           tag_name: city
           name: Baked city (Washington DC)
           body: |
-            Living Washington DC tile pack. Install with:
+            Living DC tile pack. Install with:
             `CITY=dc sh tools/get-city.sh`
             Checksum (SHA-256): `${{ steps.tar.outputs.sha256 }}`
           files: |

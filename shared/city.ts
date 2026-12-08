@@ -1,6 +1,6 @@
 /**
  * The place this build shows. Everything that names it lives in cities/<id>/; the engine reads it here.
- * CITY=<id> picks the folder (boston when unset). The browser bundle and the tests get the file inlined by
+ * CITY=<id> picks the folder (dc when unset). The browser bundle and the tests get the file inlined by
  * Vite (`__CITY__`); the server reads it from disk.
  */
 export interface Pose { x: number; z: number; dist: number; az: number; tilt: number }
@@ -47,6 +47,11 @@ export interface City {
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
   /**
+   * Neighborhoods for the Places panel, in the bake frame (x east, y north, metres).
+   * When set, they replace the single baked area in that panel. Each name is a place in the published tiles.
+   */
+  neighborhoods?: [name: string, x: number, y: number][];
+  /**
    * Named models a click should open even when the baked shell under them is a generic box.
    * `r` is metres from (x, z). `credit` is the model maker, shown on the card.
    */
@@ -72,6 +77,14 @@ export interface City {
     bikeshare?: string; layers?: Record<string, string>;
     /** first sentence of the welcome card, ending with a space; the Tap/Click sentence stays after it */
     welcome?: string;
+    /** replaces "{tap} one to ride along."; `{tap}` becomes Tap or Click */
+    welcomeCoda?: string;
+    /** replaces "Street cars are simulated." An empty string hides that sentence. */
+    simulated?: string;
+    /** replaces "street cars simulated" on the status line while ambient traffic is on */
+    trafficNote?: string;
+    /** replaces "street cars, lit windows, some street lamps" on the About legend */
+    legendSim?: string;
     /** opening paragraph of About, in place of the engine's default */
     about?: string;
     /** short paragraphs for About, on what else this city has to find */
@@ -136,7 +149,7 @@ export function cityId(): string {
   const p = (globalThis as any).process; let id = p?.env?.CITY;
   // the .env file is read later than this module, so look there for this one name
   if (!id) try { const fs = p?.getBuiltinModule?.('node:fs'), url = p?.getBuiltinModule?.('node:url'); id = /^\s*CITY\s*=\s*['"]?([a-z0-9-]+)/m.exec(fs.readFileSync(url.fileURLToPath(new URL('../.env', HERE)), 'utf8'))?.[1]; } catch { /* no .env */ }
-  id ||= 'boston';
+  id ||= 'dc';
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) throw new Error(`CITY must be lowercase letters, digits and hyphens, not "${id}"`);
   return id;
 }
@@ -166,6 +179,10 @@ export function check(c: any, id: string): City {
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');
     for (const [k, v] of Object.entries(c.products)) if (!PRODUCTS.includes(k as Product) || typeof v !== 'boolean') bad(`"products.${k}" is not a known on/off flag`);
+  }
+  if (c.neighborhoods !== undefined) {
+    if (!Array.isArray(c.neighborhoods)) bad('"neighborhoods" is a list');
+    for (const h of c.neighborhoods) if (!Array.isArray(h) || h.length < 3 || typeof h[0] !== 'string' || !h[0] || !num(h[1], -2e5, 2e5) || !num(h[2], -2e5, 2e5)) bad('"neighborhoods" entries are [name, x, y] in metres');
   }
   if (c.models !== undefined) {
     if (!Array.isArray(c.models)) bad('"models" is a list');

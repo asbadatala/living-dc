@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check, CITY } from '../../../shared/city.ts';
 import { ROOT } from '../../../server/src/core/load.ts';
-import { toX, toZ } from '../../../shared/geo.ts';
+import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 
 const manifestPath = join(ROOT, 'cities/dc/bake/landmarks.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
@@ -16,7 +16,9 @@ describe('city.json', () => {
   it('parses against the engine City type', () => {
     const raw = JSON.parse(readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8'));
     const c = check(raw, 'dc');
-    expect(c.title).toBe('Living Washington DC');
+    expect(c.title).toBe('Living DC');
+    expect(c.description).toMatch(/Washington, DC/);
+    expect(`${c.title} ${c.description}`).not.toMatch(/Boston/);
   });
 
   it('puts the Washington Monument centre inside bounds', () => {
@@ -25,6 +27,48 @@ describe('city.json', () => {
     expect(center.lat).toBeLessThan(bounds.north);
     expect(center.lon).toBeGreaterThan(bounds.west);
     expect(center.lon).toBeLessThan(bounds.east);
+  });
+
+  it('offers DC views and neighborhoods, and no Boston ones', () => {
+    const names = (CITY.places ?? []).map(([n]) => n);
+    expect(names).toEqual([
+      'National Mall',
+      'Capitol Hill',
+      'White House and Lafayette',
+      'Tidal Basin and Jefferson',
+      'Lincoln and the Reflecting Pool',
+      'Georgetown',
+      'The Wharf and Navy Yard',
+      'Dupont',
+      'U Street',
+      'Union Station',
+      'Reagan National',
+      'The Anacostia',
+      'Arlington and the Pentagon',
+      'Whole city',
+    ]);
+    const boston = ['Downtown', 'Greater Boston', 'Back Bay', 'Fenway', 'Charles River', 'Beacon Hill', 'North End', 'Seaport', 'Logan Airport', 'Harbor Islands', 'Boston Light', 'Zakim Bridge', 'Harvard Square', 'MIT & Kendall', 'Tobin Bridge', 'Quincy Bay'];
+    expect(names.filter((n) => boston.includes(n))).toEqual([]);
+    const hoods = CITY.neighborhoods ?? [];
+    expect(hoods.map(([n]) => n)).toEqual([...hoods.map(([n]) => n)].sort((a, b) => a.localeCompare(b)));
+    expect(hoods.length).toBeGreaterThan(12);
+    expect(hoods.map(([n]) => n)).not.toContain('Washington');
+    const { south, west, north, east } = CITY.bounds;
+    for (const [n, x, y] of hoods) {
+      const lat = toLat(-y), lon = toLon(x);
+      expect(lat, n).toBeGreaterThan(south);
+      expect(lat, n).toBeLessThan(north);
+      expect(lon, n).toBeGreaterThan(west);
+      expect(lon, n).toBeLessThan(east);
+    }
+    for (const [n, p] of CITY.places ?? []) {
+      if (p.x == null || p.z == null) continue;
+      const lat = toLat(p.z), lon = toLon(p.x);
+      expect(lat, n).toBeGreaterThan(south);
+      expect(lat, n).toBeLessThan(north);
+      expect(lon, n).toBeGreaterThan(west);
+      expect(lon, n).toBeLessThan(east);
+    }
   });
 
   it('uses Washington Monument as the metric origin', () => {

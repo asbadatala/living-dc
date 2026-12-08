@@ -1,4 +1,4 @@
-# Living Washington DC — operations runbook
+# Living DC — operations runbook
 
 Staging and production use the same layout: one VPS, Docker Compose (`tunnel` profile recommended), Cloudflare in front.
 
@@ -39,7 +39,7 @@ curl -sN -H 'accept-encoding: gzip' "https://YOUR_DOMAIN/api/stream" --max-time 
 Title check (no browser):
 
 ```sh
-curl -fsS "https://YOUR_DOMAIN/" | grep -q '<title>Living Washington DC</title>'
+curl -fsS "https://YOUR_DOMAIN/" | grep -q '<title>Living DC</title>'
 ```
 
 ## Rollback

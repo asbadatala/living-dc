@@ -1,6 +1,6 @@
-# Living Washington DC
+# Living DC
 
-**A miniature Washington that runs on the real city's data.** Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by Philip Anderson. Part of [Living World](https://world.pja.fyi).
+**A miniature of Washington, DC that runs on the real city's data.** Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by Philip Anderson. Part of [Living World](https://world.pja.fyi).
 
 By [Ankit Badatala](https://github.com/asbadatala). This repository tracks the DC port; the upstream engine is merged from [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston) via an `upstream` remote.
 
@@ -16,10 +16,10 @@ npm install
 CITY=dc DISABLE_ADAPTERS=. npm run dev    # http://localhost:5173
 ```
 
-Without tile assets the UI shows the engine empty state; the server should still start. Boston remains the default `CITY` for this fork until DC tiles ship:
+Without tile assets the UI shows the engine empty state; the server should still start. DC is the default city. Boston is still in the tree:
 
 ```sh
-npm run dev    # CITY=boston when unset
+CITY=boston npm run dev
 ```
 
 ## Washington DC plug-in

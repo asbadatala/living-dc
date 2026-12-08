@@ -1,4 +1,4 @@
-# Living Washington DC
+# Living DC
 
 A miniature Washington that runs on the real city's data. Built on Living Boston (MIT). The WebGL city and the feeds are one Node process. This project does not run on Vercel.
 

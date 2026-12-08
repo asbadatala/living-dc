@@ -1,4 +1,4 @@
-# Living Washington DC — decisions
+# Living DC — decisions
 
 These override generic plan text where they differ. Source: Ankit, Dec 8, 2026.
 
