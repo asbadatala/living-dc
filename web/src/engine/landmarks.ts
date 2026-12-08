@@ -145,12 +145,35 @@ const NAME: Record<string, 'obelisk' | 'white-house' | 'stone'> = {
   'Washington National Cathedral': 'stone',
   'Library of Congress (Thomas Jefferson Building)': 'stone',
 };
+const TITLE: Record<string, string> = {
+  'washington-monument': 'Washington Monument',
+  'white-house': 'White House',
+  'us-capitol': 'U.S. Capitol',
+  'lincoln-memorial': 'Lincoln Memorial',
+  'jefferson-memorial': 'Jefferson Memorial',
+  'smithsonian-castle': 'Smithsonian Castle',
+  'national-cathedral': 'Washington National Cathedral',
+  'loc-jefferson': 'Library of Congress',
+};
 
 export function landmarkKind(label: string): 'obelisk' | 'white-house' | 'stone' | null {
   if (!label) return null;
   if (SLUG[label]) return SLUG[label];
   const bare = label.split(' · ')[0] ?? label;
   return NAME[bare] ?? null;
+}
+
+/** Card title for an injected mesh label (slug or credited name). */
+export function landmarkTitle(label: string): string | null {
+  if (!label) return null;
+  if (TITLE[label]) return TITLE[label];
+  const bare = label.split(' · ')[0] ?? label;
+  if (NAME[bare]) return bare;
+  return null;
+}
+
+export function landmarkIsInjected(name: string): boolean {
+  return name.includes('©') || landmarkKind(name) !== null;
 }
 
 /** 1 km tiles that can hold a named model, so the full mesh is requested past the mid-LOD distance. */
@@ -185,6 +208,110 @@ function writeBox(info: Int16Array, r: number, ox: number, on: number, b: Box) {
   info[o] = q((b.x0 - ox) * 4); info[o + 1] = q((b.y0 - on) * 4);
   info[o + 2] = q((b.x1 - ox) * 4); info[o + 3] = q((b.y1 - on) * 4);
   info[o + 4] = q(b.z0 * 4); info[o + 5] = q(b.top * 4);
+}
+
+const isInjectedLandmark = landmarkIsInjected;
+
+/** Shared-floor area of two east/north boxes, in square metres. */
+function footprintOverlap(a: Box, b: Box): number {
+  const x0 = Math.max(a.x0, b.x0), x1 = Math.min(a.x1, b.x1);
+  const y0 = Math.max(a.y0, b.y0), y1 = Math.min(a.y1, b.y1);
+  if (x1 <= x0 || y1 <= y0) return 0;
+  return (x1 - x0) * (y1 - y0);
+}
+
+/** Tight east/north bounds from every vertex tied to a pick record. */
+function recordFootprint(info: Int16Array, r: number, pos: Int16Array, ox: number, on: number): Box {
+  const box = readBox(info, r, ox, on);
+  const ids = vertsIn(pos, ox, on, box, 0.75);
+  if (!ids.length) return box;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of ids) {
+    const [e, north] = world(pos, id, ox, on);
+    x0 = Math.min(x0, e); x1 = Math.max(x1, e);
+    y0 = Math.min(y0, north); y1 = Math.max(y1, north);
+  }
+  return { ...box, x0, y0, x1, y1 };
+}
+
+function dropTris(idx: Uint16Array | Uint32Array, drop: Set<number>): number[] {
+  const kept: number[] = [];
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const i0 = idx[t], i1 = idx[t + 1], i2 = idx[t + 2];
+    if (drop.has(i0) || drop.has(i1) || drop.has(i2)) continue;
+    kept.push(i0, i1, i2);
+  }
+  return kept;
+}
+
+/**
+ * Where an injected landmark mesh stands, drop any other building record whose
+ * footprint still covers it (the windowed shell or an Overture extrusion). Mutates
+ * geometry and the pick index so only the credited landmark is rendered and picked.
+ */
+export function suppressLandmarkOverlaps(
+  head: { names?: string[] },
+  s: { p?: Int16Array; a?: Uint8Array; i?: Uint16Array | Uint32Array; info?: Int16Array },
+  tx: number,
+  ty: number,
+): boolean {
+  const names = head.names, info = s.info, pos = s.p, attr = s.a, idx = s.i;
+  if (!names || !info || !pos || !attr || !idx) return false;
+  const ox = tx * 1000 + 500, on = ty * 1000 + 500;
+  const feet: Box[] = [];
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    const nm = names[info[r * 7 + 6]] ?? '';
+    if (!isInjectedLandmark(nm)) continue;
+    feet.push(recordFootprint(info, r, pos, ox, on));
+  }
+  if (!feet.length) return false;
+  const landmarkVert = new Set<number>();
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    const nm = names[info[r * 7 + 6]] ?? '';
+    if (!isInjectedLandmark(nm)) continue;
+    for (const id of vertsIn(pos, ox, on, readBox(info, r, ox, on), 0.75)) landmarkVert.add(id);
+  }
+  const dropRec = new Set<number>(), dropVert = new Set<number>();
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    const nm = names[info[r * 7 + 6]] ?? '';
+    if (isInjectedLandmark(nm)) continue;
+    const box = recordFootprint(info, r, pos, ox, on);
+    if (!feet.some((f) => footprintOverlap(box, f) > 1)) continue;
+    dropRec.add(r);
+    for (const id of vertsIn(pos, ox, on, readBox(info, r, ox, on), 0.75)) {
+      if (!landmarkVert.has(id)) dropVert.add(id);
+    }
+  }
+  const insideFoot = (e: number, n: number, foot: Box) =>
+    e >= foot.x0 && e <= foot.x1 && n >= foot.y0 && n <= foot.y1;
+  const shellTri = (i0: number, i1: number, i2: number) => {
+    const tinted = (id: number) => {
+      const t = attr[id * 4 + 3];
+      return t === STONE || t === WHITE;
+    };
+  return !tinted(i0) && !tinted(i1) && !tinted(i2);
+  };
+  const shellDrop = new Set<number>();
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const i0 = idx[t], i1 = idx[t + 1], i2 = idx[t + 2];
+    if (landmarkVert.has(i0) || landmarkVert.has(i1) || landmarkVert.has(i2)) continue;
+    if (!shellTri(i0, i1, i2)) continue;
+    const p0 = world(pos, i0, ox, on), p1 = world(pos, i1, ox, on), p2 = world(pos, i2, ox, on);
+    if (feet.some((f) => insideFoot(p0[0], p0[1], f) || insideFoot(p1[0], p1[1], f) || insideFoot(p2[0], p2[1], f))) {
+      shellDrop.add(i0); shellDrop.add(i1); shellDrop.add(i2);
+    }
+  }
+  for (const id of shellDrop) dropVert.add(id);
+  if (!dropRec.size && !shellDrop.size) return false;
+  const keptTris = dropTris(idx, dropVert);
+  const nextInfo: number[] = [];
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    if (dropRec.has(r)) continue;
+    nextInfo.push(...info.subarray(r * 7, r * 7 + 7));
+  }
+  s.i = (pos.length / 4 < 65536 ? Uint16Array : Uint32Array).from(keptTris) as Uint16Array | Uint32Array;
+  s.info = Int16Array.from(nextInfo);
+  return true;
 }
 
 function boundsOf(mesh: Built): Box {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CITY, hasProduct } from '../../../shared/city.ts';
-import { repairLandmarkTile, tilesKeptNear, keepFootprints, raiseReflectingPool } from './landmarks.ts';
+import { landmarkIsInjected, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, keepFootprints, raiseReflectingPool } from './landmarks.ts';
 import { U } from './env.ts';
 import { groundMaterial } from './ground.ts';
 import { buildingMaterial, depthMaterial } from './buildings.ts';
@@ -35,7 +35,8 @@ export class City {
   private have: Record<string, Set<string>> = {};
   private tiles = new Map<string, Tile>();
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
-  private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false), bldFar: buildingMaterial(true, keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz))), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
+  private keepVec = keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));
+  private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false, this.keepVec), bldFar: buildingMaterial(true, this.keepVec), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
   quality = 1; showTrees = true; frame = 0; /** counts tiles built, so dependants know the city changed */ built = 0; sea!: THREE.Mesh; loadedOnce = false; pending = 0;
   casters: THREE.Object3D[] = []; /** street lamps, for the water to reflect */ lights: THREE.Object3D[] = [];
@@ -96,7 +97,10 @@ export class City {
       if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); const o = new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.waterFar); masked(o, 'gmask'); add(o, 4); }
       if (s.op) { const o = new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.farov); masked(o, 'gmask'); add(o, 1); }
     } else if (t.kind === 'b' || t.kind === 'm') {
-      if (t.kind === 'b') repairLandmarkTile(head, s, t.tx, t.ty, (e, n) => this.height(e, -n));
+      if (t.kind === 'b') {
+        repairLandmarkTile(head, s, t.tx, t.ty, (e, n) => this.height(e, -n));
+        suppressLandmarkOverlaps(head, s, t.tx, t.ty);
+      }
       const o = new THREE.Mesh(geom(s.p, s.a, s.i, R + 200), this.mats.bld); add(o, 7, true); if (t.kind === 'b') { t.info = s.info.slice(); t.names = head.names; } (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t);
     } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t); }
     else if (t.kind === 't') {
@@ -201,18 +205,43 @@ export class City {
   pick(ray: THREE.Ray): { id: string; name: string; x: number; z: number; base: number; top: number; box: [number, number, number, number]; point: THREE.Vector3 } | null {
     // A few models are whole complexes or bridges, with boxes hundreds of metres wide that a ray enters long before it
     // reaches anything. One of those is only the answer when no ordinary building is hit.
-    let best: any = null, bt = Infinity, wide: any = null, wt = Infinity; const o = ray.origin, d = ray.direction;
+    const o = ray.origin, d = ray.direction;
+    type Cand = { lo: number; wide: boolean; inj: boolean; hit: { id: string; name: string; x: number; z: number; base: number; top: number; box: [number, number, number, number]; point: THREE.Vector3 }; };
+    const cands: Cand[] = [];
+    const overlap = (a: [number, number, number, number], b: [number, number, number, number]) => {
+      const x0 = Math.max(a[0], b[0]), x1 = Math.min(a[2], b[2]), z0 = Math.max(a[1], b[1]), z1 = Math.min(a[3], b[3]);
+      return x1 > x0 && z1 > z0 ? (x1 - x0) * (z1 - z0) : 0;
+    };
     for (const t of this.tiles.values()) {
       if (!t.info || t.state !== 2 || this.frame - t.used > 5) continue;
       const hit = new THREE.Sphere(new THREE.Vector3(t.cx, 60, t.cz), 820); if (!ray.intersectsSphere(hit)) continue;
-      const I = t.info; for (let k = 0; k < I.length; k += 7) {
-        const x0 = t.cx + I[k] / 4, z1 = t.cz - I[k + 1] / 4, x1 = t.cx + I[k + 2] / 4, z0 = t.cz - I[k + 3] / 4, y0 = I[k + 4] / 4, y1 = I[k + 5] / 4; const nm = t.names?.[I[k + 6]] ?? ''; const big = !nm.includes('©') && (x1 - x0 > 250 || z0 - z1 > 250 || z1 - z0 > 250); let lo = 0, hi = big ? wt : bt;
-        let a = (x0 - o.x) / d.x, b = (x1 - o.x) / d.x; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b)); a = (z0 - o.z) / d.z; b = (z1 - o.z) / d.z; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b)); a = (y0 - o.y) / d.y; b = (y1 - o.y) / d.y; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
-        if (big) { if (lo <= hi && lo < wt) { wt = lo; wide = { id: `${t.key}:${k / 7}`, name: nm, x: (x0 + x1) / 2, z: (z0 + z1) / 2, base: y0, top: y1, box: [x0, z0, x1, z1], point: o.clone().addScaledVector(d, lo) }; } continue; }
-        if (lo <= hi && lo < bt) { bt = lo; best = { id: `${t.key}:${k / 7}`, name: nm, x: (x0 + x1) / 2, z: (z0 + z1) / 2, base: y0, top: y1, box: [x0, z0, x1, z1], point: o.clone().addScaledVector(d, lo) }; }
+      const I = t.info; const injBoxes: [number, number, number, number][] = [];
+      for (let k = 0; k < I.length; k += 7) {
+        const nm = t.names?.[I[k + 6]] ?? '';
+        if (!landmarkIsInjected(nm)) continue;
+        injBoxes.push([t.cx + I[k] / 4, t.cz - I[k + 3] / 4, t.cx + I[k + 2] / 4, t.cz - I[k + 1] / 4]);
+      }
+      for (let k = 0; k < I.length; k += 7) {
+        const x0 = t.cx + I[k] / 4, z1 = t.cz - I[k + 1] / 4, x1 = t.cx + I[k + 2] / 4, z0 = t.cz - I[k + 3] / 4, y0 = I[k + 4] / 4, y1 = I[k + 5] / 4;
+        const nm = t.names?.[I[k + 6]] ?? '';
+        const box: [number, number, number, number] = [x0, z0, x1, z1];
+        if (!landmarkIsInjected(nm) && injBoxes.some((b) => overlap(box, b) > 1)) continue;
+        const big = !nm.includes('©') && (x1 - x0 > 250 || z0 - z1 > 250 || z1 - z0 > 250);
+        let lo = 0, hi = 1e12;
+        let a = (x0 - o.x) / d.x, b = (x1 - o.x) / d.x; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
+        a = (z0 - o.z) / d.z; b = (z1 - o.z) / d.z; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
+        a = (y0 - o.y) / d.y; b = (y1 - o.y) / d.y; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
+        if (lo > hi) continue;
+        cands.push({
+          lo, wide: big, inj: landmarkIsInjected(nm),
+          hit: { id: `${t.key}:${k / 7}`, name: nm, x: (x0 + x1) / 2, z: (z0 + z1) / 2, base: y0, top: y1, box, point: o.clone().addScaledVector(d, lo) },
+        });
       }
     }
-    return best ?? wide;
+    const narrow = cands.filter((c) => !c.wide);
+    const pool = narrow.length ? narrow : cands;
+    pool.sort((p, q) => (p.inj !== q.inj ? (p.inj ? -1 : 1) : p.lo - q.lo));
+    return pool[0]?.hit ?? null;
   }
   /** Where a ray meets the ground (or water). */
   ground(ray: THREE.Ray, out = new THREE.Vector3()): THREE.Vector3 | null {
