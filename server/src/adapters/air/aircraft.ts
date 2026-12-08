@@ -4,6 +4,7 @@ import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_priv
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
 import { CITY } from '../../../../shared/city.ts';
+import { aircraftTypeName } from './_types.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
 const AT = CITY.air ?? { lat: +CITY.center.lat.toFixed(2), lon: +CITY.center.lon.toFixed(2), nm: 40 }, HUB = AIRPORT ?? CITY.center;
@@ -17,8 +18,6 @@ const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined a
 const log = new RunwayLog();
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
-const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
-
 async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number; via: 'adsb.fi' | 'adsb.lol' } | undefined> {
   const prefer = ctx.secret('AIRCRAFT_PROVIDER'), t = Date.now();
   if (prefer !== 'adsb.lol' && t >= st.fiAfter) {
@@ -78,7 +77,7 @@ export default defineAdapter({
       }
       if (airline) calls.push(airline);
       const leg = airline ? route(airline, a.lat, a.lon, rw?.op) : undefined, name = airline && airlineName(airline);
-      const typeName = a.desc ? typeTitle(a.desc) : undefined;
+      const typeName = aircraftTypeName(a.t, a.desc);
       out.push({
         id: 'aircraft:' + (airline ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
         // a registration used as a callsign identifies its owner, so private aircraft are described by type only

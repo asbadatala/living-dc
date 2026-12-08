@@ -38,5 +38,25 @@
     "status": "integrated",
     "limitations": "Ward-level counts for the prior day only; service-type buckets; no citizen free text.",
     "adapter": "dc-311-counts"
+  },
+  {
+    "id": "dc-crash-counts",
+    "name": "DDOT Vision Zero injury crashes (ward counts)",
+    "provider": "District Department of Transportation",
+    "category": "public safety",
+    "docs": "https://opendata.dc.gov/",
+    "endpoint": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DDOT/VisionZero/FeatureServer/1",
+    "dataType": "ArcGIS Feature Service statistics",
+    "coverage": "District of Columbia by ward",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "ArcGIS service limits",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "CC BY 4.0 (DC open data)",
+    "class": "historical",
+    "status": "integrated",
+    "limitations": "Ward totals for 30 days ending yesterday. No street, person, or narrative.",
+    "adapter": "dc-crash-counts"
   }
 ]

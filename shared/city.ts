@@ -65,6 +65,10 @@ export interface City {
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
+    /** first sentence of the welcome card, ending with a space; the Tap/Click sentence stays after it */
+    welcome?: string;
+    /** opening paragraph of About, in place of the engine's default */
+    about?: string;
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };

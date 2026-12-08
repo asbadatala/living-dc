@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { MOVING, type Entity, type EntityKind } from '../../../shared/model.ts';
+import { CITY } from '../../../shared/city.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
+import { layer } from './layers.ts';
 import { U } from '../engine/env.ts';
 import type { Engine } from '../engine/engine.ts';
 import { Batch, MODELS } from './models.ts';
@@ -41,12 +43,39 @@ export class Fleet {
     for (const [id, ls] of Object.entries<any>(d.bus)) this.bus[id] = ls.map((l: number[]) => { const n = (l.length - 1) / 3, p = new Float32Array(n * 4); for (let i = 0; i < n; i++) { p[i * 4] = l[1 + i * 3]; p[i * 4 + 1] = l[2 + i * 3]; p[i * 4 + 2] = l[3 + i * 3]; } return new Path(p, l[0]); });
     this.buildLines(); for (const t of this.tracks.values()) this.snap(t, t.x1, t.z1);
   }
-  /** Route ribbons: quiet on the surface, dashed and x-rayed where they run underground. */
+  /** Route ribbons: quiet on the surface, dashed and x-rayed where they run underground. DC's baked rail is all at street level, so those lines are drawn over the buildings. */
   private buildLines() {
-    const P: number[] = [], C: number[] = [], A: number[] = [], Pu: number[] = [], Cu: number[] = [], Au: number[] = []; const W = 1;
-    for (const r of Object.values(this.rail)) { const k = new THREE.Color(r.color), sv = r.type === 'ferry'; for (const l of r.lines) { const p = l.p; for (let i = 0; i < l.n - 1; i++) { const a = i * 4, b = a + 4, dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, u = p[a + 3] === 1 || p[b + 3] === 1, O = u ? Pu : P, K = u ? Cu : C, Q = u ? Au : A; const q = (e: number, sd: number, s: number) => { O.push(p[e], p[e + 2] + (sv ? 0.8 : 1.2), p[e + 1]); K.push(k.r, k.g, k.b); Q.push(nx * sd * W, nz * sd * W, s, sv ? 1 : r.type === 'commuter' ? 2 : r.type === 'silverline' ? 3 : 0); }; q(a, 1, l.s[i]); q(a, -1, l.s[i]); q(b, 1, l.s[i + 1]); q(b, 1, l.s[i + 1]); q(a, -1, l.s[i]); q(b, -1, l.s[i + 1]); } } }
-    const mk = (p: number[], c: number[], a: number[], under: boolean) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('col', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('ex', new THREE.Float32BufferAttribute(a, 4)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: !under, uniforms: { ...U, uMpp: { value: 1 }, uUnder: { value: under ? 1 : 0 } }, vertexShader: 'attribute vec3 col; attribute vec4 ex; uniform float uMpp; varying vec3 vC; varying float vS,vK; void main(){ float w=max(ex.w==1.?1.:1.6,uMpp*(ex.w==1.?.5:ex.w==2.?.9:ex.w==3.?.8:1.25)); vC=col; vS=ex.z; vK=ex.w; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0007*gl_Position.w; }', fragmentShader: 'precision highp float; uniform float uMpp,uUnder,uLamps,uXray; varying vec3 vC; varying float vS,vK; void main(){ float a=smoothstep(.35,2.6,uMpp)*.55; if(uUnder>.5){ float d=step(.45,fract(vS/(uMpp*9.))); a=mix(a*.30*mix(.12,1.,d),.95,uXray); } else a=max(a,uXray*.9); if(vK==1.){ float d=step(.5,fract(vS/(uMpp*10.))); a*=.1*d*(1.-.6*uLamps); } if(vK==2.) a*=.75; vec3 col=vK==1.?mix(vC,vec3(.72,.86,.92),.55):vC; gl_FragColor=vec4(col*(1.+uLamps*(vK==1.?-.5:.12)+uXray*.6),a); }' })); m.frustumCulled = false; m.renderOrder = under ? 38 : 20; this.lines.add(m); };
-    mk(P, C, A, false); mk(Pu, Cu, Au, true);
+    const buckets = new Map<string, { p: number[]; c: number[]; a: number[]; under: boolean; overlay: boolean; lid: string }>();
+    const bucket = (lid: string, under: boolean, overlay: boolean) => {
+      const k = lid + (under ? ':u' : overlay ? ':o' : ':s');
+      let b = buckets.get(k);
+      if (!b) buckets.set(k, (b = { p: [], c: [], a: [], under, overlay, lid }));
+      return b;
+    };
+    const W = 1;
+    for (const r of Object.values(this.rail)) {
+      const lid = r.type === 'ferry' ? 'sea' : r.type === 'commuter' || r.type === 'amtrak' ? 'commuter' : r.type === 'silverline' ? 'bus' : 'rail';
+      const dcMap = CITY.id === 'dc' && (lid === 'rail' || lid === 'commuter');
+      const k = new THREE.Color(r.color), sv = r.type === 'ferry';
+      for (const l of r.lines) {
+        const p = l.p;
+        for (let i = 0; i < l.n - 1; i++) {
+          const a = i * 4, b = a + 4, dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+          const under = !dcMap && (p[a + 3] === 1 || p[b + 3] === 1), O = bucket(lid, under, dcMap);
+          const q = (e: number, sd: number, s: number) => { O.p.push(p[e], p[e + 2] + (sv ? 0.8 : 1.2), p[e + 1]); O.c.push(k.r, k.g, k.b); O.a.push(nx * sd * W, nz * sd * W, s, sv ? 1 : r.type === 'commuter' || r.type === 'amtrak' ? 2 : r.type === 'silverline' ? 3 : 0); };
+          q(a, 1, l.s[i]); q(a, -1, l.s[i]); q(b, 1, l.s[i + 1]); q(b, 1, l.s[i + 1]); q(a, -1, l.s[i]); q(b, -1, l.s[i + 1]);
+        }
+      }
+    }
+    for (const b of buckets.values()) {
+      if (!b.p.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+      g.setAttribute('col', new THREE.Float32BufferAttribute(b.c, 3));
+      g.setAttribute('ex', new THREE.Float32BufferAttribute(b.a, 4));
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: !b.under && !b.overlay, uniforms: { ...U, uMpp: { value: 1 }, uUnder: { value: b.under ? 1 : 0 }, uOverlay: { value: b.overlay ? 1 : 0 } }, vertexShader: 'attribute vec3 col; attribute vec4 ex; uniform float uMpp,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ float w=max(ex.w==1.?1.:1.6,uMpp*(ex.w==1.?.5:ex.w==2.?.9:ex.w==3.?.8:1.25)); if(uOverlay>.5) w=clamp(max(w,uMpp*3.5),8.,36.); vC=col; vS=ex.z; vK=ex.w; vec3 p=position; p.xz+=ex.xy*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0007*gl_Position.w; }', fragmentShader: 'precision highp float; uniform float uMpp,uUnder,uLamps,uXray,uOverlay; varying vec3 vC; varying float vS,vK; void main(){ float a=smoothstep(.35,2.6,uMpp)*.55; if(uOverlay>.5) a=max(a,.78); if(uUnder>.5){ float d=step(.45,fract(vS/(uMpp*9.))); a=mix(a*.30*mix(.12,1.,d),.95,uXray); } else a=max(a,uXray*.9); if(vK==1.){ float d=step(.5,fract(vS/(uMpp*10.))); a*=.1*d*(1.-.6*uLamps); } if(vK==2.) a*=.75; vec3 col=vK==1.?mix(vC,vec3(.72,.86,.92),.55):vC; gl_FragColor=vec4(col*(1.+uLamps*(vK==1.?-.5:.12)+uXray*.6),a); }' }));
+      m.frustumCulled = false; m.renderOrder = b.overlay ? 36 : b.under ? 38 : 20; m.userData.lid = b.lid; this.lines.add(m);
+    }
   }
   set(e: Entity, dur?: number) {
     if (!MOVING.has(e.kind)) return; const now = performance.now(), x = toX(e.lon), z = toZ(e.lat), air = e.kind === 'aircraft' || e.kind === 'helicopter'; let t = this.tracks.get(e.id); const ground = air && e.props.onGround === true, y = air ? (ground ? -2 : Math.max(0, e.alt ?? 0)) : -1;
@@ -76,7 +105,7 @@ export class Fleet {
   update(now: number, dt: number, skew: number) {
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
-    for (const m of this.lines.children as THREE.Mesh[]) (m.material as THREE.ShaderMaterial).uniforms.uMpp.value = mpp;
+    for (const m of this.lines.children as THREE.Mesh[]) { const mat = m.material as THREE.ShaderMaterial; mat.uniforms.uMpp.value = mpp; const lid = m.userData.lid as string | undefined; if (lid) m.visible = layer(lid)?.on !== false; }
     for (const t of this.tracks.values()) {
       const k = Math.min(1, (now - t.t0) / t.T), px = t.x, pz = t.z; let pitch = 0, bank = 0;
       if (DR.has(t.kind)) {

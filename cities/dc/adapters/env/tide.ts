@@ -30,7 +30,7 @@ export default defineAdapter({
     ctx.setEntities([{
       id: `tide-dc:${STATION}`, kind: 'gauge', source: 'tide-dc', basis: 'observed', label: 'Washington tide gauge', ...AT, t,
       props: {
-        readings: readings([['Water level', level, 'm MLLW'], ['Predicted', p, 'm MLLW'], ['Surge', p === undefined ? undefined : level - p, 'm']]),
+        readings: readings([['Water level', level, 'm above mean lower low water'], ['Predicted', p, 'm above mean lower low water'], ['Surge', p === undefined ? undefined : level - p, 'm']]),
         status: trend,
         url: `https://tidesandcurrents.noaa.gov/stationhome.html?id=${STATION}`,
       },
