@@ -16,7 +16,7 @@
     "license": "Open Waters terms; personal use with attribution",
     "class": "live",
     "status": "integrated",
-    "limitations": "Sparse shipping near DC; AIS is included for completeness like Living Boston.",
+    "limitations": "Sparse shipping near DC; AIS is included so boats can be shown when a receiver reports them.",
     "adapter": "openwaters",
     "activation": "OPENWATERS_TOKEN (optional)"
   },

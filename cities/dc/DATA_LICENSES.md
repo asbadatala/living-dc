@@ -1,4 +1,4 @@
-# Data licenses (Living Washington DC)
+# Data licenses (Living DC)
 
 Each parallel stream edits only its own heading below.
 

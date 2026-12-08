@@ -11,7 +11,19 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const BOOT = '<svg viewBox="0 0 560 150" aria-hidden="true"><path class="ghost" pathLength="1" d="M0 128H560"/><path class="ink" pathLength="1" d="M0 128H560"/><path class="sea" d="M40 138q14-5 28 0t28 0M150 141q14-5 28 0t28 0 28 0M300 138q14-5 28 0t28 0M420 141q14-5 28 0t28 0 28 0"/></svg>';
 const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
-/** The city in use (CITY, boston when unset): its facts inlined for the browser, its words in the page, its own static files served and shipped. */
+/** The city in use (CITY, dc when unset): its facts inlined for the browser, its words in the page, its own static files served and shipped. */
+const manifest = () => JSON.stringify({
+  name: CITY.title,
+  short_name: CITY.title,
+  description: CITY.description,
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#14181d',
+  theme_color: '#14181d',
+  lang: 'en',
+  icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+});
 const city: Plugin = {
   name: 'city',
   config: () => ({ define: { __CITY__: JSON.stringify(CITY), __HAS_PREVIEW__: existsSync(join(cityStatic, 'media/preview.mp4')) } }),
@@ -25,6 +37,10 @@ const city: Plugin = {
     return html.replaceAll('%CITY_TITLE%', esc(CITY.title)).replaceAll('%CITY_NAME%', esc(CITY.name)).replaceAll('%CITY_REGION%', esc(CITY.region)).replaceAll('%CITY_DESC%', esc(CITY.description)).replaceAll('%CITY_PICTURE%', esc(CITY.text?.picture ?? CITY.title)).replaceAll('%CITY_LD%', () => ld).replaceAll('%CITY_BY%', () => (by ? `<p>${by}</p>` : '')).replaceAll('%CITY_BOOT%', boot);
   },
   configureServer(s) {
+    s.middlewares.use((req, res, next) => {
+      if ((req.url ?? '').split('?')[0] !== '/manifest.webmanifest') return next();
+      res.setHeader('content-type', 'application/manifest+json'); res.end(manifest());
+    });
     // the baked tiles, kept gzipped on disk
     s.middlewares.use('/city', (req, res, next) => {
       const p = join(tiles, (req.url ?? '').split('?')[0]);
@@ -40,6 +56,7 @@ const city: Plugin = {
       const ext = /\.[a-z0-9]+$/i.exec(p)?.[0].toLowerCase() ?? ''; res.setHeader('content-type', MIME[ext] ?? 'application/octet-stream'); createReadStream(p).pipe(res);
     });
   },
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest() }); },
   closeBundle() { if (existsSync(cityStatic)) cpSync(cityStatic, out, { recursive: true }); },
 };
 

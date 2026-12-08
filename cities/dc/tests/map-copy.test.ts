@@ -71,7 +71,18 @@ describe('welcome copy', () => {
   it('does not claim every train and bus is moving', () => {
     expect(CITY.text?.welcome).toBeTruthy();
     expect(CITY.text?.welcome).not.toMatch(/every train/i);
+    expect(CITY.text?.welcomeCoda).not.toMatch(/ride along/i);
+    expect(CITY.text?.simulated).toBe('');
+    expect(CITY.text?.trafficNote).toBe('ambient traffic simulated');
+    expect(CITY.text?.legendSim).toBe('ambient traffic, lit windows, some street lamps');
     expect(CITY.text?.about).toMatch(/feed is off/i);
+    expect(CITY.text?.about).not.toMatch(/Boston/);
+    expect(CITY.credit).not.toBe(false);
+    const page = readFileSync(new URL('../../../web/index.html', import.meta.url), 'utf8');
+    const vite = readFileSync(new URL('../../../web/vite.config.ts', import.meta.url), 'utf8');
+    expect(page).toContain('rel="manifest"');
+    expect(vite).toContain('manifest.webmanifest');
+    expect(vite).toContain('name: CITY.title');
     const rules = readFileSync(new URL('../rules.ts', import.meta.url), 'utf8');
     expect(rules).toContain('stations have no bikes available');
     expect(rules).toContain('mean lower low water');

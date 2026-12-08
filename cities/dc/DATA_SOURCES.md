@@ -1,4 +1,4 @@
-# Data sources (Living Washington DC)
+# Data sources (Living DC)
 
 Hand-maintained overview. Each stream fills in its section after PR1.
 

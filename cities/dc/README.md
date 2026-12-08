@@ -1,4 +1,4 @@
-# Living Washington DC (`cities/dc`)
+# Living DC (`cities/dc`)
 
 DC plug-in for the Living Boston engine: baked tiles, adapters, and registry records live here.
 

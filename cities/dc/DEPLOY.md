@@ -1,4 +1,4 @@
-# Deploying Living Washington DC
+# Deploying Living DC
 
 One small VPS, Docker Compose, and Cloudflare in front (recommended: **Cloudflare Tunnel** so no inbound web ports are open).
 Upstream Boston notes and sizing tables are in [`docs/DEPLOY.md`](../../docs/DEPLOY.md); this file is the DC-specific checklist.
@@ -107,7 +107,7 @@ Profiles: `tunnel` (default), `caddy` (A record + open 80/443), or `none` (local
 
 ```sh
 curl -fsS https://YOUR_DOMAIN/api/health | jq .ok
-curl -fsS https://YOUR_DOMAIN/ | grep -q '<title>Living Washington DC</title>'
+curl -fsS https://YOUR_DOMAIN/ | grep -q '<title>Living DC</title>'
 curl -sN -H 'accept-encoding: gzip' https://YOUR_DOMAIN/api/stream --max-time 5 \
   | gunzip 2>/dev/null | head -c 80
 ```

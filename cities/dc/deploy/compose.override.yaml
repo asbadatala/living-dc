@@ -1,4 +1,4 @@
-# Living Washington DC — use with the root compose file:
+# Living DC — use with the root compose file:
 #   export COMPOSE_FILE=compose.yaml:cities/dc/deploy/compose.override.yaml
 #   export CITY=dc
 #   export COMPOSE_PROJECT_NAME=living-dc
