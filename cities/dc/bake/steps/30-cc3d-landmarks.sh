@@ -5,4 +5,11 @@
 # That fill is off unless the variable is set.
 set -e
 : "${ROOT:?run with: CITY=dc npm run bake}"
-exec python3 "$ROOT/cities/dc/bake/landmarks_cc3d/extract.py"
+V="${G}/venv"
+if [ ! -x "$V/bin/python" ]; then
+  python3 -m venv "$V"
+  "$V/bin/pip" install -q -U pip
+  "$V/bin/pip" install -q -r "$ROOT/tools/bake/requirements.txt" -r "$ROOT/cities/dc/bake/requirements/shell.txt"
+fi
+export G
+exec "$V/bin/python" "$ROOT/cities/dc/bake/landmarks_cc3d/extract.py"

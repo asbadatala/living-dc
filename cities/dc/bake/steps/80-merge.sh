@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stream (a): merge landmark meshes into the shell pickle. Pass-through until meshes exist (a3).
+# Stream (a): decision gate + merge OSM/CC3D meshes into the shell pickle.
 set -e
 : "${ROOT:?run with: CITY=dc npm run bake}"
 : "${G:?}"
