@@ -78,5 +78,53 @@
     "status": "integrated",
     "limitations": "Locations and line names only. No live trains and no WMATA API key.",
     "adapter": "dc-metro-stations"
+  },
+  {
+    "id": "transit-art",
+    "name": "Arlington Transit (ART)",
+    "provider": "Arlington Transit",
+    "category": "transit",
+    "docs": "https://www.arlingtontransit.com/about/performance/",
+    "endpoint": "https://realtime.arlingtontransit.com/gtfsrt/vehicles",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "ART routes inside the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; one server poll every 15 s, fanned out to clients",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Arlington Transit publishes the GTFS and GTFS-realtime feeds for developer use. Attribute Arlington Transit. Times are estimates and may change. Not redistributed as a dataset; excluded from replay history.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Vehicle positions and trip updates return protobuf. Only some vehicles carry a trip, so positions join trip updates on vehicle id."
+    },
+    "limitations": "Vehicles with no matching trip show as out of service and have no next stops. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "transit-ffx",
+    "name": "Fairfax Connector",
+    "provider": "Fairfax County",
+    "category": "transit",
+    "docs": "https://www.fairfaxcounty.gov/connector/bustracker/developers",
+    "endpoint": "https://www.fairfaxcounty.gov/gtfsrt/vehicles",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "Fairfax Connector routes inside the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; one server poll every 15 s, fanned out to clients",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Fairfax County offers the Connector GTFS and GTFS-realtime feeds for applications that credit Fairfax Connector. Times are estimates and may change. The zip is not redistributed; positions are excluded from replay history.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Vehicle positions and trip updates return protobuf with per-stop times."
+    },
+    "limitations": "Most of the county is outside the map. Only the piece inside the bake bounds is drawn. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
   }
 ]
