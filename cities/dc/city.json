@@ -116,7 +116,23 @@
     "trafficNote": "ambient traffic simulated",
     "legendSim": "ambient traffic, lit windows, some street lamps",
     "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead and boats on the rivers are real and moving where they were last reported. Metro lines and stations are the published map. Trains and buses are not live: that feed is off. The sun, tide and weather follow the real ones.",
-    "layers": { "bikes": "Capital Bikeshare docks", "rail": "Metro", "sea": "Boats" },
+    "layers": {
+      "rail": "Metrorail and the DC Streetcar",
+      "bus": "Metrobus",
+      "sea": "Boats on the rivers",
+      "stations": "Metrorail stations",
+      "buoys": "Tide & river gauges",
+      "bikes": "Capital Bikeshare",
+      "crashes": "Injury crashes"
+    },
+    "groups": { "Harbor & sky": "Rivers & sky" },
+    "layerNotes": { "311": "by ward", "safety": "by ward" },
+    "omitLayers": [
+      "commuter", "transitalerts", "groundwater", "marine", "cameras",
+      "roads", "speed", "construction", "ev", "counters",
+      "sports", "stage", "culture", "community", "venues", "art",
+      "dev", "meetings", "outages", "infra"
+    ],
     "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [
       "City form: ", ["DC Buildings 3D Scene", "https://opendata.dc.gov/datasets/DCGIS::3d-buildings-2024-maximum-height-web-scene/about"],
@@ -126,7 +142,8 @@
       ". Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"], " (ODbL) fallback. Ships: ",
       ["Open Waters AIS", "https://openwaters.io/"], ". Bikeshare: ", ["Capital Bikeshare / Lyft GBFS", "https://gbfs.lyft.com/gbfs/2.3/dca-cabi/gbfs.json"],
       ". Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
-      "). Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
+      "), ", ["National Weather Service", "https://www.weather.gov/"], ", ", ["Iowa Environmental Mesonet", "https://mesonet.agron.iastate.edu/"],
+      ". Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
       ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only)."
     ],
     "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."

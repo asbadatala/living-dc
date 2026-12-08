@@ -24,7 +24,7 @@ describe('live feed configuration', () => {
 
   it('registers every DC adapter with attribution', () => {
     const reg = loadRegistry();
-    const dcOnly = ['capital-bikeshare', 'tide-dc', 'usgs-dc-river', 'dc-crime-reports', 'dc-311-counts'];
+    const dcOnly = ['capital-bikeshare', 'tide-dc', 'usgs-dc-river', 'dc-crime-reports', 'dc-311-counts', 'nws-alerts', 'storm-reports', 'radar'];
     for (const id of dcOnly) {
       const r = reg.find((x) => x.id === id);
       expect(r?.license).toBeTruthy();

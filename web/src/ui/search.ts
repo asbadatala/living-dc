@@ -29,12 +29,13 @@ export const LAYER_ALIASES: Record<string, string[]> = {
   '311': ['311'],
   safety: ['crime', 'safety', 'police'],
   crashes: ['crash', 'crashes'],
-  rail: ['metro', 'metrorail', 'subway'],
+  rail: ['metro', 'metrorail', 'subway', 'streetcar'],
   stations: ['station', 'stations', 'metro'],
   commuter: ['amtrak', 'marc', 'vre', 'commuter'],
   bus: ['bus', 'buses', 'metrobus'],
+  sea: ['boat', 'boats', 'vessel', 'vessels', 'potomac'],
   bikes: ['bikeshare', 'bike', 'docks', 'capital bikeshare'],
-  buoys: ['tide', 'tides', 'gauge'],
+  buoys: ['tide', 'tides', 'gauge', 'river', 'potomac'],
 };
 
 export function layerScore(q: string, id: string, name: string): number {
