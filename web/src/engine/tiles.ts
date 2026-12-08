@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasProduct } from '../../../shared/city.ts';
 import { U } from './env.ts';
 import { groundMaterial } from './ground.ts';
 import { buildingMaterial, depthMaterial } from './buildings.ts';
@@ -175,6 +176,7 @@ export class City {
   private yearOn = false; private yearMeta: { v: string; from: number; to: number; tiles: Record<string, string[]> } | null | undefined; private yearHas = new Set<string>();
   /** The span of years this city can show, or null when it has none baked. */
   async yearSpan(): Promise<{ from: number; to: number } | null> {
+    if (!hasProduct('years')) { this.yearMeta = null; return null; }
     if (this.yearMeta === undefined) { try { const r = await fetch('/city/years/meta.json', { priority: 'low' }); this.yearMeta = r.ok ? await r.json() : null; } catch { this.yearMeta = null; } for (const [k, l] of Object.entries(this.yearMeta?.tiles ?? {})) for (const key of l) this.yearHas.add(k + key); }
     return this.yearMeta ? { from: this.yearMeta.from, to: this.yearMeta.to } : null;
   }

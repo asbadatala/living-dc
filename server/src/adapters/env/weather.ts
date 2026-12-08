@@ -1,4 +1,4 @@
-import { defineAdapter, ts } from '../../core/adapter.ts';
+import { defineAdapter, HttpError, ts } from '../../core/adapter.ts';
 import { CENTER } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 
@@ -24,13 +24,24 @@ const WORDS: Record<Wx, string> = { clear: 'Clear', cloudy: 'Cloudy', fog: 'Fog'
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const r = (v: number | undefined, n = 1) => (v === undefined ? undefined : Math.round(v * 10 ** n) / 10 ** n);
 const pct = (v: unknown) => (num(v) === undefined ? undefined : (v as number) / 100);
+/** After a 429 or a failed fetch, do not ask again until this time. The city keeps the last sky. */
+let wxNext = 0;
 
 export default defineAdapter({
   id: 'weather-now',
   intervalMs: 10 * 60e3,
   staleAfterMs: 60 * 60e3,
   async poll(ctx) {
-    const d = await ctx.json<any>(OM + '&current=temperature_2m,apparent_temperature,dew_point_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,snowfall,snow_depth,weather_code,is_day');
+    if (Date.now() < wxNext) return;
+    let d: any;
+    try {
+      d = await ctx.json<any>(OM + '&current=temperature_2m,apparent_temperature,dew_point_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,snowfall,snow_depth,weather_code,is_day');
+    } catch (e) {
+      const ra = e instanceof HttpError && e.retryAfterMs ? e.retryAfterMs : 0;
+      wxNext = Date.now() + Math.max(ra, 15 * 60e3);
+      ctx.log(`Open-Meteo unavailable (${e instanceof Error ? e.message : e}); the sky keeps its last reading`);
+      return;
+    }
     const c = d?.current, t = ts(c?.time); if (!c || !t) throw new Error('no current weather');
     // amounts are per reporting interval; the scene wants a rate
     const per = 3600 / (c.interval || 900), cloud = pct(c.cloud_cover) ?? 0, wx = condition(num(c.weather_code) ?? 0, cloud), sn = num(c.snowfall);

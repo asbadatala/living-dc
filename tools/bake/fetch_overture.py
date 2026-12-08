@@ -1,16 +1,25 @@
-"""Clip the newest Overture Maps release (buildings, water) to the city's bounds.
+"""Clip one Overture Maps release (buildings, water) to the city's bounds.
 
 The window comes from geo.py, the same frame the bake uses, and the result is checked against it: a clip
-that misses the frame once produced a bake with no buildings and no error."""
-import sys, re, urllib.request, duckdb
+that misses the frame once produced a bake with no buildings and no error.
+
+OVERTURE_RELEASE pins the release (2026-11-18.0). Without it, the newest release is used and a later
+bake will not match. Extensions install from https://extensions.duckdb.org, never the default http host."""
+import os, sys, re, urllib.request, duckdb
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import S, W, N, E
+from duckext import install_https
 out = sys.argv[1]
-x = urllib.request.urlopen('https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/', timeout=60).read().decode()
-rel = sorted(re.findall(r'<Prefix>release/([0-9][^/]+)/</Prefix>', x))[-1]
-print('overture release', rel, flush=True)
+rel = os.environ.get('OVERTURE_RELEASE', '').strip()
+if rel:
+    print('overture release', rel, '(pinned)', flush=True)
+else:
+    x = urllib.request.urlopen('https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/', timeout=60).read().decode()
+    rel = sorted(re.findall(r'<Prefix>release/([0-9][^/]+)/</Prefix>', x))[-1]
+    print('overture release', rel, '(unpinned; set OVERTURE_RELEASE so a rebake matches)', flush=True)
 c = duckdb.connect()
-c.execute("install spatial;load spatial;install httpfs;load httpfs;set s3_region='us-west-2'")
+install_https(c, 'spatial', 'httpfs')
+c.execute("set s3_region='us-west-2'")
 bb = f'bbox.xmin<{E + 0.01} and bbox.xmax>{W - 0.01} and bbox.ymin<{N + 0.01} and bbox.ymax>{S - 0.01}'
 p = f's3://overturemaps-us-west-2/release/{rel}'
 c.execute(f"copy (select id,height,num_floors,min_height,roof_shape,roof_height,ST_AsWKB(geometry) wkb,names.primary as name,subtype,class,has_parts,sources[1].dataset as ds from read_parquet('{p}/theme=buildings/type=building/*') where {bb}) to '{out}/building.parquet' (format parquet)")

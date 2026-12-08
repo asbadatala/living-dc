@@ -6,12 +6,12 @@ set -eu
 : "${ROOT:?run with: CITY=dc npm run bake}"
 G="${G:-$ROOT/.geo/dc}"
 mkdir -p "$G" "$ROOT/out/landmarks/osm"
-PBF="$G/district-of-columbia-latest.osm.pbf"
-URL="https://download.geofabrik.de/north-america/us/district-of-columbia/district-of-columbia-latest.osm.pbf"
+# The same dated extract 10-fetch pinned. The moving Geofabrik name is not used.
+. "$ROOT/cities/dc/bake/sources.env"
+PBF="$G/osm/dc.osm.pbf"
 if [ ! -s "$PBF" ]; then
-  echo "20-osm-landmarks: downloading Geofabrik DC extract"
-  curl -fL --retry 3 --retry-delay 2 -o "$PBF.partial" "$URL"
-  mv "$PBF.partial" "$PBF"
+  echo "20-osm-landmarks: missing $PBF (OSM_STAMP=${OSM_STAMP:-unset}). Run 10-fetch first." >&2
+  exit 1
 fi
 V="${G}/venv"
 if [ ! -x "$V/bin/python" ]; then

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasProduct } from '../../../shared/city.ts';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'; import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'; import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LAYERS, addLayer, type Layer } from './layers.ts';
 
@@ -17,6 +18,7 @@ export class Overlays {
 
   /** Read the list and add its layers. Quiet in a city that has none. */
   async load(): Promise<boolean> {
+    if (!hasProduct('overlays')) return false;
     try {
       const r = await fetch('/city/o/meta.json', { priority: 'low' }); if (!r.ok) return false; const m = (await r.json()) as { v: string; overlays: OverlayInfo[] }; this.v = m.v;
       for (const o of m.overlays) addLayer({ id: 'o:' + o.id, name: o.name, group: o.group ?? 'Under the city', on: false, icon: 'dot', color: /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#c9a23f', far: 99, note: o.note, overlay: o.id });

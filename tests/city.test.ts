@@ -5,7 +5,7 @@ import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCit
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CENTER } from '../shared/model.ts';
-import { check, CITY, ENGINE } from '../shared/city.ts';
+import { check, CITY, ENGINE, hasProduct, PRODUCTS } from '../shared/city.ts';
 import { sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
 import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
@@ -72,6 +72,32 @@ describe('files', () => {
     expect(ok({ credit: 'no' })).toBe(false);
   });
   it('credits the engine and the list of cities by https addresses', () => { for (const u of [ENGINE.repo, ENGINE.world[1]]) expect(new URL(u).protocol).toBe('https:'); });
+  it('fetches optional baked products only when the city ships them', () => {
+    const dc = JSON.parse(readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8'));
+    const boston = JSON.parse(readFileSync(join(ROOT, 'cities/boston/city.json'), 'utf8'));
+    for (const k of PRODUCTS) { expect(dc.products[k]).toBe(false); expect(hasProduct(k, dc)).toBe(false); expect(hasProduct(k, boston)).toBe(true); }
+    const guards: [string, string][] = [['web/src/live/future.ts', "hasProduct('future')"], ['web/src/live/tours.ts', "hasProduct('tours')"], ['web/src/live/pastmaps.ts', "hasProduct('past')"], ['web/src/live/overlays.ts', "hasProduct('overlays')"], ['web/src/engine/tiles.ts', "hasProduct('years')"]];
+    for (const [f, needle] of guards) expect(readFileSync(join(ROOT, f), 'utf8')).toContain(needle);
+    const page = readFileSync(join(ROOT, 'web/src/main.ts'), 'utf8');
+    expect(page).toContain('__HAS_PREVIEW__');
+    expect(page).toMatch(/__HAS_PREVIEW__\s*\?\s*why : why\.replaceAll\('a short film of the city'/);
+    expect(page.indexOf('__HAS_PREVIEW__')).toBeLessThan(page.indexOf("'/media/preview.mp4'"));
+  });
+  it('links the DC sources the page must credit', () => {
+    const credits = JSON.stringify(JSON.parse(readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8')).text.credits);
+    for (const u of ['https://opendata.dc.gov/datasets/DCGIS::3d-buildings-2024-maximum-height-web-scene/about', 'https://creativecommons.org/licenses/by/4.0/', 'https://overturemaps.org/', 'https://gbfs.lyft.com/gbfs/2.3/dca-cabi/gbfs.json', 'https://tidesandcurrents.noaa.gov/', 'https://www.usgs.gov/']) expect(credits).toContain(u);
+    expect(readFileSync(join(ROOT, 'web/src/ui/app.ts'), 'utf8')).toContain('Built on ');
+    const pin = readFileSync(join(ROOT, 'cities/dc/bake/sources.env'), 'utf8');
+    const fetch = readFileSync(join(ROOT, 'cities/dc/bake/steps/10-fetch.sh'), 'utf8');
+    const overture = readFileSync(join(ROOT, 'tools/bake/fetch_overture.py'), 'utf8');
+    expect(pin).toContain('OSM_STAMP=261207');
+    expect(pin).toContain('OVERTURE_RELEASE=2026-11-18.0');
+    expect(fetch).not.toContain('-latest.osm.pbf');
+    expect(readFileSync(join(ROOT, 'cities/dc/bake/steps/20-osm-landmarks.sh'), 'utf8')).not.toContain('-latest');
+    expect(fetch).toContain('${OSM_STAMP}.osm.pbf');
+    expect(overture).toContain('https://extensions.duckdb.org');
+    expect(overture).not.toContain('install spatial;load spatial');
+  });
 });
 
 describe('sky', () => {

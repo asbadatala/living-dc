@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from '../engine/env.ts';
+import { hasProduct } from '../../../shared/city.ts';
 import type { BuildingRecord } from './records.ts';
 
 /**
@@ -29,7 +30,7 @@ export class Future {
   constructor(private scene: THREE.Scene) {}
 
   /** Learn whether this city has any. */
-  async load() { try { const r = await fetch('/city/future/meta.json', { priority: 'low' }); if (r.ok) { this.meta = (await r.json()) as Meta; this.models = this.meta.models; this.credit = this.meta.credit ?? ''; } } catch { /* a city without them */ } return this.models.length > 0; }
+  async load() { if (!hasProduct('future')) return false; try { const r = await fetch('/city/future/meta.json', { priority: 'low' }); if (r.ok) { this.meta = (await r.json()) as Meta; this.models = this.meta.models; this.credit = this.meta.credit ?? ''; } } catch { /* a city without them */ } return this.models.length > 0; }
 
   async show(on: boolean) {
     this.on = on && this.models.length > 0; if (this.on && !this.mesh) await (this.loading ??= this.build());
