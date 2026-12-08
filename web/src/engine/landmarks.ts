@@ -38,6 +38,19 @@ class Acc {
     return this.east.length - 1;
   }
   tri(a: number, b: number, c: number) { this.idx.push(a, b, c); }
+  /** Upright prism. Used for columns so the colonnade is not a row of boxes. */
+  prism(x: number, y: number, z0: number, z1: number, r: number, sides: number, tint: number) {
+    const i = this.east.length;
+    for (const z of [z0, z1]) for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      this.vert(x + Math.cos(a) * r, y + Math.sin(a) * r, z, tint);
+    }
+    for (let k = 0; k < sides; k++) {
+      const j = (k + 1) % sides;
+      this.tri(i + k, i + j, i + sides + j);
+      this.tri(i + k, i + sides + j, i + sides + k);
+    }
+  }
   /** Walls and a top. No ground cap, so the mesh does not draw a pad. */
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, tint: number) {
     const v = this.east.length;
@@ -109,9 +122,20 @@ export function whiteHouseMesh(cx: number, cy: number): Built {
     const x = px0 + 1.15 + u * (pw - 2.3);
     const bow = Math.sin(u * Math.PI);
     const y = y0 - (1.35 + bow * (project - 2.4));
-    acc.box(x - column / 2, y - column / 2, podium, x + column / 2, y + column / 2, columnTop, WHITE);
+    acc.prism(x, y, podium, columnTop, column / 2, 8, WHITE);
   }
   acc.box(px0 - 0.35, y0 - project - 0.45, columnTop, px1 + 0.35, y0 + 0.2, columnTop + 1.15, WHITE);
+  // Terrace colonnades along the south of each wing, one storey, so the wings are not a plain slab.
+  const terrace = (xA: number, xB: number, n: number) => {
+    const y = wy0 - 0.85;
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0.5 : i / (n - 1);
+      acc.prism(xA + u * (xB - xA), y, 0, WINGS.height - 0.4, 0.36, 8, WHITE);
+    }
+    acc.box(xA - 0.45, y - 0.55, WINGS.height - 0.4, xB + 0.45, wy0 + 0.15, WINGS.height, WHITE);
+  };
+  terrace(x0 - WINGS.west + 1.8, x0 - 1.4, 8);
+  terrace(x1 + 1.4, x1 + WINGS.east - 1.8, 6);
   const nw = 12.8, nproj = 4.8, npod = podium * 0.85, ntop = columnTop * 0.94;
   const nx0 = cx - nw / 2, nx1 = cx + nw / 2;
   acc.box(nx0, y1 - 0.3, 0, nx1, y1 + nproj, npod, WHITE);
@@ -119,7 +143,7 @@ export function whiteHouseMesh(cx: number, cy: number): Built {
     const u = i / 3;
     const x = nx0 + 1.3 + u * (nw - 2.6);
     const y = y1 + 1.5 + Math.sin(u * Math.PI) * 1.5;
-    acc.box(x - 0.42, y - 0.42, npod, x + 0.42, y + 0.42, ntop, WHITE);
+    acc.prism(x, y, npod, ntop, 0.42, 8, WHITE);
   }
   acc.box(nx0 - 0.25, y1 - 0.15, ntop, nx1 + 0.25, y1 + nproj + 0.2, ntop + 1.05, WHITE);
   return acc.done();
@@ -372,12 +396,20 @@ export function raiseReflectingPool(p: Int16Array, ox: number, on: number, groun
 
 /**
  * Ground on a landmark card, in metres. A click on the landmark uses the mesh
- * base (the Cathedral's is 110.5 m, about 360 ft). Any other hit uses the terrain,
- * so a slug card is never forced to sea level.
+ * base when that base is a real elevation (the Cathedral's is 110.5 m, about 360 ft).
+ * A base of 0 is the mesh origin — Capitol, Lincoln, Jefferson — so the card uses
+ * the terrain instead of sea level. Any other hit uses the terrain.
  */
 export function landmarkGround(hitBase: number | null, hitIsLandmark: boolean, terrain: number): number {
-  if (hitIsLandmark && hitBase != null && hitBase > -2) return hitBase;
+  if (hitIsLandmark && hitBase != null && hitBase > 0.5) return hitBase;
   return terrain;
+}
+
+/** Metres of height on a landmark card. The Monument is always the obelisk apex (555 ft), not the rounded 169 m model field. */
+export function landmarkHeight(title: string, meshBase: number | null, meshTop: number | null, modelH: number | null): number {
+  if (title === 'Washington Monument') return MONUMENT.apex;
+  if (meshBase != null && meshTop != null && meshTop > meshBase + 1) return meshTop - meshBase;
+  return modelH ?? 0;
 }
 
 /**

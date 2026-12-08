@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Intelligence } from '../../../server/src/intel/engine.ts';
 import { Store } from '../../../server/src/core/store.ts';
 import type { Entity } from '../../../shared/model.ts';
-import { RULES } from '../rules.ts';
+import { RULES, resetStandingLines } from '../rules.ts';
 
 describe('city activity', () => {
   const now = Date.now();
@@ -11,6 +11,7 @@ describe('city activity', () => {
     props: { type, typeName, from, onGround: false, vr: 0 },
   });
   const run = (list: Entity[], env: { key: string; value: unknown }[] = []) => {
+    resetStandingLines();
     const s = new Store();
     for (const e of env) s.setEnv({ key: e.key, value: e.value, t: now, source: e.key, basis: 'observed' });
     for (const e of list) s.putEntity(e);
@@ -57,5 +58,36 @@ describe('city activity', () => {
     expect(o.some((x) => x.id === 'tide-trend')).toBe(true);
     expect(o.some((x) => x.id === 'river-flow')).toBe(true);
     expect(air[0].lat).toBeCloseTo(38.8895, 3);
+  });
+
+  it('posts tide, flow and bikeshare only when the value changes, and does not refresh the time cap', () => {
+    resetStandingLines();
+    const s = new Store();
+    const now = Date.now();
+    s.setEnv({ key: 'tide', value: { levelM: 0.42, trend: 'falling', surgeM: 0.02 }, t: now, source: 'tide', basis: 'observed' });
+    s.setEnv({ key: 'river', value: { flowM3s: 184 }, t: now, source: 'river', basis: 'observed' });
+    const bikes: Entity[] = [];
+    for (let i = 0; i < 40; i++) bikes.push({ id: 'b' + i, kind: 'bikeshare', source: 'capital-bikeshare', label: 'dock', lat: 38.9, lon: -77.03, t: now, basis: 'observed', props: { bikes: i < 8 ? 0 : 4, capacity: 12 } });
+    for (const e of bikes) s.putEntity(e);
+    const intel = new Intelligence(s, null, RULES);
+    intel.tick(now);
+    const tide = s.observations.get('tide-trend')!, flow = s.observations.get('river-flow')!, dock = s.observations.get('bikes-empty')!;
+    expect(tide.text).toMatch(/falling/);
+    expect(tide.text).toMatch(/0\.40 m/);
+    expect(flow.text).toMatch(/180 m/);
+    expect(dock.text).toMatch(/^8 Capital Bikeshare/);
+    const tideExp = tide.expires, flowExp = flow.expires, dockExp = dock.expires;
+    intel.tick(now + 5000);
+    expect(s.observations.get('tide-trend')!.expires).toBe(tideExp);
+    expect(s.observations.get('river-flow')!.expires).toBe(flowExp);
+    expect(s.observations.get('bikes-empty')!.expires).toBe(dockExp);
+    expect(s.observations.get('tide-trend')!.text).toBe(tide.text);
+    s.setEnv({ key: 'tide', value: { levelM: 0.62, trend: 'rising', surgeM: 0.02 }, t: now + 5000, source: 'tide', basis: 'observed' });
+    s.setEnv({ key: 'river', value: { flowM3s: 240 }, t: now + 5000, source: 'river', basis: 'observed' });
+    intel.tick(now + 6000);
+    expect(s.observations.get('tide-trend')!.text).toMatch(/rising/);
+    expect(s.observations.get('tide-trend')!.expires).toBe(now + 6000 + 45 * 60e3);
+    expect(s.observations.get('river-flow')!.text).toMatch(/240 m/);
+    expect(s.observations.get('river-flow')!.expires).toBeGreaterThan(flowExp!);
   });
 });

@@ -90,7 +90,7 @@
   ],
   "models": [
     { "name": "U.S. Capitol", "x": 2268, "z": -45, "r": 150, "h": 88, "credit": "OpenStreetMap contributors" },
-    { "name": "Washington Monument", "x": -7, "z": -1, "r": 40, "h": 169, "credit": "OpenStreetMap contributors" },
+    { "name": "Washington Monument", "x": -7, "z": -1, "r": 40, "h": 169.164, "credit": "OpenStreetMap contributors" },
     { "name": "Lincoln Memorial", "x": -1300, "z": 23, "r": 80, "h": 30, "credit": "OpenStreetMap contributors" },
     { "name": "Jefferson Memorial", "x": -111, "z": 896, "r": 80, "h": 39, "credit": "OpenStreetMap contributors" },
     { "name": "White House", "x": -117, "z": -910, "r": 70, "h": 23, "credit": "OpenStreetMap contributors" },
