@@ -71,6 +71,16 @@ Pack `fc30754c6b` has no buildings at Reagan National, Crystal City, Old Town Al
 - **Trees.** OSM `natural=tree_row` lines now place a tree every 9 m. DC's canopy scatter is denser in woods, parks, reserves and cemeteries, and a tile may hold 4,500 trees.
 - **Not done.** No isometric view: it is a stylistic option. No runway lights, and no painted markings beyond what the ground shader already draws. No click-a-flight zoom. This needs one rebake and one `tiles.env` update.
 
+## Feeds that work anywhere move to the engine (Dec 8, 2026)
+
+DC loaded 21 feeds against Boston's 166. Only 11 were engine feeds; the rest were written for Boston in `cities/boston/adapters/`. 41 of Boston's feeds needed only Boston's box, airport, state or counties swapped for the city's own, so they now live in `server/src/adapters/` with their records in `registry/engine.json`. DC loads 62 feeds, Seattle 55, and Boston keeps all 166.
+
+- **Where each city is.** Bounds, centre, airport and time zone already came from `city.json`. New optional `city.json` `areas` gives states, county FIPS, coast words, the climate-record area and the AirNow reporting area. A feed whose setting is missing stays empty, so a city never shows another place's data.
+- **Boston is unchanged.** Its `areas` reproduce the values the feeds hard-coded: MA, Essex, Middlesex, Norfolk and Suffolk, "New England" and "Maine", `BOSthr 9`, Boston Metro. The lightning box centred on Boston is the old box to the hundredth of a degree. One Boston-only env key was renamed, `logan` to `airportStatus`; nothing read it.
+- **Stayed with Boston.** Campus BGP (named universities), EPA RadNet (a named Boston monitor), MassDOT work zones (a Massachusetts account), the harbour tide, currents, buoys and NERACOOS, MWRA, the Charles River flag, right-whale zones and every Boston, Cambridge and Somerville city dataset.
+- **Checked live as DC.** Every keyless moved feed was polled once with `CITY=dc`. Results: 13 USGS gauges, 3 airport weather stations, 22 rain gauges, 214 EV sites, 5 seismographs, 3 weather balloons, 5 data centres, 6 flight restrictions, 7 phenology sites, 11 OpenStreetMap edits; the rest answered with nothing current. ODIN reported its own data as stale for Boston and DC alike. PhenoCam has no active camera inside DC's bounds.
+- `tests/shared-feeds.test.ts` keeps every engine feed with an engine record and keeps Boston's values out of shared code.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.

@@ -79,6 +79,29 @@ With nothing but `city.json`, these feeds are already running, because they work
 | Sky | Sun, Moon, planets, satellites overhead, space station passes |
 | Earthquakes | Within 400 km, and large ones anywhere |
 | Wildlife | iNaturalist sightings from the last two days |
+| Weather detail | A 48-hour forecast, airport weather stations, volunteer rain gauges, air quality and UV, lightning, weather balloons |
+| Rivers | USGS stream and tide gauges in bounds, and NWS flood stages |
+| Air travel | FAA delays and ground stops, D-ATIS runways, flight restrictions, pilot reports and typical TSA waits at your airport |
+| Space | Aurora and space weather from your latitude, and Wallops or Cape launches an East Coast city could see |
+| Ground | Seismographs, tsunami bulletins (Atlantic coast), plant phenology |
+| Internet | Probe and region outages, data centres, shortwave conditions, OpenStreetMap and Wikipedia edits nearby |
+| EV charging | Public fast chargers and larger Level 2 sites (DOE AFDC) |
+
+Some of these need to know where you are by state and county. Add `areas` to `city.json`:
+
+```json
+"areas": {
+  "states": ["DC", "VA", "MD"],
+  "counties": [{ "fips": "011001", "name": "District of Columbia", "state": "District of Columbia" }],
+  "coast": ["Chesapeake"],
+  "climate": "DCAthr 9",
+  "airnow": ["Northern Virginia and DC", "DC"]
+}
+```
+
+`states` drives NWS civil alerts, rain gauges and flight restrictions. `counties` (six-digit FIPS) drives FEMA IPAWS alerts and ORNL power outages. `climate` is the RCC-ACIS climate-record area for normals and records, and `airnow` is the EPA AirNow reporting area. A feed whose setting is missing stays empty rather than showing another place.
+
+With a key in `.env`, these come on too: traffic speeds and incidents (`TOMTOM_API_KEY` or `HERE_API_KEY`), Open Charge Map (`OPENCHARGEMAP_API_KEY`), PurpleAir, OpenAQ and AirNow monitors (`PURPLEAIR_API_KEY`, `OPENAQ_API_KEY`, `AIRNOW_API_KEY`), Cloudflare Radar outages (`CLOUDFLARE_RADAR_TOKEN`), and Amtrak trains once Amtraker has cleared map display (`AMTRAKER_PERMISSION`).
 
 History is kept in `data/`. It belongs to one city: the server refuses to start on another city's history, and tells you to set `DATA_DIR`.
 

@@ -1,8 +1,15 @@
-import { defineAdapter, ts, localDate } from '../../../../server/src/core/adapter.ts';
-import type { CityEvent } from '../../../../shared/model.ts';
-import { clock, day, sunEl } from '../../../../server/src/adapters/science/sky.ts';
+import { defineAdapter, ts, localDate } from '../../core/adapter.ts';
+import { CENTER, type CityEvent } from '../../../../shared/model.ts';
+import { CITY } from '../../../../shared/city.ts';
+import { clock, day, sunEl } from './sky.ts';
 
-// What the sky means from Boston in particular. Satellites, the Moon and planets, and asteroids are engine feeds.
+// What the sky means from this city: aurora and space weather, and rocket launches it could see.
+// Satellites, the Moon and planets, and asteroids are in sky.ts.
+
+/** The ovation grid is 1 degree, longitudes 0..359 east. The city's column, a few degrees either side. */
+const OLON = Math.round((CENTER.lon + 360) % 360), OLAT = Math.round(CENTER.lat);
+/** The city's own name, as the detail text says it. */
+const HERE = CITY.name;
 
 const spaceWeather = defineAdapter({
   id: 'space-weather',
@@ -15,23 +22,26 @@ const spaceWeather = defineAdapter({
     const rows = (k.value as any[]).map((r) => (Array.isArray(r) ? { time_tag: r[0], kp: +r[1], observed: r[2] } : r)).filter((r) => Number.isFinite(+r.kp)).map((r) => ({ t: Date.parse(String(r.time_tag).replace(' ', 'T') + 'Z'), kp: +r.kp, kind: r.observed }));
     const obs = rows.filter((r) => r.kind !== 'predicted' && r.t <= now).at(-1), next = rows.filter((r) => r.t > now - 3 * 36e5 && r.t < now + 36 * 36e5 && r.kind === 'predicted'), peak = next.reduce((m, r) => (r.kp > m.kp ? r : m), next[0] ?? obs!);
     let overhead: number | undefined, north: number | undefined; const ov = g(o) as any;
-    if (ov?.coordinates) { overhead = 0; north = 0; for (const [lon, lat, p] of ov.coordinates) { if (lon < 287 || lon > 291) continue; if (lat === 42) overhead = Math.max(overhead, p); else if (lat > 42 && lat <= 48) north = Math.max(north, p); } }
+    if (ov?.coordinates) { overhead = 0; north = 0; for (const [lon, lat, p] of ov.coordinates) { if (lon < OLON - 2 || lon > OLON + 2) continue; if (lat === OLAT) overhead = Math.max(overhead, p); else if (lat > OLAT && lat <= OLAT + 6) north = Math.max(north, p); } }
     const flare = (g(f) as any)?.[0], wind = (g(w) as any)?.[0] ?? g(w), mag = (g(b) as any)?.[0] ?? g(b), scales = (g(sc) as any)?.['0'];
     ctx.env('aurora', JSON.parse(JSON.stringify({ kp: obs?.kp, kpPeakNext36h: peak?.kp, kpPeakAt: peak?.t, probabilityOverhead: overhead, probabilityNorthHorizon: north, solarWindKmS: wind?.proton_speed ?? (wind?.WindSpeed ? +wind.WindSpeed : undefined), bzNt: mag?.bz_gsm ?? (mag?.Bz ? +mag.Bz : undefined), xrayClass: flare?.current_class, lastFlare: flare ? { class: flare.max_class, t: ts(flare.max_time) } : undefined, scales: scales ? { R: +scales.R.Scale, S: +scales.S.Scale, G: +scales.G.Scale } : undefined })), obs?.t ?? now);
     const ev: CityEvent[] = [];
-    if (peak && peak.kp >= 6) ev.push({ id: 'space-weather:aurora-' + localDate(peak.t), kind: 'astronomy', source: 'space-weather', title: `Aurora possible: Kp ${Math.round(peak.kp)} forecast ${day(peak.t)} near ${clock(peak.t)}`, detail: 'NOAA forecasts a geomagnetic storm strong enough that aurora may reach the northern horizon from New England. Needs clear, dark sky.', t: now, start: peak.t, end: peak.t + 3 * 36e5, severity: peak.kp >= 7.5 ? 2 : 1, basis: 'estimated', url: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast', expires: peak.t + 6 * 36e5, props: { kp: peak.kp } });
-    if ((north ?? 0) >= 30 && sunEl(now) < -8) ev.push({ id: 'space-weather:oval-' + localDate(now), kind: 'astronomy', source: 'space-weather', title: 'The auroral oval is within sight of New England', detail: `NOAA’s model puts the chance of aurora at ${north}% just north of Boston.`, t: ts(ov['Observation Time']) ?? now, severity: 2, basis: 'estimated', expires: now + 3600e3, props: { north, overhead } });
+    if (peak && peak.kp >= 6) ev.push({ id: 'space-weather:aurora-' + localDate(peak.t), kind: 'astronomy', source: 'space-weather', title: `Aurora possible: Kp ${Math.round(peak.kp)} forecast ${day(peak.t)} near ${clock(peak.t)}`, detail: `NOAA forecasts a geomagnetic storm strong enough that aurora may reach the northern horizon from ${HERE}. Needs clear, dark sky.`, t: now, start: peak.t, end: peak.t + 3 * 36e5, severity: peak.kp >= 7.5 ? 2 : 1, basis: 'estimated', url: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast', expires: peak.t + 6 * 36e5, props: { kp: peak.kp } });
+    if ((north ?? 0) >= 30 && sunEl(now) < -8) ev.push({ id: 'space-weather:oval-' + localDate(now), kind: 'astronomy', source: 'space-weather', title: `The auroral oval is within sight of ${HERE}`, detail: `NOAA’s model puts the chance of aurora at ${north}% just north of ${HERE}.`, t: ts(ov['Observation Time']) ?? now, severity: 2, basis: 'estimated', expires: now + 3600e3, props: { north, overhead } });
     const ft = ts(flare?.max_time), big = /^(X|M[5-9])/.test(flare?.max_class ?? '');
     if (big && ft && now - ft < 24 * 36e5) ev.push({ id: 'space-weather:flare-' + ft, kind: 'astronomy', source: 'space-weather', title: `Solar flare, class ${flare.max_class}`, detail: 'Peak X-ray flux measured by NOAA GOES.', t: ft, start: ts(flare.begin_time), end: ts(flare.end_time), severity: flare.max_class[0] === 'X' ? 1 : 0, basis: 'observed', expires: ft + 24 * 36e5, props: { class: flare.max_class } });
     ctx.setEvents(ev);
   },
 });
 
-/** Only launches a Bostonian could plausibly see: Wallops, and the Cape when it climbs the coast. */
+/** Wallops and the Cape are out of sight west of the Appalachians. */
+const EAST = CENTER.lon > -82 && CENTER.lat > 24;
+/** Only launches an East Coast city could plausibly see: Wallops, and the Cape when it climbs the coast. */
 const launches = defineAdapter({
   id: 'launch-library',
   intervalMs: 2 * 3600e3, // free tier: 15 requests an hour
   async poll(ctx) {
+    if (!EAST) return ctx.setEvents([]);
     const d = await ctx.json('https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=30&mode=normal', { timeoutMs: 40000 }), now = Date.now(), ev: CityEvent[] = [];
     for (const l of d.results ?? []) {
       const loc = String(l.pad?.location?.name ?? ''), net = ts(l.net), precise = /Second|Minute|Hour/.test(l.net_precision?.name ?? ''); if (!net || net < now - 2 * 36e5 || net > now + 14 * 864e5 || !precise) continue;
@@ -39,9 +49,9 @@ const launches = defineAdapter({
       const night = sunEl(net + 5 * 60e3), name = String(l.name).replace(/\s*\|\s*/, ': ');
       ev.push({
         id: 'launch-library:' + l.id, kind: 'launch', source: 'launch-library', title: `${name} from ${wallops ? 'Wallops Island' : 'Cape Canaveral'}, ${day(net)} ${clock(net)}`,
-        detail: wallops ? 'Wallops launches climb out over the Atlantic and can be seen low in the south from Boston in a dark, clear sky.' : `Seen from Boston only when the rocket flies up the coast${night < -4 && night > -20 ? '; the twilight timing would favour it' : ''}. Orbit: ${l.mission?.orbit?.name ?? 'not published'}.`,
+        detail: wallops ? `Wallops launches climb out over the Atlantic and can be seen low in the ${CENTER.lat > 37.9 ? 'south' : 'north'} from ${HERE} in a dark, clear sky.` : `Seen from ${HERE} only when the rocket flies up the coast${night < -4 && night > -20 ? '; the twilight timing would favour it' : ''}. Orbit: ${l.mission?.orbit?.name ?? 'not published'}.`,
         t: ts(l.last_updated) ?? now, start: ts(l.window_start) ?? net, end: Math.max(ts(l.window_end) ?? 0, net + 15 * 60e3), severity: wallops && night < 0 && net - now < 2 * 864e5 ? 1 : 0, basis: 'scheduled', url: 'https://thespacedevs.com/', expires: net + 3 * 36e5,
-        props: { status: l.status?.abbrev, net, sunElevationBoston: Math.round(night), orbit: l.mission?.orbit?.abbrev },
+        props: { status: l.status?.abbrev, net, sunElevationHere: Math.round(night), orbit: l.mission?.orbit?.abbrev },
       });
     }
     ctx.setEvents(ev);

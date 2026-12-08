@@ -80,6 +80,20 @@
     }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
+  "areas": {
+    "states": ["DC", "VA", "MD"],
+    "counties": [
+      { "fips": "011001", "name": "District of Columbia", "state": "District of Columbia" },
+      { "fips": "051013", "name": "Arlington", "state": "Virginia" },
+      { "fips": "051510", "name": "Alexandria", "state": "Virginia" },
+      { "fips": "051059", "name": "Fairfax", "state": "Virginia" },
+      { "fips": "024031", "name": "Montgomery", "state": "Maryland" },
+      { "fips": "024033", "name": "Prince George's", "state": "Maryland" }
+    ],
+    "coast": ["Chesapeake", "Mid-Atlantic"],
+    "climate": "DCAthr 9",
+    "airnow": ["Northern Virginia and DC", "DC"]
+  },
   "places": [
     ["National Mall", { "x": 400, "z": 20, "dist": 4800, "az": 268, "tilt": 24 }],
     ["Capitol Hill", { "x": 2264, "z": -47, "dist": 2600, "az": 82, "tilt": 30 }],

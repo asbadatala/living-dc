@@ -470,31 +470,6 @@
   "limitations": "Schedules only for most; live feeds found only for Passio agencies and MVRTA (key)."
  },
  {
-  "id": "amtrak",
-  "name": "Amtrak live trains (Amtraker v3)",
-  "provider": "Amtraker (unofficial)",
-  "category": "transit",
-  "docs": "https://api-v3.amtraker.com/docs",
-  "endpoint": "https://api-v3.amtraker.com/v3/trains",
-  "dataType": "JSON train positions",
-  "coverage": "US (clipped to bounds + 0.3 deg)",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "unpublished; polled every minute",
-  "updateFrequency": "~1 min",
-  "observedLatency": "0.3-0.7 s HTTP; newest 84 s",
-  "license": "Attribution requested. The llms.txt usage note restricts map display and asks to link to Amtraker.com",
-  "class": "live",
-  "status": "needs-key",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200, 1.2 MB; code checked once (6 trains in bounds). No permission has been obtained"
-  },
-  "limitations": "Off by default: the published usage note says map displays of train locations should direct people to Amtraker.com instead. An operator who has permission can enable it.",
-  "adapter": "amtrak",
-  "activation": "set AMTRAKER_PERMISSION=1 after obtaining permission"
- },
- {
   "id": "amtrak-official",
   "name": "Amtrak Track Your Train data",
   "provider": "Amtrak",

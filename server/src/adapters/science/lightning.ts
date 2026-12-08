@@ -1,6 +1,5 @@
 import { inflateSync } from 'node:zlib';
-import { defineAdapter, ts } from '../../../../server/src/core/adapter.ts';
-import { distM, bearing } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, ts, distM, bearing } from '../../core/adapter.ts';
 import { CENTER, type CityEvent } from '../../../../shared/model.ts';
 
 /** Minimal 8-bit non-interlaced PNG → "is this pixel painted?" for palette, RGB(A) and gray(A) images. */
@@ -31,7 +30,8 @@ export function painted(png: Buffer): { w: number; h: number; at: (x: number, y:
 }
 
 const WMS = 'https://nowcoast.noaa.gov/geoserver/lightning_detection/ows?service=WMS&version=1.1.1&srs=EPSG:4326&layers=ldn_lightning_strike_density';
-const BOX = [-72.66, 41.16, -69.46, 43.56], W = 40, H = 30; // 0.08 degree pixels, the grid's own 8 km
+// 3.2 by 2.4 degrees about the city in 0.08 degree pixels, the grid's own 8 km
+const BOX = [CENTER.lon - 1.6, CENTER.lat - 1.2, CENTER.lon + 1.6, CENTER.lat + 1.2].map((v) => +v.toFixed(2)), W = 40, H = 30;
 /** NOAA's public 15-minute strike density (not individual strikes: those belong to a commercial network). */
 export default defineAdapter({
   id: 'nowcoast-lightning',
