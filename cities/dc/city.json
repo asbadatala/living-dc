@@ -7,7 +7,7 @@
   "description": "A miniature Washington that runs on the real city's data.",
   "tz": "America/New_York",
   "center": { "lat": 38.88947692, "lon": -77.03519469 },
-  "bounds": { "south": 38.872, "west": -77.075, "north": 38.935, "east": -77.0 },
+  "bounds": { "south": 38.7736, "west": -77.1429, "north": 39.0139, "east": -76.8863 },
   "sea": [38.8, -77.12, 38.95, -76.95],
   "air": { "lat": 38.85, "lon": -77.04, "nm": 25 },
   "airport": {
@@ -40,14 +40,14 @@
     ["Library of Congress", { "x": 2644, "z": 94, "dist": 2000, "az": 260, "tilt": 32 }],
     ["Union Station", { "x": 2510, "z": -917, "dist": 2200, "az": 275, "tilt": 30 }],
     ["National Mall", { "x": 1100, "z": -20, "dist": 4800, "az": 248, "tilt": 26 }],
-    ["Whole city", { "x": 0, "z": 0, "dist": 14000, "az": 0, "tilt": 48 }]
+    ["Whole city", { "x": 0, "z": 0, "dist": 54000, "az": 0, "tilt": 48 }]
   ],
   "labels": {
     "water": [
-      ["Potomac River", -1718, 1607, 14],
+      ["Potomac River", -1718, 1607, 40],
       ["Tidal Basin", -330, 941, 5],
       ["Washington Channel", 1058, 1829, 6],
-      ["Anacostia River", 3054, 2384, 12]
+      ["Anacostia River", 3054, 2384, 28]
     ],
     "squares": "Lafayette|Freedom|McPherson|Franklin|Pershing"
   },

@@ -71,7 +71,14 @@ describe.skipIf(!enabled)('downtown shell in the browser', () => {
         throw new Error(`${String(err)}\npage ${JSON.stringify(snap)}\nconsole ${errors.join(' | ')}`);
       }
       const draws = await page.evaluate(() => (window as unknown as { __draws: number }).__draws);
-      const png = await page.locator('#city').screenshot({ type: 'png' });
+      await page.waitForFunction(() => {
+        const b = document.querySelector('.boot');
+        return !b || b.classList.contains('out');
+      }, undefined, { timeout: 20_000 });
+      // The canvas never stops painting, so a locator screenshot waits forever to call it stable.
+      const client = await page.context().newCDPSession(page);
+      const shot = await client.send('Page.captureScreenshot', { format: 'png' });
+      const png = Buffer.from(shot.data, 'base64');
       await browser.close();
       const { execFileSync } = await import('node:child_process');
       const py = existsSync(join(ROOT, '.geo/dc/venv/bin/python')) ? join(ROOT, '.geo/dc/venv/bin/python') : 'python3';
@@ -87,7 +94,7 @@ var = sum(sum((c[i] - mean[i]) ** 2 for i in range(3)) for c in px) / len(px)
 print(f'{im.size[0]} {im.size[1]} {colors} {var:.1f}')
 `], { input: png, encoding: 'utf8' });
       const [w, h, colors, variance] = stats.trim().split(/\s+/).map(Number);
-      console.log(`canvas ${w}x${h} sampled_colors ${colors} variance ${variance} building_draws ${draws}`);
+      process.stderr.write(`canvas ${w}x${h} sampled_colors ${colors} variance ${variance.toFixed(1)} building_draws ${draws}\n`);
       expect(draws).toBeGreaterThan(0);
       expect(colors).toBeGreaterThan(8);
       expect(variance).toBeGreaterThan(20);
