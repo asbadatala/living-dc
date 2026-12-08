@@ -224,6 +224,36 @@ function meanXY(p: Int16Array, ox: number, on: number, ids: number[], pred: (up:
 const clamp16 = (v: number) => Math.max(-32767, Math.min(32767, v));
 
 /**
+ * The Lincoln Memorial Reflecting Pool in pack fc30754c6b. Its water mesh is
+ * real, but every vertex sits under the Mall, so the tan land is what you see.
+ * East and north are metres in the bake frame.
+ */
+export const POOL = { e0: -1150, e1: -420, n0: -50, n1: 6, lift: 0.35 };
+
+/** Sit that pool on the terrain. Returns how many vertices moved. */
+export function raiseReflectingPool(p: Int16Array, ox: number, on: number, groundAt: (east: number, north: number) => number): number {
+  let n = 0;
+  for (let i = 0; i < p.length / 4; i++) {
+    const o = i * 4;
+    const e = p[o] / 16 + ox, north = on - p[o + 2] / 16;
+    if (e < POOL.e0 || e > POOL.e1 || north < POOL.n0 || north > POOL.n1) continue;
+    p[o + 1] = clamp16(Math.round((groundAt(e, north) + POOL.lift) * 16));
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Ground on a landmark card, in metres. A click on the landmark uses the mesh
+ * base (the Cathedral's is 110.5 m, about 360 ft). Any other hit uses the terrain,
+ * so a slug card is never forced to sea level.
+ */
+export function landmarkGround(hitBase: number | null, hitIsLandmark: boolean, terrain: number): number {
+  if (hitIsLandmark && hitBase != null && hitBase > -2) return hitBase;
+  return terrain;
+}
+
+/**
  * Repaint named landmarks as plain stone, and replace the Monument and the White House.
  * Mutates the decoded building tile. Returns whether anything changed.
  */

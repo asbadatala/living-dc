@@ -48,6 +48,10 @@ The Capitol, Lincoln Memorial, Jefferson Memorial, Smithsonian Castle, National 
 
 Union Station stays the 2024 shell. That shell is a headhouse and a barrel-vault trainshed, not a blank slab. The OSM builder has no Union Station target and the CC3D pass did not emit one. A finer mesh would be a paid model (Cityweft or Google 3D Tiles), which this project does not use.
 
+The Reflecting Pool is already a water mesh in pack `fc30754c6b`, between the Lincoln Memorial and the World War II Memorial (east −1150 to −420, north −50 to 6). Every vertex sits under the Mall, about 1.6 m against ground near 2.4 m, so the tan land is what draws. The client lifts those vertices to just above the terrain. That is not a rebake.
+
+A click on a slug name takes the model card, and that card forced the ground to 0. It now uses the mesh base when the click hits that landmark. The Cathedral base is 110.5 m, 363 ft, which is the "about 360 ft" ground. The Castle base is 7.3 m, 24 ft. A click that misses the mesh uses the terrain height at the model point, which is the same hill and is not sea level.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
