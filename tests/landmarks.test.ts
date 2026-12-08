@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkKind, obeliskMesh, repairLandmarkTile, tilesKeptNear, whiteHouseMesh,
+  keepFootprints, landmarkGround, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, tilesKeptNear, whiteHouseMesh,
   type Built,
 } from '../web/src/engine/landmarks.ts';
 
@@ -143,5 +143,22 @@ describe('tile repair', () => {
     const inside = (x: number, z: number, b: [number, number, number, number]) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3];
     expect(inside(-4, 0, feet[0])).toBe(true);
     expect(inside(-182, -911, feet[1])).toBe(true);
+  });
+  it('lifts only the Reflecting Pool onto the terrain', () => {
+    const ox = -500, on = -500;
+    const put = (e: number, n: number, u: number) => [Math.round((e - ox) * 16), Math.round(u * 16), Math.round(-(n - on) * 16), 0];
+    const pool = put(-800, -22, 1.625), other = put(100, -22, 1.625);
+    const p = Int16Array.from([...pool, ...other]);
+    expect(raiseReflectingPool(p, ox, on, () => 2.5)).toBe(1);
+    expect(p[1] / 16).toBeGreaterThan(2.5);
+    expect(p[5] / 16).toBeCloseTo(1.625, 5);
+  });
+  it('reads the Cathedral and the Castle above sea level', () => {
+    expect(landmarkGround(110.5, true, 0)).toBe(110.5);
+    expect(Math.round(110.5 * 3.281)).toBe(363);
+    expect(landmarkGround(7.3, true, 0)).toBeCloseTo(7.3, 5);
+    expect(Math.round(7.3 * 3.281)).toBe(24);
+    expect(landmarkGround(0, false, 114.75)).toBe(114.75);
+    expect(landmarkGround(null, false, 9.3)).toBe(9.3);
   });
 });
