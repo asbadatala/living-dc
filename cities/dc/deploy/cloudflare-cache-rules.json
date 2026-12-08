@@ -1,0 +1,22 @@
+{
+  "_comment": "Apply in Cloudflare dashboard (Rules → Cache Rules) or via Terraform/API. Order matters: bypass rules before cache rules.",
+  "bypass_live_api": {
+    "name": "Living DC — bypass live API",
+    "expression": "(http.host eq \"${HOSTNAME}\") and (http.request.uri.path eq \"/api/stream\" or http.request.uri.path eq \"/api/snapshot\" or http.request.uri.path eq \"/api/near\" or starts_with(http.request.uri.path, \"/api/sources\"))",
+    "action": "bypass_cache"
+  },
+  "cache_tiles_and_history_blocks": {
+    "name": "Living DC — cache tiles and history blocks",
+    "expression": "(http.host eq \"${HOSTNAME}\") and (starts_with(http.request.uri.path, \"/city/\") or starts_with(http.request.uri.path, \"/assets/\") or starts_with(http.request.uri.path, \"/media/\") or starts_with(http.request.uri.path, \"/api/history/block\"))",
+    "action": "cache",
+    "edge_ttl": "respect_origin",
+    "browser_ttl": "respect_origin"
+  },
+  "cache_static_shell": {
+    "name": "Living DC — cache HTML shell",
+    "expression": "(http.host eq \"${HOSTNAME}\") and (http.request.uri.path eq \"/\" or http.request.uri.path eq \"/index.html\")",
+    "action": "cache",
+    "edge_ttl": 300,
+    "browser_ttl": 0
+  }
+}
