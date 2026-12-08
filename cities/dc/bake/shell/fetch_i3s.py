@@ -9,7 +9,9 @@ import gzip
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -73,19 +75,41 @@ def main() -> None:
     leaf = leaves(nodes)
     chosen = leaf if box is None else [n for n in leaf if intersects_box(n, box)]
     print(f"clip {mode}: {len(chosen)} of {len(leaf)} leaves", flush=True)
-    ids = []
-    for n in chosen:
-        gid = n["mesh"]["geometry"]["resource"]
+    ids = [n["mesh"]["geometry"]["resource"] for n in chosen]
+    local = threading.local()
+
+    def session() -> requests.Session:
+        got = getattr(local, "s", None)
+        if got is None:
+            got = requests.Session()
+            local.s = got
+        return got
+
+    def one(gid: int) -> None:
         dest = os.path.join(out, f"{gid}.drc")
-        ids.append(gid)
         if os.path.exists(dest) and os.path.getsize(dest) > 32:
-            continue
-        raw = _get(s, f"{LAYER}/nodes/{gid}/geometries/1")
+            return
+        raw = _get(session(), f"{LAYER}/nodes/{gid}/geometries/1")
         if raw is None:
             print("missing geometry", gid, flush=True)
-            continue
-        open(dest, "wb").write(raw)
-    json.dump({"clip": mode, "layer": LAYER, "leaves": ids}, open(os.path.join(out, "clip.json"), "w"), indent=1)
+            return
+        tmp = dest + ".part"
+        with open(tmp, "wb") as f:
+            f.write(raw)
+        os.replace(tmp, dest)
+
+    workers = min(8, max(1, len(ids)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(one, ids))
+    payload = json.dumps({"clip": mode, "layer": LAYER, "leaves": ids}, indent=1)
+    clip_path = os.path.join(out, "clip.json")
+    previous = ""
+    if os.path.exists(clip_path):
+        with open(clip_path, encoding="utf8") as f:
+            previous = f.read()
+    if previous != payload:
+        with open(clip_path, "w", encoding="utf8") as f:
+            f.write(payload)
     print("fetched", len(ids), "geometries", flush=True)
 
 

@@ -52,6 +52,13 @@ def main() -> None:
         key = (math.floor(x / 1000.0), math.floor(y / 1000.0))
         if key not in bset and key not in mset:
             raise SystemExit(f"meta.json has no building tile for {lid} at {key}")
+    shapes_path = os.path.join(out, "shapes.json")
+    shapes = json.load(open(shapes_path, encoding="utf8"))
+    rail = shapes.get("rail") or {}
+    names = sorted((r.get("name") or "") for r in rail.values())
+    print("rail_routes", len(rail), "names", names)
+    if len(rail) < 6:
+        raise SystemExit(f"expected at least 6 Metro rail routes, found {len(rail)}")
     print("proof ok", flush=True)
 
 
