@@ -28,6 +28,7 @@
     "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
     "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
   },
+  "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus"],
   "places": [
     ["U.S. Capitol", { "x": 2900, "z": -30, "dist": 2200, "az": 250, "tilt": 32 }],
     ["Washington Monument", { "x": 0, "z": 0, "dist": 1400, "az": 220, "tilt": 28 }],
@@ -42,6 +43,15 @@
     ["Whole city", { "x": 0, "z": 0, "dist": 22000, "az": 0, "tilt": 48 }]
   ],
   "text": {
+    "bikeshare": "Capital Bikeshare",
+    "layers": { "bikes": "Capital Bikeshare docks" },
+    "searchHint": "Try \"U.S. Capitol\", \"Washington Monument\", \"DCA\" or \"tide\".",
+    "credits": [
+      "City form: DC Buildings 3D Scene (CC BY 4.0), © ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      ", Overture Maps Foundation. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"], " (ODbL) fallback. Ships: ",
+      ["Open Waters AIS", "https://openwaters.io/"], ". Bikeshare: Capital Bikeshare / Lyft GBFS. Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (CC BY 4.0). Water: NOAA CO-OPS, USGS. Civic: ",
+      ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only)."
+    ],
     "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."
   },
   "repo": "https://github.com/asbadatala/living-dc",

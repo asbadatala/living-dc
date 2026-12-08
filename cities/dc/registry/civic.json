@@ -1,0 +1,42 @@
+[
+  {
+    "id": "dc-crime-reports",
+    "name": "MPD crime incident reports (aggregates)",
+    "provider": "Metropolitan Police Department / DC OCTO",
+    "category": "public safety",
+    "docs": "https://opendata.dc.gov/",
+    "endpoint": "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/MPD/FeatureServer/39",
+    "dataType": "ArcGIS Feature Service",
+    "coverage": "District of Columbia by ward",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "ArcGIS service limits",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "CC BY 4.0 (DC open data)",
+    "class": "historical",
+    "status": "integrated",
+    "limitations": "Property and traffic groups only; no violent or sensitive offenses; ward-level counts at least one day old; no per-incident map pins.",
+    "adapter": "dc-crime-reports"
+  },
+  {
+    "id": "dc-311-counts",
+    "name": "DC 311 service request counts",
+    "provider": "District of Columbia OCTO",
+    "category": "civic",
+    "docs": "https://opendata.dc.gov/",
+    "endpoint": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/ServiceRequests/FeatureServer/13",
+    "dataType": "ArcGIS Feature Service",
+    "coverage": "District of Columbia by ward",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "ArcGIS service limits",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "CC0 / CC BY 4.0 (DC open data)",
+    "class": "historical",
+    "status": "integrated",
+    "limitations": "Ward-level counts for the prior day only; service-type buckets; no citizen free text.",
+    "adapter": "dc-311-counts"
+  }
+]

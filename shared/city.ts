@@ -82,6 +82,13 @@ export interface City {
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
   /** false takes away the engine's own credit in About: "Built on Living Boston" and "Part of Living World" */
   credit?: boolean;
+  /** Entity `source` ids never written to moving-frame history (e.g. bikeshare, WMATA when enabled). */
+  noHistory?: string[];
+}
+
+/** Whether replay history must omit entities from this source. */
+export function historyExcluded(source: string, c: City = CITY): boolean {
+  return (c.noHistory ?? []).includes(source);
 }
 
 /** The engine's own credit, which every city shows in About unless its file says `"credit": false`. */
@@ -132,6 +139,7 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  if (c.noHistory !== undefined && (!Array.isArray(c.noHistory) || c.noHistory.some((x: unknown) => typeof x !== 'string' || !x))) bad('"noHistory" is a list of source id strings');
   return c as City;
 }
 

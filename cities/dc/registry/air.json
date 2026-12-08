@@ -1,0 +1,43 @@
+[
+  {
+    "id": "aircraft",
+    "name": "Live aircraft positions (adsb.fi, fallback adsb.lol)",
+    "provider": "adsb.fi / adsb.lol",
+    "category": "aviation",
+    "docs": "https://github.com/adsbfi/opendata",
+    "endpoint": "https://opendata.adsb.fi/api/v3/lat/38.85/lon/-77.04/dist/25",
+    "dataType": "ADS-B/MLAT aircraft states JSON",
+    "coverage": "25 nm around Reagan National (KDCA)",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "adsb.fi 1 request/s; adsb.lol 500/day keyless",
+    "updateFrequency": "continuous",
+    "observedLatency": null,
+    "license": "adsb.fi: personal, non-commercial use with attribution. adsb.lol: ODbL 1.0",
+    "class": "live",
+    "status": "integrated",
+    "limitations": "Privacy and LADD filtering per engine adapter. Public deployments should prefer adsb.lol or obtain adsb.fi permission.",
+    "adapter": "aircraft"
+  },
+  {
+    "id": "adsb-lol",
+    "name": "adsb.lol API",
+    "provider": "adsb.lol",
+    "category": "aviation",
+    "docs": "https://www.adsb.lol/docs/open-data/api/",
+    "endpoint": "https://api.adsb.lol/v2/point/38.85/-77.04/25",
+    "dataType": "ADS-B states JSON",
+    "coverage": "Global fallback",
+    "auth": "optional free API key",
+    "pricing": "free",
+    "rateLimit": "500 requests/day keyless",
+    "updateFrequency": "continuous",
+    "observedLatency": null,
+    "license": "ODbL 1.0",
+    "class": "live",
+    "status": "integrated",
+    "limitations": "Used when AIRCRAFT_PROVIDER=adsb.lol or adsb.fi is unavailable.",
+    "adapter": "aircraft",
+    "activation": "optional ADSB_LOL_API_KEY"
+  }
+]
