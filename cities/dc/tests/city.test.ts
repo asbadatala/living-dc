@@ -76,6 +76,7 @@ describe('landmarks.json manifest', () => {
 
 describe('landmark schema (python)', () => {
   it('validates mesh fixtures via unittest', () => {
+    execFileSync('python3', ['-m', 'pip', 'install', '-q', 'numpy'], { cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'] });
     execFileSync('python3', ['-m', 'unittest', 'discover', '-s', 'cities/dc/tests/bake', '-p', 'test_*.py'], {
       cwd: ROOT,
       encoding: 'utf8',
