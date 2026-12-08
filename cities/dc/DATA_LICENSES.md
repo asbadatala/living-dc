@@ -1,0 +1,28 @@
+# Data licenses (Living Washington DC)
+
+Each parallel stream edits only its own heading below.
+
+
+## I3S shell and terrain (stream a)
+
+_To be filled by stream (a)._ DCGIS Buildings 3D Scene 2024 (CC BY 4.0), ODbL OSM/Overture, Terrarium attribution.
+
+
+## OSM landmarks (stream b)
+
+_To be filled by stream (b)._ OpenStreetMap ODbL; follow [https://www.openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+
+
+## DC 2010 layer and Blended landmarks (stream c)
+
+_To be filled by stream (c)._ Credit DC Office of Planning and CyberCity3D where 2010-vintage meshes are used; prefer Blended layer under CC BY 4.0 when geometry matches.
+
+
+## Live feeds (stream d)
+
+_To be filled by stream (d)._ Capital Bikeshare data license; adsb.lol ODbL; Open-Meteo CC BY 4.0; DC open data CC BY 4.0 / CC0.
+
+
+## Deploy artifacts (stream e)
+
+_To be filled by stream (e)._ Baked tiles inherit shell + landmark licences above.

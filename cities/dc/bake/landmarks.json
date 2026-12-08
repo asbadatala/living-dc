@@ -1,0 +1,77 @@
+{
+  "v": 1,
+  "landmarks": [
+    {
+      "id": "us-capitol",
+      "name": "U.S. Capitol",
+      "lat": 38.889886,
+      "lon": -77.009056,
+      "source": "cc3d",
+      "cutRadiusM": 160
+    },
+    {
+      "id": "washington-monument",
+      "name": "Washington Monument",
+      "lat": 38.889484,
+      "lon": -77.035279,
+      "source": "osm",
+      "cutRadiusM": 45
+    },
+    {
+      "id": "lincoln-memorial",
+      "name": "Lincoln Memorial",
+      "lat": 38.889268,
+      "lon": -77.050177,
+      "source": "osm",
+      "cutRadiusM": 90
+    },
+    {
+      "id": "jefferson-memorial",
+      "name": "Jefferson Memorial",
+      "lat": 38.881406,
+      "lon": -77.036469,
+      "source": "osm",
+      "cutRadiusM": 85
+    },
+    {
+      "id": "white-house",
+      "name": "White House",
+      "lat": 38.897676,
+      "lon": -77.036543,
+      "source": "osm",
+      "cutRadiusM": 70
+    },
+    {
+      "id": "smithsonian-castle",
+      "name": "Smithsonian Castle",
+      "lat": 38.888159,
+      "lon": -77.026063,
+      "source": "cc3d",
+      "cutRadiusM": 55
+    },
+    {
+      "id": "national-cathedral",
+      "name": "Washington National Cathedral",
+      "lat": 38.930671,
+      "lon": -77.070656,
+      "source": "cc3d",
+      "cutRadiusM": 100
+    },
+    {
+      "id": "loc-jefferson",
+      "name": "Library of Congress (Thomas Jefferson Building)",
+      "lat": 38.888634,
+      "lon": -77.004719,
+      "source": "cc3d",
+      "cutRadiusM": 75
+    },
+    {
+      "id": "union-station",
+      "name": "Washington Union Station",
+      "lat": 38.897735,
+      "lon": -77.006261,
+      "source": "osm",
+      "cutRadiusM": 95
+    }
+  ]
+}

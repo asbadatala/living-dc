@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "id": "dc",
+  "name": "Washington",
+  "title": "Living Washington DC",
+  "region": "Washington, District of Columbia",
+  "description": "A miniature Washington that runs on the real city's data.",
+  "tz": "America/New_York",
+  "center": { "lat": 38.8895, "lon": -77.0352 },
+  "bounds": { "south": 38.872, "west": -77.075, "north": 38.935, "east": -77.0 },
+  "sea": [38.8, -77.12, 38.95, -76.95],
+  "air": { "lat": 38.85, "lon": -77.04, "nm": 25 },
+  "airport": {
+    "icao": "KDCA",
+    "iata": "DCA",
+    "name": "Reagan National",
+    "lat": 38.8512,
+    "lon": -77.0402,
+    "groundM": 5,
+    "geoidM": -32,
+    "runways": [
+      ["01", 38.8409, -77.0508, "19", 38.8615, -77.0296],
+      ["04", 38.8447, -77.0468, "22", 38.8577, -77.0336],
+      ["15", 38.8583, -77.0441, "33", 38.8441, -77.0363]
+    ]
+  },
+  "view": {
+    "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
+    "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
+  },
+  "places": [
+    ["U.S. Capitol", { "x": 2900, "z": -30, "dist": 2200, "az": 250, "tilt": 32 }],
+    ["Washington Monument", { "x": 0, "z": 0, "dist": 1400, "az": 220, "tilt": 28 }],
+    ["Lincoln Memorial", { "x": -1400, "z": 20, "dist": 1800, "az": 70, "tilt": 30 }],
+    ["Jefferson Memorial", { "x": 350, "z": 900, "dist": 2000, "az": 340, "tilt": 28 }],
+    ["White House", { "x": 950, "z": -720, "dist": 1600, "az": 200, "tilt": 30 }],
+    ["Smithsonian Castle", { "x": 850, "z": 320, "dist": 1500, "az": 230, "tilt": 32 }],
+    ["Washington National Cathedral", { "x": 500, "z": -5100, "dist": 2800, "az": 160, "tilt": 34 }],
+    ["Library of Congress", { "x": 2950, "z": 180, "dist": 2000, "az": 260, "tilt": 32 }],
+    ["Union Station", { "x": 3200, "z": -650, "dist": 2200, "az": 275, "tilt": 30 }],
+    ["National Mall", { "x": 1200, "z": 50, "dist": 5200, "az": 248, "tilt": 26 }],
+    ["Whole city", { "x": 0, "z": 0, "dist": 22000, "az": 0, "tilt": 48 }]
+  ],
+  "text": {
+    "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."
+  },
+  "repo": "https://github.com/asbadatala/living-dc",
+  "by": { "name": "Ankit Badatala", "url": "https://github.com/asbadatala" }
+}
