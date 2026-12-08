@@ -34,6 +34,20 @@ The office-complex reading was an I3S shell left beside the mesh, drawn with the
 
 Checked against `cities/dc/landmarks.json` and the offline fixture `cities/dc/tests/fixtures/cc3d/national-cathedral.i3s.gz`: 279 vertices, 422 triangles, height 82.95 m, footprint 7,629 m², bbox 147.7 × 140.9 m, tip about 22 m. `passes("cathedral")` accepts that shape. A slab with the same height and footprint fails the gate, because the tip must stay under 40 m and under 0.35 of the long side. `landmarks_osm` has no cathedral target, so there is no OSM mesh to switch to. Source stays `cc3d`.
 
+## Landmark massing on the pinned pack (Dec 8, 2026)
+
+Pack `fc30754c6b` stores the real landmark meshes in the near tiles and a flat convex-hull extrusion, with the window shader, in the mid and far tiles. At a Mall camera that distance is what you see, so the Monument reads as a windowed tower and the White House as a low mark. The client keeps the full mesh for every named landmark in `city.json` `models`, at any distance.
+
+The near Monument mesh is the notched OSM footprint (about 28 m by 17 m at the ground) with a window grid, not a square obelisk. It is replaced with a hand-built shaft: 16.802 m at the base, 10.503 m at 152.4 m, pyramidion to 169.164 m, marble, with the top 1.7 m aluminium. The label stays on that mesh.
+
+The near White House mesh is one windowed complex, and the ground there is about 17 m above the mesh origin, so a model built from zero is buried to its eaves. It is replaced with the Executive Residence (51.2 m by 26.1 m, 21.34 m, plus a parapet), a south portico 18.6 m wide with six columns on a 3.96 m podium, a smaller north portico, and the West Wing (34 m, 11.3 m) and East Wing (26 m, 11.3 m), seated on the terrain. Dimensions are the White House Historical Association's, not a paid model. The Monument is seated the same way: the Mall there is about 12 m, and the shaft is 169 m above that.
+
+The far tiles still draw the old windowed hull, and the Monument's hull sits just outside the far tile's cell mask, so the mask never hid it. While a named landmark's own mesh is on screen, far fragments inside that model's footprint are dropped.
+
+The Capitol, Lincoln Memorial, Jefferson Memorial, Smithsonian Castle, National Cathedral, and Library of Congress keep their own meshes. Those shapes are already the buildings (dome, colonnade, round drum, castle towers, cathedral towers, Jefferson dome). They lose the window grid and they stay at full detail past the mid-LOD swap.
+
+Union Station stays the 2024 shell. That shell is a headhouse and a barrel-vault trainshed, not a blank slab. The OSM builder has no Union Station target and the CC3D pass did not emit one. A finer mesh would be a paid model (Cityweft or Google 3D Tiles), which this project does not use.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
