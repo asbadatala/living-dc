@@ -3,6 +3,7 @@ node_modules/
 dist/
 # geographic sources and the baked city (see README: get or rebuild)
 .geo/
+out/
 web/public/
 release/
 # runtime state

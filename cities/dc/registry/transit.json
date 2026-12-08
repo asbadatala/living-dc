@@ -1,0 +1,42 @@
+[
+  {
+    "id": "wmata-rail",
+    "name": "WMATA Metrorail vehicle positions",
+    "provider": "Washington Metropolitan Area Transit Authority",
+    "category": "transit",
+    "docs": "https://developer.wmata.com/",
+    "endpoint": "https://api.wmata.com/gtfs/rail-gtfsrt-vehiclepositions.pb",
+    "dataType": "GTFS-realtime vehicle positions",
+    "coverage": "Metrorail",
+    "auth": "API key required",
+    "pricing": "free developer tier",
+    "rateLimit": "per WMATA developer agreement",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019); static GTFS CC BY 4.0",
+    "class": "live",
+    "status": "unavailable",
+    "limitations": "Disabled in V1: no adapter and no WMATA §8(b) written authorization yet. History must never be stored for WMATA when enabled.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "wmata-bus",
+    "name": "WMATA Metrobus vehicle positions",
+    "provider": "Washington Metropolitan Area Transit Authority",
+    "category": "transit",
+    "docs": "https://developer.wmata.com/",
+    "endpoint": "https://api.wmata.com/gtfs/bus-gtfsrt-vehiclepositions.pb",
+    "dataType": "GTFS-realtime vehicle positions",
+    "coverage": "Metrobus",
+    "auth": "API key required",
+    "pricing": "free developer tier",
+    "rateLimit": "per WMATA developer agreement",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019)",
+    "class": "live",
+    "status": "unavailable",
+    "limitations": "Disabled in V1 alongside wmata-rail.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  }
+]
