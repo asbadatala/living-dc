@@ -306,7 +306,11 @@ def _bbox_contains(boxes, lon: float, lat: float) -> bool:
 def target_boxes(targets, pad_m: float = 80.0) -> list[tuple[float, float, float, float]]:
     boxes = []
     for t in targets:
-        reach = t.radius_m + pad_m
+        # A way is kept only when one of its nodes falls in this box. The pad
+        # covers a building a little larger than its part radius. A building
+        # that is much larger (the Pentagon) sets reach_m. Without that, the
+        # outer ring is never read and the landmark step has nothing to mesh.
+        reach = t.reach_m if t.reach_m else t.radius_m + pad_m
         dlat = reach / 111320.0
         dlon = reach / (111320.0 * max(math.cos(math.radians(t.lat)), 0.2))
         boxes.append((t.lon - dlon, t.lat - dlat, t.lon + dlon, t.lat + dlat))

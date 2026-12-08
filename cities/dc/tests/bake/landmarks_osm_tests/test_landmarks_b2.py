@@ -198,3 +198,38 @@ class PentagonTest(unittest.TestCase):
         self.assertAlmostEqual(self.stats["max_z"], 25.0, places=2)
         self.assertEqual(self.stats["min_z"], 0.0)
         self.assertEqual(set(self.mesh.face_mats), {"stone"})
+
+    def test_pbf_window_reaches_the_outer_ring(self):
+        """The fixture is read whole. A region PBF keeps a way only when a node
+        sits in target_boxes. The outer ring is 196 m from the centre, past
+        radius 10 plus the 80 m pad, so the target has to name its own reach.
+        Widening radius_m instead would pull in every building within that
+        distance of the wall."""
+        import xml.etree.ElementTree as ET
+
+        from landmarks_osm.osmio import _bbox_contains, target_boxes
+
+        self.assertEqual(self.target.radius_m, 10)
+        self.assertGreaterEqual(self.target.reach_m, 280)
+        boxes = target_boxes([self.target])
+        root = ET.parse(FIXTURES / "pentagon.osm").getroot()
+        nodes = {
+            el.attrib["id"]: (float(el.attrib["lon"]), float(el.attrib["lat"]))
+            for el in root
+            if el.tag.split("}")[-1] == "node"
+        }
+        outer = []
+        for el in root:
+            if el.tag.split("}")[-1] != "relation" or el.attrib.get("id") != "89605":
+                continue
+            for child in el:
+                if child.tag.split("}")[-1] == "member" and child.attrib.get("role") == "outer":
+                    outer.append(child.attrib["ref"])
+        self.assertEqual(outer, ["8821713"])
+        coords = []
+        for el in root:
+            if el.tag.split("}")[-1] == "way" and el.attrib.get("id") == "8821713":
+                coords = [nodes[n.attrib["ref"]] for n in el if n.tag.split("}")[-1] == "nd"]
+        self.assertGreater(len(coords), 4)
+        for lon, lat in coords:
+            self.assertTrue(_bbox_contains(boxes, lon, lat), (lon, lat))
