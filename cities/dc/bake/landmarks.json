@@ -6,8 +6,36 @@
       "name": "U.S. Capitol",
       "lat": 38.889886,
       "lon": -77.009056,
-      "source": "cc3d",
-      "cutRadiusM": 160
+      "source": "osm",
+      "cutRadiusM": 160,
+      "sourceDecision": {
+        "picked": "osm",
+        "candidates": {
+          "osm": {
+            "vertices": 4178.0,
+            "triangles": 4803.0,
+            "height_m": 87.78240203857422,
+            "footprint_m2": 26766.30474994116,
+            "dx_m": 137.845947265625,
+            "dy_m": 265.0222396850586,
+            "prism_m3": 2349610.5246463334
+          },
+          "cc3d": {
+            "vertices": 334.0,
+            "triangles": 505.0,
+            "height_m": 72.78700256347656,
+            "footprint_m2": 14894.388077688054,
+            "dx_m": 88.06689453125,
+            "dy_m": 227.5621109008789,
+            "prism_m3": 1084117.8631920952
+          }
+        },
+        "scores": {
+          "osm": 0.35012236109401274,
+          "cc3d": 0.48279926113045246
+        },
+        "reason": "bbox+volume score osm=0.3501 vs cc3d=0.4828"
+      }
     },
     {
       "id": "washington-monument",
@@ -15,7 +43,35 @@
       "lat": 38.889484,
       "lon": -77.035279,
       "source": "osm",
-      "cutRadiusM": 45
+      "cutRadiusM": 45,
+      "sourceDecision": {
+        "picked": "osm",
+        "candidates": {
+          "osm": {
+            "vertices": 39.0,
+            "triangles": 28.0,
+            "height_m": 169.16400146484375,
+            "footprint_m2": 380.1047865902584,
+            "dx_m": 27.636072158813477,
+            "dy_m": 16.84570598602295,
+            "prism_m3": 64300.0466755486
+          },
+          "cc3d": {
+            "vertices": 21.0,
+            "triangles": 32.0,
+            "height_m": 168.9000940322876,
+            "footprint_m2": 355.7516668754302,
+            "dx_m": 26.41818618774414,
+            "dy_m": 17.52791976928711,
+            "prism_m3": 60086.48998740321
+          }
+        },
+        "scores": {
+          "osm": 0.1622427666568463,
+          "cc3d": 0.17006055070778398
+        },
+        "reason": "bbox+volume score osm=0.1622 vs cc3d=0.1701"
+      }
     },
     {
       "id": "lincoln-memorial",
@@ -23,7 +79,22 @@
       "lat": 38.889268,
       "lon": -77.050177,
       "source": "osm",
-      "cutRadiusM": 90
+      "cutRadiusM": 90,
+      "sourceDecision": {
+        "picked": "osm",
+        "candidates": {
+          "osm": {
+            "vertices": 2555.0,
+            "triangles": 1469.0,
+            "height_m": 30.0,
+            "footprint_m2": 4676.693108510539,
+            "dx_m": 64.2725830078125,
+            "dy_m": 78.74178886413574,
+            "prism_m3": 140300.79325531615
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "jefferson-memorial",
@@ -31,7 +102,22 @@
       "lat": 38.881406,
       "lon": -77.036469,
       "source": "osm",
-      "cutRadiusM": 85
+      "cutRadiusM": 85,
+      "sourceDecision": {
+        "picked": "osm",
+        "candidates": {
+          "osm": {
+            "vertices": 7003.0,
+            "triangles": 4598.0,
+            "height_m": 39.0,
+            "footprint_m2": 6967.079047771636,
+            "dx_m": 89.82363891601562,
+            "dy_m": 95.815673828125,
+            "prism_m3": 271716.0828630938
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "white-house",
@@ -39,7 +125,22 @@
       "lat": 38.897676,
       "lon": -77.036543,
       "source": "osm",
-      "cutRadiusM": 70
+      "cutRadiusM": 70,
+      "sourceDecision": {
+        "picked": "osm",
+        "candidates": {
+          "osm": {
+            "vertices": 2948.0,
+            "triangles": 1749.0,
+            "height_m": 23.0,
+            "footprint_m2": 2211.795377929462,
+            "dx_m": 90.67389678955078,
+            "dy_m": 50.6998291015625,
+            "prism_m3": 50871.29369237763
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "smithsonian-castle",
@@ -47,7 +148,22 @@
       "lat": 38.888159,
       "lon": -77.026063,
       "source": "cc3d",
-      "cutRadiusM": 55
+      "cutRadiusM": 55,
+      "sourceDecision": {
+        "picked": "cc3d",
+        "candidates": {
+          "cc3d": {
+            "vertices": 373.0,
+            "triangles": 552.0,
+            "height_m": 44.486000537872314,
+            "footprint_m2": 2752.8773880200474,
+            "dx_m": 134.280517578125,
+            "dy_m": 43.172245025634766,
+            "prism_m3": 122464.50496415637
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "national-cathedral",
@@ -55,7 +171,22 @@
       "lat": 38.930671,
       "lon": -77.070656,
       "source": "cc3d",
-      "cutRadiusM": 100
+      "cutRadiusM": 100,
+      "sourceDecision": {
+        "picked": "cc3d",
+        "candidates": {
+          "cc3d": {
+            "vertices": 279.0,
+            "triangles": 422.0,
+            "height_m": 82.95030212402344,
+            "footprint_m2": 7629.037112589372,
+            "dx_m": 147.703857421875,
+            "dy_m": 140.92431640625,
+            "prism_m3": 632830.9334046758
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "loc-jefferson",
@@ -63,7 +194,22 @@
       "lat": 38.888634,
       "lon": -77.004719,
       "source": "cc3d",
-      "cutRadiusM": 75
+      "cutRadiusM": 75,
+      "sourceDecision": {
+        "picked": "cc3d",
+        "candidates": {
+          "cc3d": {
+            "vertices": 1612.0,
+            "triangles": 2560.0,
+            "height_m": 59.00770378112793,
+            "footprint_m2": 14009.83038369286,
+            "dx_m": 160.8154296875,
+            "dy_m": 145.58466911315918,
+            "prism_m3": 826687.9213047941
+          }
+        },
+        "reason": "single mesh available"
+      }
     },
     {
       "id": "union-station",
@@ -71,7 +217,12 @@
       "lat": 38.897735,
       "lon": -77.006261,
       "source": "osm",
-      "cutRadiusM": 95
+      "cutRadiusM": 95,
+      "sourceDecision": {
+        "picked": null,
+        "candidates": {},
+        "reason": "no mesh; shell only"
+      }
     }
   ]
 }

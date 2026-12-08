@@ -57,7 +57,8 @@
     "searchHint": "Try \"U.S. Capitol\", \"Washington Monument\", \"DCA\" or \"tide\".",
     "credits": [
       "City form: DC Buildings 3D Scene (CC BY 4.0), © ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
-      ", Overture Maps Foundation. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"], " (ODbL) fallback. Ships: ",
+      " (ODbL). Landmarks: OpenStreetMap and, where noted, the District of Columbia Office of Planning with ",
+      ["CyberCity3D", "https://www.cybercity3d.com/"], ". Other base map: Overture Maps Foundation. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"], " (ODbL) fallback. Ships: ",
       ["Open Waters AIS", "https://openwaters.io/"], ". Bikeshare: Capital Bikeshare / Lyft GBFS. Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (CC BY 4.0). Water: NOAA CO-OPS, USGS. Civic: ",
       ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only)."
     ],

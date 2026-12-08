@@ -12,3 +12,16 @@ These override generic plan text where they differ. Source: Ankit, Dec 8, 2026.
 - **Commits:** author `asbadatala <ankitbadatala2019@gmail.com>` only. No strategy.com or mstr emails.
 - **UI:** engine panel UI unchanged for V1.
 - **Screenshots:** none unless Ankit approves; verify with numeric and headless checks.
+
+## Landmark mesh sources (integration a3, Dec 8, 2026)
+
+The numeric gate in `cities/dc/bake/landmark_decision.py` chooses between OSM and CC3D only for the U.S. Capitol and the Washington Monument, where both streams emit a mesh. It scores bbox error against published dimensions and a light volume plausibility term. The picked source and the candidate metrics are written to `cities/dc/bake/landmarks.json` and mirrored at `cities/dc/landmarks.json`.
+
+Integrated bake (a3) results:
+
+| Landmark | Picked | OSM score | CC3D score | Notes |
+|----------|--------|-----------|------------|-------|
+| U.S. Capitol | **osm** | 0.3501 | 0.4828 | OSM height 87.78 m, footprint 26,766 m², bbox 137.8 × 265.0 m vs CC3D 72.79 m and 14,894 m². |
+| Washington Monument | **osm** | 0.1622 | 0.1701 | OSM 169.16 m (555 ft) and 380 m² footprint vs CC3D 168.90 m and 356 m². |
+
+All other landmarks use the only mesh available (OSM for Lincoln, Jefferson, White House; CC3D for Castle, National Cathedral, LOC). Union Station stays shell-only until an OSM mesh lands. White House CC3D redaction fill remains off (`CC3D_REDACTION_FILL` unset).

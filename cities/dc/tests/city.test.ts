@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check, CITY } from '../../../shared/city.ts';
 import { ROOT } from '../../../server/src/core/load.ts';
@@ -76,8 +76,15 @@ describe('landmarks.json manifest', () => {
 
 describe('landmark schema (python)', () => {
   it('validates mesh fixtures via unittest', () => {
-    execFileSync('python3', ['-m', 'pip', 'install', '-q', 'numpy'], { cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'] });
-    execFileSync('python3', ['-m', 'unittest', 'discover', '-s', 'cities/dc/tests/bake', '-p', 'test_*.py'], {
+    const venvPy = join(ROOT, '.geo/dc/venv/bin/python');
+    const py = existsSync(venvPy) ? venvPy : 'python3';
+    if (py === 'python3') {
+      execFileSync('python3', ['-m', 'pip', 'install', '-q', '--break-system-packages', 'numpy'], {
+        cwd: ROOT,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+    }
+    execFileSync(py, ['-m', 'unittest', 'discover', '-s', 'cities/dc/tests/bake', '-p', 'test_*.py'], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -87,10 +94,11 @@ describe('landmark schema (python)', () => {
 
 describe('bake runner', () => {
   it('fails on the first unimplemented step with a clear message', () => {
+    const bakeEnv = { ...process.env, PYTHONPATH: '', ROOT, G: join(ROOT, '.geo/dc'), OUT: join(ROOT, 'out/dc') };
     expect(() =>
       execFileSync('sh', ['cities/dc/bake.sh'], {
         cwd: ROOT,
-        env: { ...process.env, ROOT, G: join(ROOT, '.geo/dc'), OUT: join(ROOT, 'out/dc') },
+        env: bakeEnv,
         encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'pipe'],
       }),
@@ -98,7 +106,7 @@ describe('bake runner', () => {
     try {
       execFileSync('sh', ['cities/dc/bake.sh'], {
         cwd: ROOT,
-        env: { ...process.env, ROOT, G: join(ROOT, '.geo/dc'), OUT: join(ROOT, 'out/dc') },
+        env: bakeEnv,
         encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'pipe'],
       });
