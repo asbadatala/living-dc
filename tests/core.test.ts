@@ -7,6 +7,8 @@ import { Runner } from '../server/src/core/runtime.ts';
 import { Db } from '../server/src/core/db.ts';
 import { Http } from '../server/src/core/http.ts';
 import type { CityEvent, Entity } from '../shared/model.ts';
+import { historyExcluded } from '../shared/city.ts';
+import type { City } from '../shared/city.ts';
 
 const ent = (id: string, o: Partial<Entity> = {}): Entity => ({ id, kind: 'bus', source: 's', label: id, lat: 42.35, lon: -71.06, t: 1, basis: 'observed', props: {}, ...o });
 const evt = (id: string, o: Partial<CityEvent> = {}): CityEvent => ({ id, kind: '311', source: 's', title: id, t: 1, severity: 0, basis: 'observed', props: {}, ...o });
@@ -55,6 +57,12 @@ describe('http', () => {
 
 describe('history', () => {
   it('records frames of moving things and prunes them', () => { const s = new Store(), d = new Db(':memory:'), t = Date.now(); s.setEntities('s', '', [ent('a', { t }), ent('st', { kind: 'station', t })]); expect(d.writeFrame(s, t)).toBe(1); const f = d.frames(t - 2000, t + 2000); expect(f[0].rows[0][0]).toBe('a'); d.prune(0, 1); expect(d.range().frames).toBeLessThanOrEqual(1); d.db.prepare('update frames set t = t - 7200').run(); d.prune(1, 1); expect(d.range().frames).toBe(0); });
+  it('knows which sources to keep out of history', () => {
+    const dc = { noHistory: ['capital-bikeshare', 'wmata-rail'] } as City;
+    expect(historyExcluded('wmata-rail', dc)).toBe(true);
+    expect(historyExcluded('capital-bikeshare', dc)).toBe(true);
+    expect(historyExcluded('aircraft', dc)).toBe(false);
+  });
   it('finds events that were live at a past moment', () => { const s = new Store(), d = new Db(':memory:'); s.putEvent(evt('e')); d.writeEvents(s, new Map()); expect(d.eventsBetween(Date.now() - 1000, Date.now() + 1000).length).toBe(1); expect(d.eventsBetween(0, 1000).length).toBe(0); });
 });
 
