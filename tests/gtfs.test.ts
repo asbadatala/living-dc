@@ -49,6 +49,8 @@ describe('rider-facing names', () => {
     expect(transitLabel('162 Hybla Valley - Mt Vernon Hosp - Arlington Dr')).toBe('162 Hybla Valley – Mt Vernon Hosp – Arlington Dr');
     expect(transitLabel('Out of service / no trip')).toBe('Out of service / no trip');
     expect(transitLabel('Fairfax Dr & N Vermont St')).toBe('Fairfax Dr & N Vermont St');
+    expect(transitLabel('Monument Dr - DOWNTOWN D.C.')).toBe('Monument Dr – Downtown D.C.');
+    expect(transitLabel('699 DOWNTOWN D.C.')).toBe('699 Downtown D.C.');
   });
 });
 

@@ -60,7 +60,11 @@ export function unzip(buf: Buffer, names: string[]): Record<string, string> {
 export interface GtfsRoute { name: string; color?: string; /** route_short_name, the number or letter riders use */ short?: string; /** GTFS route_type */ type?: number }
 function routesFrom(text: string): Record<string, GtfsRoute> {
   const out: Record<string, GtfsRoute> = {};
-  for (const r of csv(text)) out[r.route_id] = { name: r.route_long_name || r.route_short_name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
+  for (const r of csv(text)) {
+    const raw = r.route_long_name || r.route_short_name || '';
+    const name = raw ? transitLabel(raw) || raw : '';
+    out[r.route_id] = { name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
+  }
   return out;
 }
 export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
@@ -90,6 +94,8 @@ export function transitLabel(raw: string): string {
   return words.join(' ');
 }
 function labelWord(w: string): string {
+  // "D.C." and "U.S." stay initials. A trailing period is restored so the token reads as a name.
+  if (/^(?:[A-Za-z]\.)+[A-Za-z]?$/.test(w)) return w.replace(/[A-Za-z]/g, (c) => c.toUpperCase()).replace(/\.$/, '') + '.';
   if (QUAD.test(w) || /^[NSEW]$/i.test(w)) return w.toUpperCase();
   const ord = /^(\d+)(st|nd|rd|th)$/i.exec(w);
   if (ord) return ord[1] + ord[2].toLowerCase();
