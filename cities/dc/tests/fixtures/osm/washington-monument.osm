@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="living-dc-landmarks-osm">
+<!-- © OpenStreetMap contributors, ODbL 1.0. Subset of the Geofabrik District of Columbia extract, kept for golden tests. Do not call Overpass. -->
+  <node id="2577035912" lat="38.88939840" lon="-77.03514390"/>
+  <node id="2577035913" lat="38.88939890" lon="-77.03534060"/>
+  <node id="2577035919" lat="38.88955170" lon="-77.03534120"/>
+  <node id="4838792673" lat="38.88951690" lon="-77.03502150"/>
+  <node id="4838792674" lat="38.88943430" lon="-77.03502110"/>
+  <node id="8314975202" lat="38.88951660" lon="-77.03514450"/>
+  <node id="8314975203" lat="38.88943410" lon="-77.03514410"/>
+  <node id="8318644117" lat="38.88955210" lon="-77.03514470"/>
+  <node id="12372750307" lat="38.88949980" lon="-77.03502140"/>
+  <node id="13092584528" lat="38.88945170" lon="-77.03502120"/>
+  <way id="766761337">
+    <nd ref="8314975202"/>
+    <nd ref="8314975203"/>
+    <nd ref="2577035912"/>
+    <nd ref="2577035913"/>
+    <nd ref="2577035919"/>
+    <nd ref="8318644117"/>
+    <nd ref="8314975202"/>
+    <tag k="3dmr" v="113"/>
+    <tag k="access" v="yes"/>
+    <tag k="addr:city" v="Washington"/>
+    <tag k="addr:housenumber" v="2"/>
+    <tag k="addr:postcode" v="20024"/>
+    <tag k="addr:state" v="DC"/>
+    <tag k="addr:street" v="15th Street Northwest"/>
+    <tag k="building" v="civic"/>
+    <tag k="building:material" v="stone"/>
+    <tag k="charge:conditional" v="USD 1 @ (online; phone)"/>
+    <tag k="check_date" v="2025-11-04"/>
+    <tag k="description" v="Square base about 55ft per side; height 555ft 5⅛in."/>
+    <tag k="fee" v="yes"/>
+    <tag k="fee:conditional" v="yes @ (online; phone)"/>
+    <tag k="gnis:feature_id" v="2828977"/>
+    <tag k="height" v="169.294"/>
+    <tag k="historic" v="monument"/>
+    <tag k="inscription" v="Laus Deo"/>
+    <tag k="man_made" v="obelisk"/>
+    <tag k="mapillary" v="169019195017241"/>
+    <tag k="material" v="marble;granite"/>
+    <tag k="name" v="Washington Monument"/>
+    <tag k="name:br" v="Monumant Washington"/>
+    <tag k="name:en" v="Washington Monument"/>
+    <tag k="name:hr" v="Washingtononov obelisk"/>
+    <tag k="name:pt" v="Monumento a Washington"/>
+    <tag k="name:vi" v="Tượng đài Washington"/>
+    <tag k="note" v="Interior access with timed-entry tickets"/>
+    <tag k="opening_hours:description" v="Timed-entry tickets required. Availability varies by date"/>
+    <tag k="operator" v="National Park Service"/>
+    <tag k="operator:wikidata" v="Q308439"/>
+    <tag k="reservation" v="yes"/>
+    <tag k="roof:colour" v="white"/>
+    <tag k="roof:height" v="16.76"/>
+    <tag k="roof:shape" v="pyramidal"/>
+    <tag k="start_date" v="1884-12-06"/>
+    <tag k="stone" v="marble;granite"/>
+    <tag k="subject:wikidata" v="Q23"/>
+    <tag k="tourism" v="attraction"/>
+    <tag k="website" v="https://www.nps.gov/wamo/index.htm"/>
+    <tag k="wheelchair" v="yes"/>
+    <tag k="wheelchair:description" v="Elevator access to observation level when open;security screening and timed-entry tickets required"/>
+    <tag k="wikidata" v="Q178114"/>
+    <tag k="wikimedia_commons" v="File:Washington_Monument_2022.jpg"/>
+    <tag k="wikipedia" v="en:Washington Monument"/>
+    <tag k="windows" v="no"/>
+  </way>
+  <way id="897141356">
+    <nd ref="8314975202"/>
+    <nd ref="8314975203"/>
+    <nd ref="4838792674"/>
+    <nd ref="13092584528"/>
+    <nd ref="12372750307"/>
+    <nd ref="4838792673"/>
+    <nd ref="8314975202"/>
+    <tag k="building" v="government"/>
+    <tag k="building:levels" v="1"/>
+    <tag k="building:material" v="glass"/>
+    <tag k="description" v="Ancillary structure attached to the Washington Monument; hosts the main entrance"/>
+    <tag k="operator" v="National Park Service"/>
+    <tag k="roof:shape" v="flat"/>
+  </way>
+</osm>
