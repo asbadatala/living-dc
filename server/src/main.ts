@@ -17,6 +17,7 @@ import { CITY, historyExcluded } from '../../shared/city.ts';
 import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
+import { pageOrigin } from './core/public-url.ts';
 import { Intelligence } from './intel/engine.ts';
 
 loadEnv(); installLog(); startWatchdog();
@@ -82,12 +83,15 @@ const stat = (p: string) => { let x = stats.get(p); if (x === undefined) { try {
 const SECURITY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-frame-options': 'SAMEORIGIN' };
 // a form may post nowhere, unless the city has an email signup: then to that one address
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'; form-action " + (CITY.newsletter ? new URL(CITY.newsletter.action).origin : "'none'");
-/** Absolute URLs for link previews need the public address. */
+/** Absolute URLs for link previews need the public address. Empty becomes the request's own origin, never a bare path. */
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '');
+let indexTpl: string | null = null;
 let indexHtml: Buffer | null = null;
 function index(req: IncomingMessage, res: ServerResponse) {
-  indexHtml ??= Buffer.from(readFileSync(join(DIST, 'index.html'), 'utf8').replaceAll('%PUBLIC_URL%', PUBLIC_URL));
-  res.writeHead(200, { ...SECURITY, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': CSP, 'content-length': String(indexHtml.length) }); res.end(req.method === 'HEAD' ? undefined : indexHtml);
+  indexTpl ??= readFileSync(join(DIST, 'index.html'), 'utf8');
+  const origin = pageOrigin(PUBLIC_URL, req.headers.host, req.headers['x-forwarded-host'] as string | undefined, req.headers['x-forwarded-proto'] as string | undefined, TRUST.length > 0);
+  const body = PUBLIC_URL ? (indexHtml ??= Buffer.from(indexTpl.replaceAll('%PUBLIC_URL%', origin))) : Buffer.from(indexTpl.replaceAll('%PUBLIC_URL%', origin));
+  res.writeHead(200, { ...SECURITY, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': CSP, 'content-length': String(body.length) }); res.end(req.method === 'HEAD' ? undefined : body);
 }
 function file(req: IncomingMessage, res: ServerResponse, u: URL) {
   let rel = ''; try { rel = normalize(decodeURIComponent(u.pathname)).replace(/^([/\\])+/, ''); } catch { res.writeHead(400).end(); return; }

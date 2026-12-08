@@ -99,7 +99,8 @@ en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); fleet.update(now, dt, li
 function openUp(flySeconds: number) {
   boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
-  setTimeout(() => app.welcome(), hash ? 2500 : 5200);
+  // The card used to wait out the opening flight (5.2 s, 2.5 s on a shared view). WebKit showed nothing until that timer fired.
+  app.welcome();
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 

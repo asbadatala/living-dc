@@ -14,6 +14,10 @@ Landmark geometry from OpenStreetMap via the Geofabrik extract (no Overpass in C
 
 DC Office of Planning / CyberCity3D-era meshes or the CC BY 4.0 Blended layer — spike in c1 decides per landmark.
 
+## Search
+
+Washington Dulles International Airport (IAD / KIAD, 38.9445, -77.455803) is a search entry from [OurAirports](https://ourairports.com/data/), which publishes the coordinates as public domain. The pinned tile pack stops about 2 km outside the District, so the airfield itself is west of the baked frame. The hit is the airport; the camera stays inside the frame.
+
 ## Live feeds (stream d)
 
 Capital Bikeshare GBFS, aircraft (adsb.lol default), weather, tide, river, crime aggregates, 311 counts. WMATA GTFS-RT deferred (registry stub only).

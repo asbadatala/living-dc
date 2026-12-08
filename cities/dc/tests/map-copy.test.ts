@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { aircraftTypeName } from '../../../server/src/adapters/air/_types.ts';
 import { simplify } from '../adapters/civic/_wards.ts';
 import { stationsInBounds } from '../adapters/transit/capital-bikeshare.ts';
 import { stationRows } from '../adapters/transit/metro-stations.ts';
-import { gaugeScore, layerScore, presentName, scoreName, scoreText } from '../../../web/src/ui/search.ts';
+import { airportScore, gaugeScore, layerScore, listedAirports, presentName, scoreName, scoreText } from '../../../web/src/ui/search.ts';
+import { pageOrigin } from '../../../server/src/core/public-url.ts';
 import { CITY } from '../../../shared/city.ts';
+import { ROOT } from '../../../server/src/core/load.ts';
 
 describe('aircraft type names', () => {
   it('names BCS3 as the Airbus A220-300', () => {
@@ -30,6 +32,19 @@ describe('search', () => {
     expect(p.n).toBe('WJLA, WUSA, WDCA and 1 more');
     expect(p.s).toBe('Broadcast stations');
     expect(presentName('Metro Center').s).toBeUndefined();
+  });
+  it('indexes Dulles as the airport', () => {
+    const dulles = listedAirports(CITY).find((a) => a.icao === 'KIAD');
+    expect(dulles?.name).toMatch(/Dulles/);
+    expect(dulles?.iata).toBe('IAD');
+    expect(airportScore('dulles', dulles!)).toBeGreaterThanOrEqual(5);
+    expect(airportScore('iad', dulles!)).toBe(5);
+    expect(airportScore('kiad', dulles!)).toBe(5);
+    expect(dulles!.lat).toBeCloseTo(38.9445, 3);
+    expect(dulles!.lon).toBeCloseTo(-77.455803, 3);
+    expect(listedAirports(CITY).some((a) => a.iata === 'DCA')).toBe(true);
+    const views = (CITY.places ?? []).map(([n]) => n);
+    expect(views).not.toContain('Washington Dulles International Airport');
   });
   it('indexes landmarks, layers, and the tide gauge ahead of a park', () => {
     expect(scoreText('smithsonian castle', 'Smithsonian Castle')).toBe(5);
@@ -66,6 +81,33 @@ describe('ward rings', () => {
     expect(s.length).toBeLessThan(ring.length);
   });
 });
+
+describe('share tags and the DC mark', () => {
+  it('makes og:url an absolute address', () => {
+    expect(pageOrigin('', '127.0.0.1:8787', undefined, 'https', false)).toBe('http://127.0.0.1:8787');
+    expect(pageOrigin('https://living.example/', 'evil.test', 'evil.test', 'https', true)).toBe('https://living.example');
+    expect(pageOrigin('', 'localhost:8787', 'evil.test', 'https', false)).toBe('http://localhost:8787');
+    expect(pageOrigin('', 'living.example', undefined, 'https', true)).toMatch(/^https:\/\//);
+  });
+  it('ships a social image, a poster, and a DC icon instead of the generic skyline', () => {
+    const icon = readFileSync(joinStatic('icon.svg'), 'utf8');
+    expect(icon).toMatch(/Washington Monument|Living DC/);
+    expect(icon).not.toContain('M6 22v-6h4v6');
+    for (const rel of ['favicon.ico', 'icon.svg', 'media/social.jpg', 'media/poster.jpg']) {
+      const p = joinStatic(rel);
+      expect(existsSync(p), rel).toBe(true);
+      expect(readFileSync(p).length, rel).toBeGreaterThan(rel.endsWith('.svg') ? 80 : 400);
+    }
+    const poster = readFileSync(joinStatic('media/poster.jpg'));
+    expect(poster[0]).toBe(0xff);
+    expect(poster[1]).toBe(0xd8);
+    expect(poster.length).toBeGreaterThan(80_000);
+  });
+});
+
+function joinStatic(rel: string) {
+  return `${ROOT}/cities/dc/static/${rel}`;
+}
 
 describe('welcome copy', () => {
   it('does not claim every train and bus is moving', () => {
