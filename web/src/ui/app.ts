@@ -13,7 +13,7 @@ import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { isPhone } from '../engine/device.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
-import { gaugeScore, layerScore, presentName, scoreName, scoreText } from './search.ts';
+import { airportScore, gaugeScore, layerScore, listedAirports, presentName, scoreName, scoreText } from './search.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
 import type { Future } from '../live/future.ts';
@@ -198,7 +198,7 @@ export class App {
       for (const s of this.streets) add(s[0], this.hoodAt(s[1], s[2]) ?? 'Street', scoreName(q, s[0]) * 0.8, () => { this.select({ t: 'place', name: s[0], kind: 'Street', x: s[1], z: s[2] }, true); });
       for (const d of this.hoods) add(d.n, 'Neighborhood', scoreName(q, d.n) * 1.8, () => this.explore(d.n));
       for (const [n, p] of VIEWS) add(n, 'Place', scoreName(q, n) * 2.2, () => this.en.rig.flyTo(p));
-      const ap = CITY.airport; if (ap) add(ap.name, `${ap.iata} · ${ap.icao}`, Math.max(scoreText(q, ap.iata), scoreText(q, ap.icao), scoreName(q, ap.name)) * 2.4, () => this.fly(ap.lon, ap.lat, 4200));
+      for (const ap of listedAirports(CITY)) { const w = airportScore(q, ap); add(ap.name, `${ap.iata} · ${ap.icao}`, w * 2.4, () => this.fly(ap.lon, ap.lat, 4200)); }
       for (const ly of LAYERS) { const w = layerScore(q, ly.id, ly.name); if (!w) continue; add(ly.name, 'Layer', w, () => { ly.on = true; this.layerChange(); const ev = [...this.live.events.values()].find((e) => layerOfEvent(e)?.id === ly.id && e.lat != null); const en = ev ? undefined : [...this.live.entities.values()].find((e) => layerOfEntity(e)?.id === ly.id); if (ev) this.select({ t: 'event', id: ev.id }, true); else if (en) this.select({ t: 'entity', id: en.id }, true); }); }
       for (const name of this.names.values()) add(name, 'Data source', scoreName(q, name) * 1.15, () => this.toggle('sources'));
       const seen = new Map<string, number>(); hits.sort((a, b) => b.w - a.w); const l = hits.filter((x) => { const k = x.n + x.s, n = seen.get(x.n) ?? 0; seen.set(x.n, n + 1); return n < 2 && !seen.has('#' + k) && seen.set('#' + k, 1); }).slice(0, 14); first = l[0]?.f ?? null; out.replaceChildren(...l.map((x) => h('li', {}, h('button', { onclick: () => { this.close(); x.f(); } }, h('span', {}, x.n), h('em', {}, x.s))))); if (!l.length) out.append(h('li', { class: 'hint' }, 'No match.'));

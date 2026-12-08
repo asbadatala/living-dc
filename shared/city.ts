@@ -38,6 +38,11 @@ export interface City {
     runways?: RunwayPair[];
   };
   /**
+   * Other airports search should find. The primary `airport` stays the one used for runway use.
+   * A field may sit outside `bounds` when the published tiles do not reach it; choosing it still flies that way.
+   */
+  airports?: { icao: string; iata: string; name: string; lat: number; lon: number; aliases?: string[] }[];
+  /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
    * Each needs a source record of that name in the city's registry.
@@ -183,6 +188,10 @@ export function check(c: any, id: string): City {
   if (c.neighborhoods !== undefined) {
     if (!Array.isArray(c.neighborhoods)) bad('"neighborhoods" is a list');
     for (const h of c.neighborhoods) if (!Array.isArray(h) || h.length < 3 || typeof h[0] !== 'string' || !h[0] || !num(h[1], -2e5, 2e5) || !num(h[2], -2e5, 2e5)) bad('"neighborhoods" entries are [name, x, y] in metres');
+  }
+  if (c.airports !== undefined) {
+    if (!Array.isArray(c.airports)) bad('"airports" is a list');
+    for (const a of c.airports) if (typeof a?.name !== 'string' || !a.name || typeof a.iata !== 'string' || !a.iata || typeof a.icao !== 'string' || !a.icao || !num(a.lat, -90, 90) || !num(a.lon, -180, 180) || (a.aliases !== undefined && (!Array.isArray(a.aliases) || a.aliases.some((x: unknown) => typeof x !== 'string' || !x)))) bad('"airports" entries need name, iata, icao, lat and lon');
   }
   if (c.models !== undefined) {
     if (!Array.isArray(c.models)) bad('"models" is a list');

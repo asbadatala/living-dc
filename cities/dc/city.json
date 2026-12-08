@@ -24,6 +24,16 @@
       ["15", 38.8583, -77.0441, "33", 38.8441, -77.0363]
     ]
   },
+  "airports": [
+    {
+      "icao": "KIAD",
+      "iata": "IAD",
+      "name": "Washington Dulles International Airport",
+      "lat": 38.9445,
+      "lon": -77.455803,
+      "aliases": ["Dulles", "Dulles International", "Dulles Airport"]
+    }
+  ],
   "view": {
     "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
     "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
@@ -107,7 +117,7 @@
     "legendSim": "ambient traffic, lit windows, some street lamps",
     "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead and boats on the rivers are real and moving where they were last reported. Metro lines and stations are the published map. Trains and buses are not live: that feed is off. The sun, tide and weather follow the real ones.",
     "layers": { "bikes": "Capital Bikeshare docks", "rail": "Metro", "sea": "Boats" },
-    "searchHint": "Try \"U.S. Capitol\", \"Washington Monument\", \"DCA\" or \"tide\".",
+    "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [
       "City form: ", ["DC Buildings 3D Scene", "https://opendata.dc.gov/datasets/DCGIS::3d-buildings-2024-maximum-height-web-scene/about"],
       " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], "), © ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],

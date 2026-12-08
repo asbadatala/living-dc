@@ -39,6 +39,11 @@ Landmark meshes in `out/landmarks/cc3d/` come from two District scene layers. Th
 Fixtures under `cities/dc/tests/fixtures/cc3d/` are single-building excerpts of Buildings_SLP so the decoder tests can run offline. Same credit. They are not a copy of the citywide layer.
 
 
+## Search coordinates
+
+The Dulles search entry uses latitude and longitude from [OurAirports](https://ourairports.com/data/) (public domain). It is a point, not a copy of that database, and not a tile in the published pack.
+
+
 ## Live feeds (stream d)
 
 | Source | Licence / terms | Notes |

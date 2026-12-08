@@ -43,6 +43,35 @@ export function layerScore(q: string, id: string, name: string): number {
   return w;
 }
 
+export interface IndexedAirport {
+  icao: string;
+  iata: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** extra names a query can hit, such as "Dulles" for the full airport name */
+  aliases?: string[];
+}
+
+/** The city's main airport, then any others it lists for search. One record per ICAO. */
+export function listedAirports(city: { airport?: IndexedAirport; airports?: IndexedAirport[] }): IndexedAirport[] {
+  const all = [...(city.airport ? [city.airport] : []), ...(city.airports ?? [])];
+  const seen = new Set<string>();
+  return all.filter((a) => {
+    const k = (a.icao || a.iata || a.name).toUpperCase();
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** How well a query names this airport: the code, the published name, or an alias. */
+export function airportScore(q: string, ap: IndexedAirport): number {
+  let w = Math.max(scoreText(q, ap.iata), scoreText(q, ap.icao), scoreName(q, ap.name));
+  for (const a of ap.aliases ?? []) w = Math.max(w, scoreName(q, a));
+  return w;
+}
+
 /** The tide gauge outranks a park whose name merely starts with Tide. */
 export function gaugeScore(q: string, label: string, kind: string): number {
   const w = scoreName(q, label);
