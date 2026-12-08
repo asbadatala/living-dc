@@ -177,6 +177,38 @@ class FixtureMeshTest(unittest.TestCase):
         self.assertAlmostEqual(s.dy, 65.00, places=1)
         self.assertTrue(passes("house", s))
 
+    def test_capitol_dome(self):
+        _, cand = _load("us-capitol")
+        s = cand.stats
+        self.assertEqual(s.vertices, 334)
+        self.assertEqual(s.triangles, 505)
+        self.assertAlmostEqual(s.height, 72.79, places=2)
+        self.assertAlmostEqual(s.dx, 88.07, places=1)
+        self.assertAlmostEqual(s.dy, 227.56, places=1)
+        self.assertAlmostEqual(s.crown, 27.7, places=1)
+        self.assertAlmostEqual(s.tip, 15.6, places=1)
+        self.assertTrue(passes("capitol", s))
+        self.assertGreater(int((cand.mats == "metal").sum()), 100)
+        self.assertNotIn("copper", set(cand.mats.tolist()))
+        # A flat roof this long would keep a wide tip.
+        slab = MeshStats(334, 505, 72.8, 18, 91, 88, 228, 228, 228, 0, 0)
+        self.assertFalse(passes("capitol", slab))
+
+    def test_cathedral(self):
+        _, cand = _load("national-cathedral")
+        s = cand.stats
+        self.assertEqual(s.vertices, 279)
+        self.assertEqual(s.triangles, 422)
+        self.assertAlmostEqual(s.height, 82.95, places=2)
+        self.assertAlmostEqual(s.dx, 147.70, places=1)
+        self.assertAlmostEqual(s.dy, 140.92, places=1)
+        self.assertAlmostEqual(s.tip, 22.2, places=1)
+        self.assertGreater(s.zmax, 180.0)
+        self.assertTrue(passes("cathedral", s))
+        self.assertEqual(set(cand.mats.tolist()), {"stone"})
+        slab = MeshStats(279, 422, 83, 110, 193, 148, 141, 148, 141, 0, 0)
+        self.assertFalse(passes("cathedral", slab))
+
 
 class GateTest(unittest.TestCase):
     def test_blended_spike_fails_the_gates(self):
@@ -207,7 +239,16 @@ class GateTest(unittest.TestCase):
 
     def test_redaction_fill_is_off_unless_asked(self):
         default = [item.id for item in targets(False)]
-        self.assertEqual(default, ["smithsonian-castle", "loc-jefferson", "washington-monument"])
+        self.assertEqual(
+            default,
+            [
+                "smithsonian-castle",
+                "loc-jefferson",
+                "washington-monument",
+                "us-capitol",
+                "national-cathedral",
+            ],
+        )
         filled = [item.id for item in targets(True)]
         self.assertEqual(
             filled,

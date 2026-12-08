@@ -49,6 +49,30 @@
         4706356.9329609815,
         22.386500000000524
       ]
+    },
+    {
+      "id": "us-capitol",
+      "file": "us-capitol.i3s.gz",
+      "node": "34-0-0-0-1",
+      "featureId": 78640,
+      "kind": "capitol",
+      "anchor": [
+        -8572763.972439371,
+        4705611.310839421,
+        25.754249999998137
+      ]
+    },
+    {
+      "id": "national-cathedral",
+      "file": "national-cathedral.i3s.gz",
+      "node": "9-0-0-0-0-1",
+      "featureId": 46700,
+      "kind": "cathedral",
+      "anchor": [
+        -8579492.714085314,
+        4711839.588580085,
+        150.41772615966693
+      ]
     }
   ]
 }

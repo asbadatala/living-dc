@@ -7,7 +7,7 @@ imagery, and were produced for the District by CyberCity3D, Inc.
 Credit: District of Columbia Office of Planning; CyberCity3D.
 
 The scene service asks users to credit the DC Office of Planning. It does not
-state a CC or CC0 grant. These four buildings are included only so the decoder
+state a CC or CC0 grant. These six buildings are included only so the decoder
 tests can run without downloading the layer. They are not the citywide dataset.
 
 Service:

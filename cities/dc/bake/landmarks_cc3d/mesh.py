@@ -134,6 +134,25 @@ def passes(kind: str, stats: MeshStats) -> bool:
             and stats.crown < 0.25 * stats.long
             and stats.vertices >= 400
         )
+    if kind == "capitol":
+        # Dome on a long north-south base. A flat roof would keep a wide tip.
+        return (
+            65.0 <= stats.height <= 95.0
+            and stats.long >= 180.0
+            and stats.short >= 70.0
+            and stats.crown <= 40.0
+            and stats.tip < 25.0
+            and stats.vertices >= 150
+        )
+    if kind == "cathedral":
+        # Towers on a hill church: the top is narrower than the footprint, not a slab.
+        return (
+            70.0 <= stats.height <= 110.0
+            and stats.short >= 100.0
+            and stats.tip <= 40.0
+            and stats.tip < 0.35 * max(stats.long, 1.0)
+            and stats.vertices >= 150
+        )
     if kind == "house":
         return 18.0 <= stats.height <= 70.0 and stats.long >= 50.0 and stats.vertices >= 40
     raise MeshError(f"unknown landmark kind {kind!r}")
@@ -152,7 +171,7 @@ def explain(kind: str, stats: MeshStats | None) -> str:
 
 def _materials(kind: str, local: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     mats = np.array(["stone"] * len(triangles), dtype=object)
-    if kind != "dome" or len(triangles) == 0:
+    if kind not in ("dome", "capitol") or len(triangles) == 0:
         return mats
     tri = local[triangles]
     centre = tri.mean(axis=1)
@@ -161,18 +180,25 @@ def _materials(kind: str, local: np.ndarray, triangles: np.ndarray) -> np.ndarra
     height = z1 - z0
     if height <= 0:
         return mats
-    # The copper dome sits over the middle of the building, above the wings.
+    # Dome shell above the wings. LOC is copper; the Capitol dome is painted iron.
+    tag = "copper" if kind == "dome" else "metal"
     xy = local[:, :2].mean(axis=0)
+    reach = 22.0 if kind == "dome" else 30.0
     top = centre[:, 2] >= z0 + 0.55 * height
-    near = np.hypot(centre[:, 0] - xy[0], centre[:, 1] - xy[1]) <= 22.0
-    mats[top & near] = "copper"
+    near = np.hypot(centre[:, 0] - xy[0], centre[:, 1] - xy[1]) <= reach
+    mats[top & near] = tag
     return mats
 
 
 def weld(
     vertices: np.ndarray, triangles: np.ndarray, mats: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Weld vertices to 1 mm and drop degenerate or duplicate faces."""
+    """Weld vertices to 1 mm and drop degenerate or duplicate faces.
+
+    That is the whole reduction. A second decimation pass would sand the
+    Monument taper and the Capitol and Library of Congress domes, which are
+    already a few hundred to about 1,600 vertices.
+    """
     v = np.asarray(vertices, np.float64)
     tri = np.asarray(triangles, np.int64)
     if len(tri) == 0:
