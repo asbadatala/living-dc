@@ -49,6 +49,23 @@ def digest(ids):
     return hashlib.sha256('\n'.join(sorted(ids)).encode()).hexdigest()
 
 
+def token(col, session=requests, tries=6, wait=10):
+    """A read token for one collection. Planetary Computer answers this anonymously, but it can refuse or rate-limit a
+    burst (seen on GitHub runners). Retry with backoff, and say what came back if it never works."""
+    url, last = f'{STAC.rsplit("/stac", 1)[0]}/sas/v1/token/{col}', ''
+    for k in range(tries):
+        try:
+            r = session.get(url, timeout=60)
+            if r.status_code == 200:
+                d = r.json()
+                if d.get('token'): return d['token']
+            last = f'HTTP {r.status_code}: {r.text[:200]}'
+        except (requests.RequestException, ValueError) as e: last = repr(e)[:200]
+        print(f'{col}: no SAS token yet ({last}); retry {k + 1}/{tries}', flush=True)
+        time.sleep(wait * (k + 1))
+    raise SystemExit(f'Planetary Computer gave no SAS token for {col}: {last}')
+
+
 def download(f, out, tok, session=requests):
     p = os.path.join(out, f['id'] + '.tif')
     if os.path.exists(p): return
@@ -82,7 +99,7 @@ def main(argv):
     if pin and pin != h: raise SystemExit(f'LiDAR items {h} do not match pinned LIDAR_ITEMS_SHA256 {pin}; run with --list and re-pin on purpose')
     os.makedirs(out, exist_ok=True)
     for c in cols:
-        tok = requests.get(f'{STAC.rsplit("/stac", 1)[0]}/sas/v1/token/{c}', timeout=60).json()['token']
+        tok = token(c)
         with cf.ThreadPoolExecutor(6) as ex: list(ex.map(lambda f: download(f, out, tok), found[c]))
     print('lidar tiles ready', len(ids), flush=True)
     return 0
