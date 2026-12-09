@@ -2,8 +2,8 @@ import { crc32 } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gtfsBundle, gtfsStops, gtfsTrips, stripRoutePrefix, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
-import { indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
+import { gtfsBundle, gtfsStops, gtfsTrips, stopDirectoryNames, stripRoutePrefix, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
+import { busPositionIndex, headsignOf, indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
 import { ROOT } from '../server/src/core/load.ts';
 
 const varint = (n: number) => {
@@ -52,6 +52,7 @@ describe('rider-facing names', () => {
     expect(transitLabel('Monument Dr - DOWNTOWN D.C.')).toBe('Monument Dr – Downtown D.C.');
     expect(transitLabel('699 DOWNTOWN D.C.')).toBe('699 Downtown D.C.');
     expect(transitLabel('H ST NE+UNION STATION GARAGE')).toBe('H St NE & Union Station Garage');
+    expect(transitLabel('Huntington (N)+Bay B')).toBe('Huntington N & Bay B');
     expect(stripRoutePrefix('699 Monument Dr', '699')).toBe('Monument Dr');
     expect(stripRoutePrefix('401 Tysons West Park', '401')).toBe('Tysons West Park');
     expect(stripRoutePrefix(transitLabel('699 DOWNTOWN D.C.'), '699')).toBe('Downtown D.C.');
@@ -134,12 +135,48 @@ describe('feed auth', () => {
     expect(JSON.stringify(skipped)).not.toContain('not-a-real-key');
   });
 
+  it('skips Metrobus before any request when its env var is missing', () => {
+    const dc = JSON.parse(readFileSync(join(ROOT, 'cities/dc/city.json'), 'utf8'));
+    const f = dc.transit.find((x: { id: string }) => x.id === 'metrobus');
+    const skipped = transitHeaders(f, {});
+    expect(skipped.skip).toBe('WMATA_API_KEY is unset; skipping this feed');
+    expect(skipped.headers).toBeUndefined();
+    expect(JSON.stringify(skipped)).not.toMatch(/[0-9a-f]{16,}/i);
+    const named = transitHeaders(f, { WMATA_API_KEY: 'not-a-real-key' });
+    expect(named.headers).toEqual({ api_key: 'not-a-real-key' });
+    expect(named.skip).toBeUndefined();
+    const web = readFileSync(join(ROOT, 'web/src/live/fleet.ts'), 'utf8') + readFileSync(join(ROOT, 'web/src/ui/app.ts'), 'utf8');
+    expect(web).not.toContain('WMATA_API_KEY');
+    expect(web).not.toContain('api.wmata.com');
+    expect(f.positions).toBe('https://api.wmata.com/Bus.svc/json/jBusPositions');
+    expect(f.names).toBe('https://metropulse.wmata.com/api/metro-bus/stop-routes');
+  });
+
+  it('names a realtime trip id from BusPositions when it is not in the static GTFS', () => {
+    const staticId = '13403684-B_2609-RMK_AF-Weekday-03';
+    const trips = gtfsTrips('route_id,service_id,trip_id,trip_headsign,direction_id\nC35,WK,' + staticId + ',Naylor Rd,1\n');
+    const signs = busPositionIndex({ BusPositions: [{ VehicleID: '4714', TripID: '28083020', TripHeadsign: 'A11 HUNTINGTON', DirectionText: 'SOUTH' }] });
+    expect(trips['28083020']).toBeUndefined();
+    expect(headsignOf(trips['28083020']?.headsign, signs.get('4714'), 'A11')).toBe('Huntington');
+    expect(headsignOf(trips[staticId]?.headsign, signs.get('4714'), 'C35')).toBe('Naylor Rd');
+    expect(headsignOf(undefined, { direction: 'NORTH' }, 'A11')).toBe('North');
+    const names = stopDirectoryNames([{ stop_id: '28327', stop_code: '1003869', stop_name: 'H ST NE+UNION STATION GARAGE' }]);
+    expect(names['28327']).toBe('H St NE & Union Station Garage');
+    expect(names['1003869']).toBe('H St NE & Union Station Garage');
+    const soon = 1_700_000_180_000;
+    expect(nextStops([{ stop: '28327', seq: 1, t: soon }], names, 1_700_000_000_000)).toEqual([
+      { stop: 'H St NE & Union Station Garage', min: 3 },
+    ]);
+  });
+
   it('does not opt Boston or Seattle into trip updates or a key', () => {
     for (const id of ['boston', 'seattle']) {
       const c = JSON.parse(readFileSync(join(ROOT, 'cities', id, 'city.json'), 'utf8'));
       for (const f of c.transit ?? []) {
         expect(f.trips, id).toBeUndefined();
         expect(f.keyEnv, id).toBeUndefined();
+        expect(f.positions, id).toBeUndefined();
+        expect(f.names, id).toBeUndefined();
       }
     }
   });

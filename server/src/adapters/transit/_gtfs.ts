@@ -80,8 +80,11 @@ const QUAD = /^(NW|NE|SW|SE)$/i;
  */
 export function transitLabel(raw: string): string {
   if (raw === 'Out of service / no trip') return raw;
+  // Bay codes are an all-caps GTFS suffix ("BAY J"). A mixed-case name can be the bay itself.
+  const caps = raw === raw.toUpperCase();
+  const cleaned = (caps ? raw.replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ') : raw).replace(/[@+]/g, ' & ');
   const words: string[] = [];
-  for (const tok of raw.replace(/[@+]/g, ' & ').replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ').split(/[\s,]+/)) {
+  for (const tok of cleaned.split(/[\s,]+/)) {
     const trimmed = tok.trim();
     if (trimmed === '-' || trimmed === '–' || trimmed === '—') { if (words.at(-1) !== '–') words.push('–'); continue; }
     const bare = trimmed.replace(/^[^A-Za-z0-9&]+|[^A-Za-z0-9&]+$/g, '');
@@ -142,6 +145,29 @@ export function gtfsStops(text: string): Record<string, string> {
   }
   return out;
 }
+/**
+ * Names from a stop directory whose ids are the ones realtime uses. WMATA's static GTFS stop_id is seven
+ * digits and its realtime stop id is two to five; this is the crosswalk. Nothing is written.
+ */
+export function stopDirectoryNames(body: unknown): Record<string, string> {
+  const rows = Array.isArray(body) ? body
+    : body && typeof body === 'object' && Array.isArray((body as { stops?: unknown }).stops) ? (body as { stops: unknown[] }).stops
+    : [];
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const raw = String(r.stop_name ?? r.Name ?? '').trim();
+    if (!raw) continue;
+    const name = transitLabel(raw) || raw;
+    for (const key of [r.stop_id, r.stop_code, r.StopID]) {
+      const id = String(key ?? '').trim();
+      if (id && id !== name) out[id] = name;
+    }
+  }
+  return out;
+}
+
 /** routes, trips and stops from one static GTFS zip. Kept in memory by the caller; nothing is written. */
 export function gtfsBundle(zip: Buffer): { routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> } {
   const f = unzip(zip, ['routes.txt', 'trips.txt', 'stops.txt']);

@@ -38,7 +38,7 @@
     "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
     "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
   },
-  "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus", "transit-art", "transit-ffx"],
+  "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus", "transit-art", "transit-ffx", "transit-metrobus"],
   "transit": [
     {
       "id": "art",
@@ -56,6 +56,18 @@
       "trips": "https://www.fairfaxcounty.gov/gtfsrt/trips",
       "gtfs": "https://www.fairfaxcounty.gov/connector/sites/connector/files/assets/connector_gtfs.zip",
       "url": "https://www.fairfaxcounty.gov/connector/routes"
+    },
+    {
+      "id": "metrobus",
+      "name": "Metrobus",
+      "vehicles": "https://api.wmata.com/gtfs/bus-gtfsrt-vehiclepositions.pb",
+      "trips": "https://api.wmata.com/gtfs/bus-gtfsrt-tripupdates.pb",
+      "gtfs": "https://api.wmata.com/gtfs/bus-gtfs-static.zip",
+      "positions": "https://api.wmata.com/Bus.svc/json/jBusPositions",
+      "names": "https://metropulse.wmata.com/api/metro-bus/stop-routes",
+      "keyEnv": "WMATA_API_KEY",
+      "keyHeader": "api_key",
+      "url": "https://www.wmata.com/service/bus/"
     }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
@@ -129,15 +141,15 @@
   "text": {
     "picture": "The National Mall, the Capitol and the Potomac in Washington, DC, as a 3D miniature",
     "bikeshare": "Capital Bikeshare",
-    "welcome": "Planes, boats, and ART and Fairfax Connector buses are live. Metro lines and stations are the map; trains are not moving, because that live feed is off. ",
+    "welcome": "Planes, boats, and ART and Fairfax Connector buses are live. Metrobus is included when its feed is on. Metro lines and stations are the map; trains are not moving, because that live feed is off. ",
     "welcomeCoda": "{tap} a plane, a boat, a bus, or a building.",
     "simulated": "",
     "trafficNote": "ambient traffic simulated",
     "legendSim": "ambient traffic, lit windows, some street lamps",
-    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead, boats on the rivers, and ART and Fairfax Connector buses are real and moving where they were last reported. Arrival times are estimates and may change. Metro lines and stations are the published map. Trains are not live: that feed is off. The sun, tide and weather follow the real ones.",
+    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead, boats on the rivers, and ART and Fairfax Connector buses are real and moving where they were last reported. Metrobus is included when its feed is on. Data: WMATA. Arrival times are estimates and may change. Metro lines and stations are the published map. Trains are not live: that feed is off. The sun, tide and weather follow the real ones.",
     "layers": {
       "rail": "Metrorail and the DC Streetcar",
-      "bus": "ART and Fairfax Connector",
+      "bus": "ART, Fairfax Connector and Metrobus",
       "sea": "Boats on the rivers",
       "stations": "Metrorail stations",
       "buoys": "Tide & river gauges",
@@ -165,7 +177,7 @@
       ". Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
       ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only). Buses: ",
       ["Arlington Transit", "https://www.arlingtontransit.com/"], " and ", ["Fairfax Connector", "https://www.fairfaxcounty.gov/connector/"],
-      ". Times are estimates and may change."
+      ". Data: WMATA. Times are estimates and may change."
     ],
     "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."
   },
