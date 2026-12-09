@@ -29,6 +29,8 @@ mkdir -p "$G/osm" "$G/overture" "$G/i3s" "$G/ras" "$G/misc"
 : "${ART_GTFS_SHA256:?cities/dc/bake/sources.env must set ART_GTFS_SHA256}"
 : "${FFX_GTFS_URL:?cities/dc/bake/sources.env must set FFX_GTFS_URL}"
 : "${FFX_GTFS_SHA256:?cities/dc/bake/sources.env must set FFX_GTFS_SHA256}"
+: "${BUS_GTFS_URL:?cities/dc/bake/sources.env must set BUS_GTFS_URL}"
+: "${BUS_GTFS_SHA256:?cities/dc/bake/sources.env must set BUS_GTFS_SHA256}"
 export OVERTURE_RELEASE
 case "$OSM_STAMP" in
   *latest*) echo "10-fetch: OSM_STAMP must be a date stamp, not latest" >&2; exit 1 ;;
@@ -94,7 +96,8 @@ fetch_checked() {
 }
 fetch_checked "$G/misc/gtfs_1.zip" "$ART_GTFS_URL" "$ART_GTFS_SHA256"
 fetch_checked "$G/misc/gtfs_2.zip" "$FFX_GTFS_URL" "$FFX_GTFS_SHA256"
-for z in "$G/misc/gtfs_1.zip" "$G/misc/gtfs_2.zip"; do
+fetch_checked "$G/misc/gtfs_3.zip" "$BUS_GTFS_URL" "$BUS_GTFS_SHA256"
+for z in "$G/misc/gtfs_1.zip" "$G/misc/gtfs_2.zip" "$G/misc/gtfs_3.zip"; do
   "$PY" -c "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); need={'shapes.txt','routes.txt','trips.txt'}; missing=need-set(z.namelist()); assert not missing, missing" "$z"
 done
 
