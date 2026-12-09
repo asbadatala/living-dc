@@ -79,6 +79,7 @@
       "url": "https://www.wmata.com/service/bus/"
     }
   ],
+  "events": { "radiusMi": 12, "npsParks": ["nama", "wamo", "linc", "thje", "frde", "mlkm", "vive", "wwii", "whho", "foth", "rocr", "anac", "nace", "gwmp", "arho"] },
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "areas": {
     "states": ["DC", "VA", "MD"],
@@ -182,12 +183,7 @@
     },
     "groups": { "Harbor & sky": "Rivers & sky" },
     "layerNotes": { "311": "by ward", "safety": "by ward" },
-    "omitLayers": [
-      "commuter", "transitalerts", "groundwater", "marine", "cameras",
-      "roads", "speed", "construction", "ev", "counters",
-      "sports", "stage", "culture", "community", "venues", "art",
-      "dev", "meetings", "outages", "infra"
-    ],
+    "omitLayers": ["commuter", "transitalerts", "groundwater", "marine", "cameras", "roads", "speed", "construction", "ev", "counters", "community", "art", "dev", "meetings", "outages", "infra"],
     "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [
       "City form: ", ["DC Buildings 3D Scene", "https://opendata.dc.gov/datasets/DCGIS::3d-buildings-2024-maximum-height-web-scene/about"],

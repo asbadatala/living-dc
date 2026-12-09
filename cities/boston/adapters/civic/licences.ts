@@ -1,6 +1,6 @@
 import { defineAdapter, plain } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent } from '../../../../shared/model.ts';
-import { matchVenue } from '../culture/_venues.ts';
+import { matchVenue } from '../../../../server/src/adapters/culture/_venues.ts';
 import { ckan, DAY, dayStr, fromStatePlane, HOUR, local, title } from './_util.ts';
 
 const PERSONAL = /wedding|birthday|memorial service|funeral|reunion|shower|celebration of life|anniversary of|quincea|christening|baptism|repast|block party/i;

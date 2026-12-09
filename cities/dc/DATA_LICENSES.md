@@ -71,3 +71,7 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 ## Deploy artifacts (stream e)
 
 _To be filled by stream (e)._ Baked tiles inherit shell + landmark licences above.
+
+## Venues
+
+`cities/dc/venues.json`: each venue point is the centre of its OpenStreetMap feature, © OpenStreetMap contributors (ODbL). Capacities are approximate published seating figures.

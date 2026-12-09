@@ -25,6 +25,7 @@
     "open": { "x": 260, "z": -400, "dist": 4300, "az": 58, "tilt": 24 },
     "openPhone": { "x": 250, "z": -420, "dist": 5600, "az": 52, "tilt": 27 }
   },
+  "events": { "radiusMi": 15, "npsParks": ["bost", "boaf", "boha", "jofi", "frla", "long", "adam"] },
   "products": { "future": true, "tours": true, "past": true, "overlays": true, "years": true },
   "areas": {
     "states": ["MA"],
