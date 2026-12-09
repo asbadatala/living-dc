@@ -140,54 +140,6 @@
   "limitations": "Replaced by local computation."
  },
  {
-  "id": "space-weather",
-  "name": "Kp, aurora, flares, solar wind",
-  "provider": "NOAA SWPC",
-  "category": "sky",
-  "docs": "https://www.swpc.noaa.gov/products",
-  "endpoint": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json",
-  "dataType": "JSON",
-  "coverage": "Global",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "1 min to 3 h",
-  "observedLatency": "0.09 to 1.1 s",
-  "license": "US Government work, public domain",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 on 6 products; Kp 1.33"
-  },
-  "limitations": "Products now use objects instead of arrays of arrays; both shapes are handled.",
-  "adapter": "cities/boston/adapters/science/sky.ts"
- },
- {
-  "id": "launch-library",
-  "name": "Rocket launches visible from Boston",
-  "provider": "The Space Devs, Launch Library 2",
-  "category": "sky",
-  "docs": "https://thespacedevs.com/llapi",
-  "endpoint": "https://ll.thespacedevs.com/2.3.0/launches/upcoming/",
-  "dataType": "JSON",
-  "coverage": "Wallops and Cape Canaveral",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "15/h free tier",
-  "updateFrequency": "hourly",
-  "observedLatency": "0.24 to 0.44 s",
-  "license": "attribution (as commonly published by the provider; terms not re-read in this test)",
-  "class": "scheduled",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 1 Cape launch within 14 days"
-  },
-  "limitations": "Visibility from Boston depends on an azimuth the feed does not give; text says so.",
-  "adapter": "cities/boston/adapters/science/sky.ts"
- },
- {
   "id": "jpl-close-approaches",
   "name": "Asteroid close approaches",
   "provider": "NASA JPL CNEOS",
@@ -281,30 +233,6 @@
   "limitations": "Not tied to place; skipped."
  },
  {
-  "id": "nowcoast-lightning",
-  "name": "Lightning strike density",
-  "provider": "NOAA nowCOAST / OPC",
-  "category": "weather",
-  "docs": "https://nowcoast.noaa.gov/",
-  "endpoint": "https://nowcoast.noaa.gov/geoserver/lightning_detection/ows",
-  "dataType": "WMS PNG + GetFeatureInfo",
-  "coverage": "Western hemisphere",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "15 min",
-  "observedLatency": "0.25 to 0.5 s; grid 15 to 30 min old",
-  "license": "US Government work, public domain",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; no strikes near Boston. Checked on live storms off Florida and Georgia: 51 painted cells, nearest values 0.28 to 0.87"
-  },
-  "limitations": "8 km, 15 min density derived from NLDN and GLD360; metadata states it is appropriate for public distribution. The renderer smooths color outward, so each candidate cell is confirmed by value.",
-  "adapter": "cities/boston/adapters/science/lightning.ts"
- },
- {
   "id": "goes-glm",
   "name": "GOES-19 Lightning Mapper",
   "provider": "NOAA open data",
@@ -373,78 +301,6 @@
   },
   "limitations": "Small New England events appear hours later after review.",
   "adapter": "server/src/adapters/science/earth.ts"
- },
- {
-  "id": "tsunami",
-  "name": "Tsunami messages",
-  "provider": "NOAA NTWC",
-  "category": "earth",
-  "docs": "https://www.tsunami.gov/",
-  "endpoint": "https://www.tsunami.gov/events/xml/PAAQAtom.xml",
-  "dataType": "Atom",
-  "coverage": "US coasts",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "as issued",
-  "observedLatency": "0.21 s",
-  "license": "US Government work, public domain",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; an information statement for elsewhere, so no event"
-  },
-  "limitations": "Event only when a warning, watch or advisory names this coast. That path has not been seen live.",
-  "adapter": "cities/boston/adapters/science/earth.ts"
- },
- {
-  "id": "radiosondes",
-  "name": "Weather balloons",
-  "provider": "SondeHub",
-  "category": "earth",
-  "docs": "https://github.com/projecthorus/sondehub-infra/wiki",
-  "endpoint": "https://api.v2.sondehub.org/sondes",
-  "dataType": "JSON",
-  "coverage": "450 km around Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "seconds in flight",
-  "observedLatency": "0.24 to 0.35 s",
-  "license": "CC BY-SA 2.0 (as commonly published by the provider; terms not re-read in this test)",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; none aloft at test, mapping checked on 12 from the previous 24 h. One HTML reply to a request sent with no identifying User-Agent"
-  },
-  "limitations": "Airborne around 11 and 23 UTC. Chatham no longer appears as a launch site. Receiver callsigns and positions dropped.",
-  "adapter": "cities/boston/adapters/science/earth.ts"
- },
- {
-  "id": "seismographs",
-  "name": "Seismic stations",
-  "provider": "EarthScope/IRIS, New England Seismic Network",
-  "category": "earth",
-  "docs": "https://service.iris.edu/fdsnws/station/1/",
-  "endpoint": "https://service.iris.edu/fdsnws/station/1/query",
-  "dataType": "text",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "daily",
-  "observedLatency": "0.34 to 0.56 s",
-  "license": "open (as commonly published by the provider; terms not re-read in this test)",
-  "class": "static",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 9 stations"
-  },
-  "limitations": "Locations only, no waveforms.",
-  "adapter": "cities/boston/adapters/science/earth.ts"
  },
  {
   "id": "weston-observatory",
@@ -681,30 +537,6 @@
   "limitations": "App only."
  },
  {
-  "id": "usa-npn",
-  "name": "Plant phenology",
-  "provider": "USA National Phenology Network",
-  "category": "nature",
-  "docs": "https://www.usanpn.org/data/web_services",
-  "endpoint": "https://services.usanpn.org/npn_portal/observations/getSummarizedData.json",
-  "dataType": "JSON",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "daily",
-  "observedLatency": "2.0 to 2.2 s",
-  "license": "open with citation (as commonly published by the provider; terms not re-read in this test)",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 31 sites, 240 plants"
-  },
-  "limitations": "Sites may be gardens: rounded to 0.01 degree.",
-  "adapter": "cities/boston/adapters/science/wildlife.ts"
- },
- {
   "id": "argo-floats",
   "name": "Argo floats",
   "provider": "Argo GDAC via Ifremer ERDDAP",
@@ -823,79 +655,6 @@
   "limitations": "No feed found."
  },
  {
-  "id": "ripe-atlas",
-  "name": "Internet probes online",
-  "provider": "RIPE NCC",
-  "category": "internet",
-  "docs": "https://atlas.ripe.net/docs/apis/",
-  "endpoint": "https://atlas.ripe.net/api/v2/probes/",
-  "dataType": "JSON",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "minutes",
-  "observedLatency": "0.16 to 0.46 s",
-  "license": "RIPE Atlas terms",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 37 connected on 17 networks, 1 anchor"
-  },
-  "limitations": "Counts only: probe descriptions can identify volunteers, so they are not requested.",
-  "adapter": "cities/boston/adapters/science/network.ts"
- },
- {
-  "id": "ioda",
-  "name": "Internet outage signals",
-  "provider": "IODA, Georgia Tech",
-  "category": "internet",
-  "docs": "https://api.ioda.inetintel.cc.gatech.edu/v2/",
-  "endpoint": "https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
-  "dataType": "JSON",
-  "coverage": "Massachusetts",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "10 min",
-  "observedLatency": "0.23 to 7 s; signal 15 min old",
-  "license": "copyright Georgia Tech, data license unclear",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; no outages, 88367 routed /24s"
-  },
-  "limitations": "Responses carry \"All Rights Reserved\" and no data license was found. The related software is licensed for academic use. Get permission before public or commercial hosting. Outage events have not been seen for this region.",
-  "adapter": "cities/boston/adapters/science/network.ts"
- },
- {
-  "id": "cloudflare-radar",
-  "name": "Cloudflare Radar outages",
-  "provider": "Cloudflare",
-  "category": "internet",
-  "docs": "https://developers.cloudflare.com/radar/",
-  "endpoint": "https://api.cloudflare.com/client/v4/radar/annotations/outages",
-  "dataType": "JSON",
-  "coverage": "US",
-  "auth": "free API token",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "see provider",
-  "observedLatency": "0.19 s",
-  "license": "CC BY-NC 4.0 (as commonly published by the provider; terms not re-read in this test)",
-  "class": "near-real-time",
-  "status": "needs-key",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 400 without a token; mapping untested"
-  },
-  "limitations": "CC BY-NC.",
-  "adapter": "cities/boston/adapters/science/network.ts",
-  "activation": "CLOUDFLARE_RADAR_TOKEN"
- },
- {
   "id": "ripestat-bgp",
   "name": "Campus network visibility",
   "provider": "RIPEstat",
@@ -917,30 +676,6 @@
    "result": "HTTP 200; all four fully visible"
   },
   "limitations": "Updated every 8 h, so it will not catch short outages.",
-  "adapter": "cities/boston/adapters/science/network.ts"
- },
- {
-  "id": "peeringdb",
-  "name": "Data centers and the cable landing at Lynn",
-  "provider": "PeeringDB",
-  "category": "internet",
-  "docs": "https://www.peeringdb.com/apidocs/",
-  "endpoint": "https://www.peeringdb.com/api/fac",
-  "dataType": "JSON",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "20/min anonymous (published; not re-read)",
-  "updateFrequency": "daily",
-  "observedLatency": "0.34 to 0.39 s",
-  "license": "PeeringDB acceptable use",
-  "class": "static",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 19 facilities"
-  },
-  "limitations": "User-maintained.",
   "adapter": "cities/boston/adapters/science/network.ts"
  },
  {
@@ -988,30 +723,6 @@
    "result": "HTTP 200"
   },
   "limitations": "Share-alike, non-commercial data license; PeeringDB already gives the Lynn landing."
- },
- {
-  "id": "wspr",
-  "name": "Shortwave radio conditions",
-  "provider": "WSPR.live",
-  "category": "radio",
-  "docs": "https://wspr.live/",
-  "endpoint": "https://db1.wspr.live/",
-  "dataType": "SQL over HTTP, JSON",
-  "coverage": "Grid FN42",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "20/min (published; not re-read)",
-  "updateFrequency": "2 min",
-  "observedLatency": "0.79 to 0.95 s",
-  "license": "free, volunteer service (as commonly published by the provider; terms not re-read in this test)",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 8652 spots in an hour, farthest 18662 km"
-  },
-  "limitations": "Totals only, no callsigns.",
-  "adapter": "cities/boston/adapters/science/network.ts"
  },
  {
   "id": "pskreporter",
@@ -1175,30 +886,6 @@
   "limitations": "No city-level data."
  },
  {
-  "id": "osm-changesets",
-  "name": "OpenStreetMap edits in Boston",
-  "provider": "OpenStreetMap",
-  "category": "web",
-  "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6",
-  "endpoint": "https://api.openstreetmap.org/api/0.6/changesets",
-  "dataType": "XML",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled gently",
-  "updateFrequency": "continuous",
-  "observedLatency": "0.5 to 0.7 s; newest 90 s old",
-  "license": "ODbL",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200; 30 events"
-  },
-  "limitations": "Editor names dropped, comments redacted, large changesets skipped.",
-  "adapter": "cities/boston/adapters/science/network.ts"
- },
- {
   "id": "osm-minutely",
   "name": "OpenStreetMap minutely diffs",
   "provider": "OpenStreetMap",
@@ -1220,30 +907,6 @@
    "result": "HTTP 200, one minute behind"
   },
   "limitations": "Whole planet per minute; changesets suffice."
- },
- {
-  "id": "wikipedia-edits",
-  "name": "Wikipedia articles about Boston places, recently edited",
-  "provider": "Wikimedia",
-  "category": "web",
-  "docs": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
-  "endpoint": "https://en.wikipedia.org/w/api.php",
-  "dataType": "JSON",
-  "coverage": "Greater Boston",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "10/min without contact details in the User-Agent",
-  "updateFrequency": "continuous",
-  "observedLatency": "0.49 s",
-  "license": "CC BY-SA 4.0",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "First design drew HTTP 429 (about 40 requests in a burst). Rewritten to one request per minute and retested 38 min later: HTTP 200, 1910 articles indexed, 1 recent edit in the first 100 checked"
-  },
-  "limitations": "Wikimedia gives 200 requests/min only to clients whose User-Agent carries contact details. Ours deliberately has none, so the adapter stays in the 10/min class with one request per minute and a full circuit of the articles takes about 40 min.",
-  "adapter": "cities/boston/adapters/science/network.ts"
  },
  {
   "id": "wikimedia-pageviews",

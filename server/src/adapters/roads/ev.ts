@@ -1,6 +1,8 @@
-import { localTime, defineAdapter, plain, ts } from '../../../../server/src/core/adapter.ts';
-import { BOUNDS, inBounds, type Entity } from '../../../../shared/model.ts';
-import { DAY, HOUR } from './_util.ts';
+import { localTime, defineAdapter, plain, ts } from '../../core/adapter.ts';
+import { BOUNDS, CENTER, inBounds, type Entity } from '../../../../shared/model.ts';
+const HOUR = 3600e3, DAY = 24 * HOUR;
+/** Miles from the city centre to its farthest corner, so the AFDC radius covers the whole map. */
+const REACH = Math.ceil(Math.max(...[BOUNDS.south, BOUNDS.north].flatMap((la) => [BOUNDS.west, BOUNDS.east].map((lo) => Math.hypot((la - CENTER.lat) * 69.05, (lo - CENTER.lon) * 69.17 * Math.cos(CENTER.lat * Math.PI / 180))))));
 
 /** Public EV charging sites (U.S. DOE Alternative Fuels Data Center): all fast chargers plus the larger Level 2 sites. Locations, not live occupancy. */
 const afdc = defineAdapter({
@@ -9,7 +11,7 @@ const afdc = defineAdapter({
   optional: ['NREL_API_KEY'],
   async poll(ctx) {
     const kept = ctx.cacheGet<Entity[]>('list'); if (kept) return ctx.setEntities(kept); // DEMO_KEY allows only a few dozen requests a day
-    const d = await ctx.json('https://developer.nlr.gov/api/alt-fuel-stations/v1/nearest.json?fuel_type=ELEC&status=E&access=public&latitude=42.365&longitude=-71.05&radius=24&limit=all', { headers: { 'x-api-key': ctx.secret('NREL_API_KEY') ?? 'DEMO_KEY' }, timeoutMs: 60e3 });
+    const d = await ctx.json(`https://developer.nlr.gov/api/alt-fuel-stations/v1/nearest.json?fuel_type=ELEC&status=E&access=public&latitude=${CENTER.lat}&longitude=${CENTER.lon}&radius=${Math.min(500, REACH)}&limit=all`, { headers: { 'x-api-key': ctx.secret('NREL_API_KEY') ?? 'DEMO_KEY' }, timeoutMs: 60e3 });
     const list: { e: Entity; w: number }[] = [];
     for (const s of d.fuel_stations ?? []) {
       const dc = s.ev_dc_fast_num ?? 0, l2 = s.ev_level2_evse_num ?? 0; if (!inBounds(s.latitude, s.longitude) || !dc && l2 < 4) continue;

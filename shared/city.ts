@@ -134,6 +134,22 @@ export interface City {
     grade?: { warm?: [number, number, number]; sat?: number; haze?: number };
   };
   /**
+   * Where national feeds should look: alert states and counties in frame. Feeds that ask by state or county
+   * (NWS civil alerts, FEMA IPAWS, ORNL ODIN outages) stay quiet for a city without it.
+   */
+  areas?: {
+    /** two-letter state or territory codes for the NWS alerts API, e.g. ["DC", "VA"] */
+    states: string[];
+    /** counties in frame: six-digit state+county FIPS, the county name, and the state's full name as ODIN spells it */
+    counties: { fips: string; name: string; state: string }[];
+    /** other words a regional bulletin uses for this coast, e.g. ["New England", "Maine"] */
+    coast?: string[];
+    /** the NWS climate-record area at RCC-ACIS, e.g. "BOSthr 9" (Boston since 1872), "DCAthr 9" (Washington since 1871) */
+    climate?: string;
+    /** the EPA AirNow reporting area, [name, state], e.g. ["Boston Metro", "MA"] */
+    airnow?: [string, string];
+  };
+  /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.
    */
@@ -243,6 +259,11 @@ export function check(c: any, id: string): City {
       if (f.keyHeader !== undefined && (typeof f.keyHeader !== 'string' || !f.keyHeader || /[\r\n:]/.test(f.keyHeader))) bad(`"transit" ${f.id} "keyHeader" is an HTTP header name`);
       if (f.join !== undefined && f.join !== 'trip' && f.join !== 'vehicle') bad(`"transit" ${f.id} "join" is "trip" or "vehicle"`);
     }
+  }
+  if (c.areas !== undefined) {
+    const A = c.areas;
+    if (!A || !Array.isArray(A.states) || !A.states.length || A.states.some((x: unknown) => typeof x !== 'string' || !/^[A-Z]{2}$/.test(x))) bad('"areas.states" is a list of two-letter state codes');
+    if (!Array.isArray(A.counties) || A.counties.some((x: any) => !/^\d{6}$/.test(x?.fips ?? '') || typeof x.name !== 'string' || !x.name || typeof x.state !== 'string' || !x.state)) bad('"areas.counties" entries need a six-digit fips, a name and a state');
   }
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');

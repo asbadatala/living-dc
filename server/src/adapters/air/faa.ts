@@ -1,7 +1,15 @@
-import { defineAdapter, plain, ts, xmlAll, xmlText, distM } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, plain, ts, xmlAll, xmlText, distM } from '../../core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
-import { AIRPORT } from '../../../../server/src/adapters/air/_runways.ts';
-const BOS = AIRPORT!;
+import { AIRPORT } from './_runways.ts';
+import { CITY } from '../../../../shared/city.ts';
+
+/** The city's main airport from city.json. Without one these feeds stay empty. */
+const APT = AIRPORT, IATA = APT?.iata ?? '', ICAO = APT?.icao ?? '', NAME = APT?.name ?? '';
+/** State codes in frame (city.json "areas"), for TFRs FAA files by state. */
+const STATES = CITY.areas?.states ?? [];
+/** The FAA en-route centre that covers this airport, from its ICAO prefix when it is not said: K + region. */
+const ARTCC: Record<string, string> = { KBOS: 'ZBW', KDCA: 'ZDC', KIAD: 'ZDC', KBWI: 'ZDC', KSEA: 'ZSE', KJFK: 'ZNY', KLGA: 'ZNY', KEWR: 'ZNY', KPHL: 'ZNY' };
+const CENTRE = ARTCC[ICAO];
 
 const cap = (s: string) => s.replace(/^[A-Z]+:/, (m) => ({ 'WX:': 'weather: ', 'VOL:': 'volume: ', 'TM Initiatives:': 'traffic management: ' } as Record<string, string>)[m] ?? m.toLowerCase() + ' ').trim().toLowerCase();
 const mins = (s: string) => (+(/(\d+) hour/.exec(s)?.[1] ?? 0)) * 60 + +(/(\d+) minute/.exec(s)?.[1] ?? 0);
@@ -53,24 +61,26 @@ export default defineAdapter([
     async poll(ctx) {
       const xml = await ctx.text('https://nasstatus.faa.gov/api/airport-status-information');
       if (!/<AIRPORT_STATUS_INFORMATION>/.test(xml)) throw new Error('unexpected NAS status response');
-      const ev = nasEvents(xml, 'BOS', 'Logan Airport', BOS);
+      if (!APT) return ctx.setEvents([]);
+      const ev = nasEvents(xml, IATA, NAME, APT);
       ctx.setEvents(ev);
       // the same site lists the programs FAA planners consider possible later today
       const plan = await ctx.json<any>('https://nasstatus.faa.gov/api/operations-plan').catch(() => undefined);
-      const possible = ((plan?.terminalPlanned ?? []) as { event: string }[]).map((p) => plain(p.event).toLowerCase()).filter((e) => /\bbos\b/.test(e));
-      ctx.env('logan', { airport: 'BOS', delays: ev.map((e) => e.title), possible }, ts(xmlText(xml, 'Update_Time')), 'observed');
+      const possible = ((plan?.terminalPlanned ?? []) as { event: string }[]).map((p) => plain(p.event).toLowerCase()).filter((e) => new RegExp(`\\b${IATA.toLowerCase()}\\b`).test(e));
+      ctx.env('airportStatus', { airport: IATA, delays: ev.map((e) => e.title), possible }, ts(xmlText(xml, 'Update_Time')), 'observed');
     },
   },
   {
     id: 'faa-atis',
     intervalMs: 120e3,
     async poll(ctx) {
-      const list = await ctx.json<any[]>('https://atis.info/api/KBOS');
+      if (!ICAO) return;
+      const list = await ctx.json<any[]>(`https://atis.info/api/${ICAO}`);
       const a = Array.isArray(list) ? list.find((x) => x.type === 'combined') ?? list[0] : undefined;
-      if (!a?.datis) throw new Error('no D-ATIS for KBOS');
+      if (!a?.datis) throw new Error(`no D-ATIS for ${ICAO}`);
       const t = ts(a.updatedAt) ?? Date.now(), m = /(\d{2})(\d{2})Z/.exec(a.datis), o = new Date(t);
       let obs = m ? Date.UTC(o.getUTCFullYear(), o.getUTCMonth(), o.getUTCDate(), +m[1], +m[2]) : t; if (obs > t + 3600e3) obs -= 86400e3;
-      ctx.env('atis', { airport: 'KBOS', letter: a.code, ...atisRunways(a.datis), text: plain(a.datis, 900), updated: t }, obs, 'observed');
+      ctx.env('atis', { airport: ICAO, letter: a.code, ...atisRunways(a.datis), text: plain(a.datis, 900), updated: t }, obs, 'observed');
     },
   },
   {
@@ -79,7 +89,9 @@ export default defineAdapter([
     async poll(ctx) {
       const list = await ctx.json<any[]>('https://tfr.faa.gov/tfrapi/getTfrList');
       if (!Array.isArray(list)) throw new Error('unexpected TFR list');
-      const near = list.filter((x) => x.state === 'MA' || (x.facility === 'ZBW' && /,\s*(MA|RI|NH)\b/.test(x.description ?? '')));
+      if (!APT) return ctx.setEvents([]);
+      // by state, or filed by the airport's centre: the 110 km test below settles the rest
+      const near = list.filter((x) => STATES.includes(x.state) || (CENTRE && x.facility === CENTRE));
       let shapes: any[] = [];
       if (near.length) shapes = (await ctx.json<any>('https://tfr.faa.gov/geoserver/TFR/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=TFR:V_TFR_LOC&maxFeatures=300&outputFormat=application/json&srsname=EPSG:4326')).features ?? [];
       const out: CityEvent[] = [];
@@ -87,7 +99,7 @@ export default defineAdapter([
         const f = shapes.find((s) => String(s.properties?.NOTAM_KEY ?? '').startsWith(x.notam_id + '-')), ring: [number, number][] | undefined = f?.geometry?.type === 'Polygon' ? f.geometry.coordinates[0] : f?.geometry?.coordinates?.[0]?.[0];
         const poly = ring?.map(([lon, lat]) => [+lat.toFixed(4), +lon.toFixed(4)] as [number, number]);
         const c = poly && { lat: poly.reduce((s, p) => s + p[0], 0) / poly.length, lon: poly.reduce((s, p) => s + p[1], 0) / poly.length };
-        if (c && distM(c.lat, c.lon, BOS.lat, BOS.lon) > 110e3) continue;
+        if (c && distM(c.lat, c.lon, APT.lat, APT.lon) > 110e3) continue;
         const a = String(x.mod_abs_time ?? ''), t = a.length === 12 ? Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8), +a.slice(8, 10), +a.slice(10, 12)) : Date.now();
         out.push({
           id: 'faa-tfr:' + x.notam_id, kind: 'other', source: 'faa-tfr', title: `Temporary flight restriction: ${plain(x.description, 120)}`, detail: `FAA NOTAM ${x.notam_id}, ${String(x.type).toLowerCase()}`,
@@ -102,7 +114,8 @@ export default defineAdapter([
     intervalMs: 5 * 60e3,
     async poll(ctx) {
       // 204 (no body) is a valid "nothing reported"
-      const s = await ctx.text('https://aviationweather.gov/api/data/pirep?id=KBOS&distance=60&age=2&format=json');
+      if (!ICAO) return ctx.setEvents([]);
+      const s = await ctx.text(`https://aviationweather.gov/api/data/pirep?id=${ICAO}&distance=60&age=2&format=json`);
       const list = s.trim() ? (JSON.parse(s) as any[]) : [], seen = new Map<string, CityEvent>();
       const INT: Record<string, string> = { LGT: 'light', MOD: 'moderate', SEV: 'severe', EXTM: 'extreme', 'LGT-MOD': 'light to moderate', 'MOD-SEV': 'moderate to severe' };
       for (const p of list) {

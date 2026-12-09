@@ -26,6 +26,18 @@
     "openPhone": { "x": 250, "z": -420, "dist": 5600, "az": 52, "tilt": 27 }
   },
   "products": { "future": true, "tours": true, "past": true, "overlays": true, "years": true },
+  "areas": {
+    "states": ["MA"],
+    "counties": [
+      { "fips": "025009", "name": "Essex", "state": "Massachusetts" },
+      { "fips": "025017", "name": "Middlesex", "state": "Massachusetts" },
+      { "fips": "025021", "name": "Norfolk", "state": "Massachusetts" },
+      { "fips": "025025", "name": "Suffolk", "state": "Massachusetts" }
+    ],
+    "coast": ["New England", "Maine"],
+    "climate": "BOSthr 9",
+    "airnow": ["Boston Metro", "MA"]
+  },
   "places": [
     ["Downtown", { "x": 900, "z": -300, "dist": 5200, "az": 318, "tilt": 40 }],
     ["Whole city", { "x": 1200, "z": 600, "dist": 24000, "az": 330, "tilt": 42 }],

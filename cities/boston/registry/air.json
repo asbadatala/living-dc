@@ -258,30 +258,6 @@
   "limitations": "Project rules forbid contact details in requests."
  },
  {
-  "id": "faa-nas",
-  "name": "FAA NAS airport status",
-  "provider": "FAA ATCSCC",
-  "category": "aviation",
-  "docs": "https://nasstatus.faa.gov/",
-  "endpoint": "https://nasstatus.faa.gov/api/airport-status-information",
-  "dataType": "XML delay programs, ground stops, closures",
-  "coverage": "US",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "none stated; polled each minute",
-  "updateFrequency": "~1 min",
-  "observedLatency": "0.04-0.2 s HTTP, data under 1 min old",
-  "license": "US government work",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.2 s, 2.2 kB. No BOS events at test time; parser verified on SAN ground delay and SEA departure delay in the same response"
-  },
-  "limitations": "Coverage depends on FAA listing BOS. \"Closed to\" NOTAM restrictions are ignored.",
-  "adapter": "faa-nas"
- },
- {
   "id": "faa-nas-ops",
   "name": "FAA operations plan",
   "provider": "FAA ATCSCC",
@@ -329,30 +305,6 @@
   "limitations": "Runway configuration appears only for airports with an active event; XML feed used instead."
  },
  {
-  "id": "faa-atis",
-  "name": "Logan D-ATIS",
-  "provider": "FAA D-ATIS via atis.info",
-  "category": "aviation",
-  "docs": "https://atis.info/",
-  "endpoint": "https://atis.info/api/KBOS",
-  "dataType": "ATIS text JSON",
-  "coverage": "US towered airports with D-ATIS",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "none stated; polled every 2 min",
-  "updateFrequency": "hourly and on change",
-  "observedLatency": "0.25 s HTTP; broadcast 30 min old when tested",
-  "license": "US government broadcast text, third-party relay",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.19 s, information K; parsed arrivals 27/32, departures 33L"
-  },
-  "limitations": "Third-party relay with no published terms found. Runways parsed from free text.",
-  "adapter": "faa-atis"
- },
- {
   "id": "clowd-datis",
   "name": "clowd.io D-ATIS",
   "provider": "clowd.io",
@@ -374,78 +326,6 @@
    "result": "HTTP 200 in 0.41 s, identical text to atis.info (redirects there)"
   },
   "limitations": "Duplicate of atis.info; kept as a possible fallback."
- },
- {
-  "id": "faa-tfr",
-  "name": "FAA temporary flight restrictions",
-  "provider": "FAA",
-  "category": "aviation",
-  "docs": "https://tfr.faa.gov/",
-  "endpoint": "https://tfr.faa.gov/tfrapi/getTfrList",
-  "dataType": "TFR list JSON + WFS polygons",
-  "coverage": "US",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "none stated; polled every 10 min",
-  "updateFrequency": "minutes",
-  "observedLatency": "0.47 s HTTP",
-  "license": "US government work",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200: 48 TFRs nationally, 0 near Boston; WFS 200 with 47 polygons"
-  },
-  "limitations": "No local TFR available to verify the polygon join end to end.",
-  "adapter": "faa-tfr"
- },
- {
-  "id": "pireps",
-  "name": "Pilot reports (PIREP)",
-  "provider": "NWS Aviation Weather Center",
-  "category": "aviation",
-  "docs": "https://aviationweather.gov/data/api/",
-  "endpoint": "https://aviationweather.gov/api/data/pirep",
-  "dataType": "PIREP JSON",
-  "coverage": "60 nm of KBOS",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "100 requests/min; polled every 5 min",
-  "updateFrequency": "minutes",
-  "observedLatency": "0.4 s HTTP; reports 33 min old at test",
-  "license": "US government work",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.25 s; 5 turbulence/shear reports"
-  },
-  "limitations": "Only reports with turbulence, icing or wind shear are shown.",
-  "adapter": "pireps"
- },
- {
-  "id": "tsa-waits",
-  "name": "TSA typical checkpoint waits at BOS",
-  "provider": "TSA",
-  "category": "aviation",
-  "docs": "https://www.tsa.gov/",
-  "endpoint": "https://www.tsa.gov/api/checkpoint_waittime/v1/BOS",
-  "dataType": "Hour-by-weekday waits JSON",
-  "coverage": "BOS",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "none stated; polled twice a day",
-  "updateFrequency": "daily",
-  "observedLatency": "0.15-0.36 s HTTP, updated 3.3 h before test",
-  "license": "US government work",
-  "class": "historical",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200, 168 hour/weekday rows"
-  },
-  "limitations": "Statistical pattern, not a live queue. Undocumented JSON; the TSA APIs page returned 404.",
-  "adapter": "tsa-waits"
  },
  {
   "id": "tsa-mytsa",

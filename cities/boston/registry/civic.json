@@ -330,54 +330,6 @@
   "limitations": "Records about individuals stopped by police"
  },
  {
-  "id": "nws-civil-alerts",
-  "name": "Non-weather public alerts (AMBER, evacuation, hazmat, 911 outage)",
-  "provider": "NOAA National Weather Service",
-  "category": "emergency",
-  "docs": "https://www.weather.gov/documentation/services-web-api",
-  "endpoint": "https://api.weather.gov/alerts/active?area=MA",
-  "dataType": "GeoJSON / CAP",
-  "coverage": "Massachusetts",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "generous, undisclosed",
-  "updateFrequency": "continuous",
-  "observedLatency": "n/a: none active during test",
-  "license": "US Government public domain",
-  "class": "live",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.3 s; 0 civil alerts active"
-  },
-  "limitations": "Event type, area and times only: descriptions may name people. Weather alerts belong to the env domain. Populated path not seen live.",
-  "adapter": "cities/boston/adapters/civic/public-safety.ts"
- },
- {
-  "id": "fema-ipaws-archive",
-  "name": "IPAWS archived alerts",
-  "provider": "FEMA OpenFEMA",
-  "category": "emergency",
-  "docs": "https://www.fema.gov/openfema-data-page/ipaws-archived-alerts-v1",
-  "endpoint": "https://www.fema.gov/api/open/v1/IpawsArchivedAlerts",
-  "dataType": "JSON (CAP)",
-  "coverage": "National, filtered to local counties",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "1000 per page",
-  "updateFrequency": "continuous with a 24 h delay",
-  "observedLatency": "newest national record 24 h old",
-  "license": "US Government public domain",
-  "class": "historical",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.2-1 s; 1-2 local alerts in 14 days"
-  },
-  "limitations": "Names and descriptions in alerts are discarded; cancellations, tests and weather skipped",
-  "adapter": "cities/boston/adapters/civic/public-safety.ts"
- },
- {
   "id": "openfema-declarations",
   "name": "FEMA disaster declarations",
   "provider": "FEMA OpenFEMA",
@@ -468,30 +420,6 @@
    "result": "404 on /rss/emergency-alerts and /api/alerts"
   },
   "limitations": "AlertBoston is subscriber push only; emergencies surface in boston-gov-news"
- },
- {
-  "id": "odin-power-outages",
-  "name": "ODIN real-time outages (county)",
-  "provider": "Oak Ridge National Laboratory / US DOE",
-  "category": "utilities",
-  "docs": "https://odin.ornl.gov/",
-  "endpoint": "https://ornl.opendatasoft.com/api/explore/v2.1/catalog/datasets/odin-real-time-outages-county",
-  "dataType": "JSON (Opendatasoft)",
-  "coverage": "US counties",
-  "auth": "none",
-  "pricing": "free",
-  "rateLimit": "not published; polled slowly",
-  "updateFrequency": "every ~15 min when healthy",
-  "observedLatency": "STALE: last refreshed 2026-11-27 10:15 UTC, 3.4 days before the test",
-  "license": "No licence stated; public US DOE programme",
-  "class": "near-real-time",
-  "status": "integrated",
-  "tested": {
-   "at": "2026-11-30",
-   "result": "HTTP 200 in 0.2-0.3 s but data frozen since 27 Nov, so the adapter reports an error instead of publishing"
-  },
-  "limitations": "County level. National Grid is the only utility reporting in eastern Massachusetts: no Eversource, so Boston proper is not covered. Happy path not yet observed with fresh data.",
-  "adapter": "cities/boston/adapters/civic/utilities.ts"
  },
  {
   "id": "eversource-outages",
