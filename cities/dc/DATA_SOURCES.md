@@ -28,7 +28,7 @@ For keys, see [.env.example](../../.env.example). For licence wording, see [DATA
 |---|---|
 | Baked sources | 13 |
 | Live sources DC loads | 72 (71 with code, plus 1 stub that stays off) |
-| …on with no key | 54 (2 of them, Metrorail and Metrobus, draw nothing until `WMATA_API_KEY` is set) |
+| …on with no key | 54 (Metrorail and Metrobus run with no key but need `WMATA_API_KEY` for data, which is set on this Mac) |
 | …waiting for a key | 16 |
 | …waiting for permission | 1 (Amtrak) |
 | …off by design | 1 (the WMATA bus GTFS-realtime stub) |
@@ -190,15 +190,15 @@ All of these run, but DC hides the "Internet & radio" layer, so none are drawn.
 
 ---
 
-## Keys worth getting
+## Keys that change the map
 
-These change what DC looks like. Everything else is optional.
+These change what DC looks like. Every other key is optional.
 
-| Key | Turns on | Where | Cost |
-|---|---|---|---|
-| `TOMTOM_API_KEY` | Live traffic ribbons | developer.tomtom.com | Free tier. **Set on this Mac** |
-| `NPS_API_KEY` | Park events on the Mall | nps.gov developer signup | Free. **Set on this Mac** |
-| `TICKETMASTER_API_KEY` | Concerts and games at DC venues, with light beams | developer.ticketmaster.com | Free |
-| `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free. **Set on this Mac** |
+| Key | Turns on | Where | Cost | On this Mac |
+|---|---|---|---|---|
+| `TOMTOM_API_KEY` | Live traffic ribbons | developer.tomtom.com | Free tier | ✅ Set |
+| `NPS_API_KEY` | Park events on the Mall | nps.gov developer signup | Free | ✅ Set |
+| `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free | ✅ Set |
+| `TICKETMASTER_API_KEY` | Concerts and games at DC venues, with light beams | developer.ticketmaster.com | Free | ❌ **Still to get** |
 
 The server will need its own `.env` with the same keys: the deploy does not copy `.env`.
