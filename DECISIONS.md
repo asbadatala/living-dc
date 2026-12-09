@@ -81,6 +81,22 @@ DC loaded 21 feeds against Boston's 166. Only 11 were engine feeds; the rest wer
 - **Checked live as DC.** Every keyless moved feed was polled once with `CITY=dc`. Results: 13 USGS gauges, 3 airport weather stations, 22 rain gauges, 214 EV sites, 5 seismographs, 3 weather balloons, 5 data centres, 6 flight restrictions, 7 phenology sites, 11 OpenStreetMap edits; the rest answered with nothing current. ODIN reported its own data as stale for Boston and DC alike. PhenoCam has no active camera inside DC's bounds.
 - `tests/shared-feeds.test.ts` keeps every engine feed with an engine record and keeps Boston's values out of shared code.
 
+## Venues and events for DC (Dec 9, 2026)
+
+The event feeds and the venue list were Boston's own. Two problems blocked DC:
+- **No venue list.** DC had none.
+- **Snapping bug.** The matcher snapped any listing that named a known venue onto that venue's point, so a DC event matching a Boston alias would have been moved to Boston and dropped.
+
+- `server/src/adapters/culture/_venues.ts` and `_events.ts` are shared. The list comes from `cities/<id>/venues.json`, and a city without the file has no venues.
+  - **Boston:** its 136 rows, town codes and `mass ave` abbreviation moved to `cities/boston/venues.json` unchanged. 748 probes over every alias and address give identical matches before and after.
+- **Snapping fix.** A listing snaps to a venue only if the venue is inside the city's bounds, and only if the listing's own point (when it has one) is within 2 km of it.
+- **Shared feeds.**
+  - Ticketmaster, SeatGeek and PredictHQ ask about the city's centre with `city.json` `events.radiusMi` (Boston keeps 15).
+  - The NPS calendar asks for `events.npsParks`. DC lists 15 parks, each checked against the NPS API.
+  - The league feeds stay Boston-only, because of their terms.
+- **DC's 53 venues** (`cities/dc/venues.json`) are each placed on its OSM feature by `cities/dc/tools/venues_from_osm.py`. The Smithsonian Castle is mapped only as a relation, so it takes the surveyed landmark point. Capacities are approximate published figures and set the size of each light beam. Strathmore and EagleBank Arena are outside the bounds; they are kept for matching but never drawn.
+- **Layers.** DC now offers Venues, Games & matches, Concerts & shows, and Culture. The venue points need no key. The events need `TICKETMASTER_API_KEY` and `NPS_API_KEY`.
+
 ## Road speeds as glowing ribbons (Dec 9, 2026)
 
 The TomTom and HERE flow feeds are shared (see "Feeds that work anywhere"), but DC listed "speed" in `omitLayers`, so it drew no speeds even with a key. Speeds were also 1-pixel GL lines floating 2.5 m above the ground, hard to see at the 20° lens.

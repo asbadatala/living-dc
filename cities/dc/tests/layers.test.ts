@@ -25,11 +25,9 @@ describe('DC layers panel', () => {
       'Subway & trolleys', 'Bluebikes', 'Commuter rail', 'Buses & shuttles', 'Ferries',
       'Groundwater', 'Harbor & sky', 'Buoys', 'Notices to mariners', 'Public webcams',
       'Closures & incidents', 'Street work', 'EV charging',
-      'Bike & traffic counters', 'Games & matches', 'Concerts', 'Internet & radio',
+      'Bike & traffic counters', 'Internet & radio',
     ]) expect(shown).not.toContain(gone);
     expect(ids()).not.toContain('commuter');
-    expect(ids()).not.toContain('sports');
-    expect(ids()).not.toContain('stage');
     expect(ids()).not.toContain('groundwater');
     expect(ids()).not.toContain('marine');
   });
@@ -51,7 +49,9 @@ describe('DC layers panel', () => {
     expect(layerOfEntity({ kind: 'bikeshare', source: 'capital-bikeshare' } as any)?.name).toBe('Capital Bikeshare');
     expect(layerOfEntity({ kind: 'gauge', source: 'tide-dc' } as any)?.name).toBe('Tide & river gauges');
     expect(layerOfEvent({ kind: 'weather-alert', source: 'nws-alerts' } as any)?.id).toBe('weatheralerts');
-    expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)).toBeUndefined();
+    // venues and their events: Ticketmaster and the NPS calendar fill them, the venue list draws the beams
+    expect(ids()).toEqual(expect.arrayContaining(['sports', 'stage', 'culture', 'venues']));
+    expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)?.id).toBe('sports');
     expect(layerOfEvent({ kind: 'crash', source: 'dc-crash-counts' } as any)?.name).toBe('Injury crashes');
   });
 });

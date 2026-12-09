@@ -149,6 +149,8 @@ export interface City {
     /** the EPA AirNow reporting area, [name, state], e.g. ["Boston Metro", "MA"] */
     airnow?: [string, string];
   };
+  /** Where national event feeds look: miles about the centre for ticketing, and NPS park codes for the parks calendar. */
+  events?: { radiusMi?: number; npsParks?: string[] };
   /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.
@@ -264,6 +266,12 @@ export function check(c: any, id: string): City {
     const A = c.areas;
     if (!A || !Array.isArray(A.states) || !A.states.length || A.states.some((x: unknown) => typeof x !== 'string' || !/^[A-Z]{2}$/.test(x))) bad('"areas.states" is a list of two-letter state codes');
     if (!Array.isArray(A.counties) || A.counties.some((x: any) => !/^\d{6}$/.test(x?.fips ?? '') || typeof x.name !== 'string' || !x.name || typeof x.state !== 'string' || !x.state)) bad('"areas.counties" entries need a six-digit fips, a name and a state');
+  }
+  if (c.events !== undefined) {
+    const v = c.events;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) bad('"events" is an object');
+    if (v.radiusMi !== undefined && !num(v.radiusMi, 1, 100)) bad('"events.radiusMi" is between 1 and 100');
+    if (v.npsParks !== undefined && (!Array.isArray(v.npsParks) || v.npsParks.some((x: unknown) => typeof x !== 'string' || !/^[a-z]{4}$/.test(x)))) bad('"events.npsParks" is a list of four-letter NPS park codes');
   }
   if (c.products !== undefined) {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');

@@ -1,7 +1,7 @@
 import { defineAdapter, localDate, localTime, ical, plain, ts, xmlAll, xmlText, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
-import { firstSeen } from './_events.ts';
-import { matchVenue } from './_venues.ts';
+import { firstSeen } from '../../../../server/src/adapters/culture/_events.ts';
+import { matchVenue } from '../../../../server/src/adapters/culture/_venues.ts';
 
 const DAY = 86400e3;
 /** Official athletics calendars (SIDEARM iCal subscription feeds). Home games only: "X vs Y". */

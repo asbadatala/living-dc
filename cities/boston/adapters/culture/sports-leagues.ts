@@ -1,7 +1,7 @@
 import { localTime, defineAdapter, ts, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
-import { firstSeen } from './_events.ts';
-import { matchVenue } from './_venues.ts';
+import { firstSeen } from '../../../../server/src/adapters/culture/_events.ts';
+import { matchVenue } from '../../../../server/src/adapters/culture/_venues.ts';
 
 /**
  * MLB and NHL data. Both leagues' website terms restrict automated access (MLB: "use automated scripts to collect information";

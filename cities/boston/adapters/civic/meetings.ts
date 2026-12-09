@@ -1,7 +1,7 @@
 import { defineAdapter, localTime, plain, ts, xmlAll, xmlText, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
-import { firstSeen } from '../culture/_events.ts';
-import { matchVenue } from '../culture/_venues.ts';
+import { firstSeen } from '../../../../server/src/adapters/culture/_events.ts';
+import { matchVenue } from '../../../../server/src/adapters/culture/_venues.ts';
 import { ckan, DAY, dayStr, HOUR, local } from './_util.ts';
 
 const base = (source: string, id: string, title: string, start: number, t: number, where: string, city: string, url?: string): CityEvent => {

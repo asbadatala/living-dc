@@ -1,5 +1,5 @@
-import type { AdapterContext } from '../../../../server/src/core/adapter.ts';
-import { plain } from '../../../../server/src/core/adapter.ts';
+import type { AdapterContext } from '../../core/adapter.ts';
+import { distM, plain } from '../../core/adapter.ts';
 import { inBounds, type CityEvent, type EventKind } from '../../../../shared/model.ts';
 import { matchVenue, venue as byKey } from './_venues.ts';
 
@@ -15,19 +15,25 @@ export const guess = (s: string, dflt: EventKind): EventKind =>
     : /\b(film|screening|movie|cinema)\b/i.test(s) ? 'film' : /concert|recital|orchestra|symphony|choir|chorus|jazz|\bband\b|quartet|ensemble|opera|live music/i.test(s) ? 'concert' : /theat(er|re)\b|\bplay\b|musical|ballet|dance|comedy|improv/i.test(s) ? 'theater'
       : /exhibit|gallery|museum|curator/i.test(s) ? 'museum' : /lecture|talk|seminar|colloquium|symposium|author|reading|panel|conversation with/i.test(s) ? 'lecture' : /protest|\brally\b|vigil/i.test(s) ? 'demonstration' : dflt;
 
+/** How far a feed's own point may be from a venue it names before the name is taken to mean somewhere else. */
+export const SNAP_M = 2000;
+
 /** Providers without a publication time get the moment we first saw the listing, so it stays stable between polls. */
 const seen = new Map<string, number>();
 export const firstSeen = (id: string, now = Date.now()) => { if (seen.size > 2e4) seen.clear(); let t = seen.get(id); if (!t) seen.set(id, t = now); return t; };
 
-/** Window (now-6h … +7 d), clip, locate, dedupe, bound. Coordinates come from the feed or the venue list, never from guessing. */
+/** Window (now-6h … +7 d), clip, locate, dedupe, bound. Coordinates come from the feed or the city's venue list, never from guessing. */
 export function emit(ctx: AdapterContext, source: string, raws: Raw[], o: { kind: EventKind; max?: number; days?: number; scope?: string; requirePlace?: boolean } ) {
   const now = Date.now(), from = now - 6 * 3600e3, to = now + (o.days ?? 7) * 86400e3, out = new Map<string, CityEvent>(), dup = new Set<string>();
   for (const r of raws.sort((a, b) => (a.start ?? 0) - (b.start ?? 0))) {
     const title = plain(r.title, 110); if (!title || !r.start || r.start > to || r.cancelled) continue;
     const day = 86400e3, end = r.end && r.end > r.start ? r.end : undefined, over = end ?? (r.allDay ? r.start + day : r.start + 3 * 3600e3);
     if (over < from || (!end && r.start < from && !r.allDay) || PRIVATE.test(title) || VIRTUAL.test(title)) continue;
-    const v = r.venue ? byKey(r.venue) : matchVenue(r.where, r.city);
     const has = Number.isFinite(r.lat) && Number.isFinite(r.lon) && !!r.lat;
+    // a venue's own point wins over the feed's, but only for a venue in this city and near where the feed says:
+    // "Capital One Arena" in a Texas listing must not land on the one downtown
+    let v = r.venue ? byKey(r.venue) : matchVenue(r.where, r.city);
+    if (v && (!inBounds(v.lat, v.lon) || (has && distM(v.lat, v.lon, r.lat!, r.lon!) > SNAP_M))) v = undefined;
     const lat = v?.lat ?? (has ? r.lat : undefined), lon = v?.lon ?? (has ? r.lon : undefined);
     if (lat != null && !inBounds(lat, lon!)) continue;
     if (lat == null && (o.requirePlace || (r.where && VIRTUAL.test(r.where)))) continue;
