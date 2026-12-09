@@ -21,7 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from blend import make_style, clear_of, seat
+from blend import make_style, clear_of, seat, hag_window, canopy_peaks, without_near, roof_height
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -75,6 +75,17 @@ def bil(G, x, n):
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
     return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
 def height(x, n): return bil(HG, x, n)
+
+# USGS LiDAR height above ground (bake.json "lidar", made by fetch_hag.py and rasters.py): trees from canopy peaks and
+# heights for footprints the map gives none. Without the file every path below is the one it was.
+LIDAR = BAKE.get('lidar') or {}
+_hag_path = GEO + '/ras/hag2.npy'
+HAG = np.load(_hag_path, mmap_mode='r') if LIDAR and os.path.exists(_hag_path) else None
+LIDAR_TREES = HAG is not None and LIDAR.get('trees') == 'peaks'
+LIDAR_HEIGHTS = HAG is not None and LIDAR.get('heights', True)
+LIDAR_CAP = int(LIDAR.get('treeCap', 5200))
+def hag_rc(x0, n0): return int((N_END - (n0 + TILE)) / 2), int((x0 - GX0) / 2)
+if HAG is not None: log('lidar', HAG.shape, 'trees' if LIDAR_TREES else '', 'heights' if LIDAR_HEIGHTS else '')
 
 # water levels: lakes, ponds and anything the city lists as fresh stay level; water open to the sea follows the tide
 def water_level(g):
@@ -601,6 +612,16 @@ def building_tile(tx, ty):
         ks = [k for k in BYT.get((tx, ty), []) if FILL[k]]
     else:
         ks = BYT.get((tx, ty), [])
+    # the tile's LiDAR window, with a 20 m margin so a footprint over the edge still finds its cells
+    Hw = None
+    if HAG is not None and (LIDAR_HEIGHTS or LIDAR_TREES):
+        r0, c0 = hag_rc(x0, n0); Hw = hag_window(HAG, r0 - 10, c0 - 10, 520)
+        if not np.isfinite(Hw).any(): Hw = None
+    def lidar_height(g):
+        T2w = Affine(2, 0, x0 - 20, 0, -2, n0 + TILE + 20)
+        inner = g.buffer(-1.0)
+        m = rasterize([(inner if not inner.is_empty else g, 1)], out_shape=Hw.shape, transform=T2w, dtype='u1').astype(bool)
+        return roof_height(Hw[m], g.area) if m.any() else None
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
@@ -610,6 +631,7 @@ def building_tile(tx, ty):
         bcls = cls or osm_ty or ''
         h = float(hgt) if (hgt and hgt > 2) else osm_h
         floors = fl or osm_fl
+        if h is None and LIDAR_HEIGHTS and Hw is not None: h = lidar_height(g)
         if h is None and floors: h = float(floors) * 3.2 + 1.2
         hood = hood_at(x, n)
         if h is None: h = landmark_height(nm)
@@ -657,7 +679,22 @@ def building_tile(tx, ty):
     pts_list = []
     for px, py, ph in OSM_TREES.get((tx, ty), []):
         pts_list.append((px - x0, py - n0, ph))
-    canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY]
+    # where the LiDAR covers the whole tile, trees are the canopy's own tops; elsewhere, the scatter below
+    lidar_tile = LIDAR_TREES and Hw is not None and np.isfinite(Hw[10:510, 10:510]).mean() > 0.95
+    if lidar_tile:
+        kill = list(bld_geoms)
+        kill += [shapely.intersection(ocean_parts[k], bx) for k in oc_tree.query(bx, predicate='intersects')]
+        kill += [wt_geo[k] for k in wt_tree.query(bx, predicate='intersects')]
+        kill += [ROADS[k][0].buffer(ROADS[k][3] / 2 + (5 if ROADS[k][4] else 1)) for k in rd_tree.query(bx, predicate='intersects') if ROADS[k][4] or ROADS[k][1] < 2]
+        kill += [RUN[k][0].buffer(RUN[k][2] / 2 + 30) for k in rn_tree.query(bx, predicate='intersects')]
+        kill += [RAILS[k][0].buffer(4) for k in rl_tree.query(bx, predicate='intersects')]
+        kill += [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in ('aerodrome', 'pitch', 'apron')]
+        T2 = Affine(2, 0, x0, 0, -2, n0 + TILE)
+        km = rasterize([(g, 1) for g in kill if not g.is_empty], out_shape=(500, 500), transform=T2, dtype='u1').astype(bool) if kill else np.zeros((500, 500), bool)
+        km = ndimage.binary_dilation(km, iterations=1)
+        peaks = without_near(canopy_peaks(Hw[10:510, 10:510], km, LIDAR_CAP), np.array(pts_list, 'f4').reshape(-1, 3))
+        pts_list += [tuple(map(float, p)) for p in peaks]
+    canopy_hits = [] if lidar_tile else [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY]
     if canopy_hits:
         kill = list(bld_geoms)
         kill += [shapely.intersection(ocean_parts[k], bx) for k in oc_tree.query(bx, predicate='intersects')]
