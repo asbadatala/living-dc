@@ -29,21 +29,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download tile archive
+        env:
+          TAR_URL: ${{ github.event.inputs.tar_url || 'https://github.com/asbadatala/living-dc/releases/download/city-artifact-staging/living-dc-city-180f764ab0.tar' }}
+          EXPECTED_SHA256: ${{ github.event.inputs.expected_sha256 || 'e9124ea5293715f5eef2befdbb5304701ab64018f0936ae2f9f9253fd825bbfc' }}
         run: |
           set -e
           mkdir -p release
           F=release/living-dc-city-180f764ab0.tar
-          curl -fL --retry 3 -o "$F.part" "${{ inputs.tar_url }}"
+          curl -fL --retry 3 -o "$F.part" "$TAR_URL"
           mv "$F.part" "$F"
           S=$(sha256sum "$F" | awk '{print $1}')
           echo "sha256=$S" >> "$GITHUB_OUTPUT"
           echo "Downloaded $F ($S)"
+          test "$S" = "$EXPECTED_SHA256"
         id: dl
-
-      - name: Verify checksum when provided
-        if: inputs.expected_sha256 != ''
-        run: |
-          test "${{ steps.dl.outputs.sha256 }}" = "${{ inputs.expected_sha256 }}"
 
       - name: Upload dc-city-tar artifact
         uses: actions/upload-artifact@v4
