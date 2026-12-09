@@ -13,7 +13,8 @@ import { frameActivity, onCity, type Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { isPhone } from '../engine/device.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
-import { airportScore, gaugeScore, layerScore, listedAirports, presentName, scoreName, scoreText } from './search.ts';
+import { airportScore, gaugeScore, landmarkScore, layerScore, listedAirports, presentName, scoreName, scoreText } from './search.ts';
+import { landmarkSearchAliases } from '../engine/landmarks.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
 import type { Future } from '../live/future.ts';
@@ -228,6 +229,11 @@ export class App {
       for (const s of this.streets) add(s[0], this.hoodAt(s[1], s[2]) ?? 'Street', scoreName(q, s[0]) * 0.8, () => { this.select({ t: 'place', name: s[0], kind: 'Street', x: s[1], z: s[2] }, true); });
       for (const d of this.hoods) add(d.n, 'Neighborhood', scoreName(q, d.n) * 1.8, () => this.explore(d.n));
       for (const [n, p] of VIEWS) add(n, 'Place', scoreName(q, n) * 2.2, () => this.en.rig.flyTo(p));
+      for (const m of CITY.models ?? []) {
+        const w = landmarkScore(q, m.name, landmarkSearchAliases(m.name));
+        if (!w) continue;
+        add(m.name, 'Landmark', w * 2.6, () => { this.select({ t: 'place', name: m.name, kind: 'Landmark', x: m.x, z: m.z }, true); });
+      }
       for (const ap of listedAirports(CITY)) { const w = airportScore(q, ap); add(ap.name, `${ap.iata} · ${ap.icao}`, w * 2.4, () => this.fly(ap.lon, ap.lat, 4200)); }
       for (const ly of LAYERS) { const w = layerScore(q, ly.id, ly.name); if (!w) continue; add(ly.name, 'Layer', w, () => { ly.on = true; this.layerChange(); const evs = [...this.live.events.values()].filter((e) => layerOfEvent(e)?.id === ly.id); const ev = evs.find((e) => e.lat != null) ?? evs[0]; const en = ev ? undefined : [...this.live.entities.values()].find((e) => layerOfEntity(e)?.id === ly.id); if (ev) { this.select({ t: 'event', id: ev.id }, ev.lat != null); if (ly.note === 'by ward') this.say(this.wardToast(ly)); } else if (en) this.select({ t: 'entity', id: en.id }, true); else if (ly.note === 'by ward') this.say(this.wardToast(ly)); }); }
       for (const name of this.names.values()) add(name, 'Data source', scoreName(q, name) * 1.15, () => this.toggle('sources'));

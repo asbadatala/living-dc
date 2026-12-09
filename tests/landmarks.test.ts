@@ -5,9 +5,10 @@ import { join } from 'path';
 import { decodeTile } from '../web/src/engine/codec.ts';
 import {
   MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
+  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, landmarkModelAt, landmarkSearchAliases, obeliskMesh, raiseReflectingPool, repairLandmarkTile, routeLandmarkPick, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
   type Built,
 } from '../web/src/engine/landmarks.ts';
+import { landmarkScore } from '../web/src/ui/search.ts';
 
 function widthAt(mesh: Built, z: number): number | null {
   const xs: number[] = [], ys: number[] = [];
@@ -229,5 +230,57 @@ describe('tile repair', () => {
     expect(Math.round(landmarkHeight('Washington Monument', 4, 173.25, 169) * 3.281)).toBe(555);
     expect(Math.round(landmarkHeight('Washington Monument', 0, MONUMENT.apex, 169) * 3.281)).toBe(555);
     expect(Math.round(169 * 3.281)).toBe(554);
+  });
+
+  const genericName = (n: string) => !n || n.startsWith('i3s-') || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(n);
+  const models = [
+    { name: 'Washington Monument', x: -7, z: -1, r: 40, h: 169.164, credit: 'OpenStreetMap contributors' },
+    { name: 'Jefferson Memorial', x: -111, z: 896, r: 80, h: 39, credit: 'OpenStreetMap contributors' },
+    { name: 'Smithsonian Castle', x: 792, z: 146, r: 90, h: 44, credit: 'CyberCity3D' },
+  ];
+
+  it('routes slug and credited picks to the Landmark card metadata', () => {
+    const credited = routeLandmarkPick(
+      { name: 'Washington Monument · © OpenStreetMap contributors', x: 0, z: 0, base: 0, top: 169, id: 'a' },
+      null,
+      models,
+      genericName,
+    );
+    expect(credited?.title).toBe('Washington Monument');
+    const slug = routeLandmarkPick({ name: 'washington-monument', x: 30, z: 5, base: 0, top: 169, id: 'b' }, null, models, genericName);
+    expect(slug?.title).toBe('Washington Monument');
+    expect(slug?.credit).toContain('OpenStreetMap');
+  });
+
+  it('prefers the ground anchor when a named shell sits on the landmark edge', () => {
+    const ground = { x: -111, z: 896 };
+    const edge = routeLandmarkPick(
+      { name: 'Some Federal Annex', x: 980, z: 812, base: 0, top: 28 },
+      ground,
+      models,
+      genericName,
+    );
+    expect(edge?.title).toBe('Jefferson Memorial');
+    expect(edge?.x).toBe(-111);
+  });
+
+  it('drops an uncredited slug pick box under a credited landmark', () => {
+    const credited = [vert(0, 0, 0), vert(18, 0, 0), vert(18, 14, 169), vert(0, 14, 169)];
+    const slug = [vert(0, 0, 0), vert(20, 0, 0), vert(20, 15, 169), vert(0, 15, 169)];
+    const all = [...credited, ...slug];
+    const info = Int16Array.from([
+      Math.round(0 * 4), Math.round(0 * 4), Math.round(18 * 4), Math.round(14 * 4), 0, Math.round(169 * 4), 1,
+      Math.round(0 * 4), Math.round(0 * 4), Math.round(20 * 4), Math.round(15 * 4), 0, Math.round(169 * 4), 2,
+    ]);
+    const s = { p: Int16Array.from(all.flat()), a: new Uint8Array(all.length * 4), i: Uint16Array.from([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), info };
+    const head = { names: ['', 'Washington Monument · © OpenStreetMap contributors', 'washington-monument'] };
+    expect(suppressLandmarkOverlaps(head, s, 0, 0)).toBe(true);
+    expect(s.info.length / 7).toBe(1);
+  });
+
+  it('indexes Smithsonian Castle in search aliases', () => {
+    expect(landmarkSearchAliases('Smithsonian Castle')).toContain('smithsonian castle');
+    expect(landmarkScore('smithsonian castle', 'Smithsonian Castle', landmarkSearchAliases('Smithsonian Castle'))).toBe(5);
+    expect(landmarkModelAt(models, 792, 146)?.name).toBe('Smithsonian Castle');
   });
 });

@@ -73,6 +73,13 @@ export function airportScore(q: string, ap: IndexedAirport): number {
   return w;
 }
 
+/** Injected landmark models and their search aliases. */
+export function landmarkScore(q: string, name: string, aliases: string[] = []): number {
+  let w = scoreName(q, name);
+  for (const a of aliases) w = Math.max(w, scoreName(q, a));
+  return w;
+}
+
 /** The tide gauge outranks a park whose name merely starts with Tide. */
 export function gaugeScore(q: string, label: string, kind: string): number {
   const w = scoreName(q, label);

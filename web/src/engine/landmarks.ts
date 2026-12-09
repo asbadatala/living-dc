@@ -200,6 +200,142 @@ export function landmarkIsInjected(name: string): boolean {
   return name.includes('©') || landmarkKind(name) !== null;
 }
 
+/** Extra search terms for injected models that may not appear in places.json poi. */
+export const LANDMARK_SEARCH_ALIASES: Record<string, string[]> = {
+  'Smithsonian Castle': ['smithsonian castle', 'the castle'],
+  'Washington National Cathedral': ['national cathedral', 'cathedral'],
+  'Library of Congress': ['library of congress', 'loc', 'jefferson building', 'thomas jefferson building'],
+};
+
+export interface LandmarkModel {
+  name: string;
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+  credit: string;
+}
+
+export interface BuildingPickHit {
+  id?: string;
+  name: string;
+  x: number;
+  z: number;
+  base: number;
+  top: number;
+}
+
+/** Nearest city.json model whose footprint contains a scene point. */
+export function landmarkModelAt(models: LandmarkModel[], x: number, z: number): LandmarkModel | null {
+  let best: LandmarkModel | null = null, bd = 1e9;
+  for (const m of models) {
+    const d = Math.hypot(m.x - x, m.z - z);
+    if (d <= m.r && d < bd) { best = m; bd = d; }
+  }
+  return best;
+}
+
+export function landmarkSearchAliases(title: string): string[] {
+  return LANDMARK_SEARCH_ALIASES[title] ?? [];
+}
+
+/**
+ * Choose a Landmark card for a building ray hit. Returns null when a real named neighbour
+ * building should keep its own card.
+ */
+export function routeLandmarkPick(
+  b: BuildingPickHit | null,
+  ground: { x: number; z: number } | null,
+  models: LandmarkModel[],
+  genericName: (n: string) => boolean,
+): {
+  title: string;
+  x: number;
+  z: number;
+  meshBase: number | null;
+  meshTop: number | null;
+  modelH: number | null;
+  id?: string;
+  credit: string;
+  hit: boolean;
+} | null {
+  const credited = b?.name.match(/^(.*) · © (.*)$/);
+  if (b && credited) {
+    const title = credited[1];
+    const cfg = models.find((m) => m.name === title);
+    return {
+      title,
+      x: cfg?.x ?? b.x,
+      z: cfg?.z ?? b.z,
+      meshBase: b.base,
+      meshTop: b.top,
+      modelH: cfg?.h ?? null,
+      id: b.id,
+      credit: credited[2],
+      hit: true,
+    };
+  }
+  const onGround = ground ? landmarkModelAt(models, ground.x, ground.z) : null;
+  const onBox = b ? landmarkModelAt(models, b.x, b.z) : null;
+  const model = onGround ?? onBox;
+  if (b && landmarkKind(b.name)) {
+    const title = landmarkTitle(b.name) ?? b.name;
+    const cfg = models.find((m) => m.name === title);
+    return {
+      title,
+      x: cfg?.x ?? b.x,
+      z: cfg?.z ?? b.z,
+      meshBase: b.base,
+      meshTop: b.top,
+      modelH: cfg?.h ?? null,
+      id: b.id,
+      credit: cfg?.credit ?? 'OpenStreetMap contributors',
+      hit: true,
+    };
+  }
+  const slugTitle = b && genericName(b.name) ? landmarkTitle(b.name) : null;
+  if (slugTitle) {
+    const cfg = models.find((m) => m.name === slugTitle);
+    if (cfg) {
+      return {
+        title: slugTitle,
+        x: cfg.x,
+        z: cfg.z,
+        meshBase: b!.base,
+        meshTop: b!.top,
+        modelH: cfg.h,
+        id: b!.id,
+        credit: cfg.credit,
+        hit: true,
+      };
+    }
+  }
+  if (model && (!b || genericName(b.name) || landmarkKind(b.name) || onGround)) {
+    return {
+      title: model.name,
+      x: model.x,
+      z: model.z,
+      meshBase: b?.base ?? null,
+      meshTop: b?.top ?? null,
+      modelH: model.h,
+      id: b?.id,
+      credit: model.credit,
+      hit: !!(b && landmarkKind(b.name)),
+    };
+  }
+  return null;
+}
+
+/** True when a map overlay mark should not beat a landmark mesh or footprint under the cursor. */
+export function landmarkBlocksOverlay(
+  b: BuildingPickHit | null,
+  ground: { x: number; z: number } | null,
+  models: LandmarkModel[],
+  genericName: (n: string) => boolean,
+): boolean {
+  return routeLandmarkPick(b, ground, models, genericName) != null;
+}
+
 /** 1 km tiles that can hold a named model, so the full mesh is requested past the mid-LOD distance. */
 export function tilesKeptNear(models: { x: number; z: number; r: number }[]): Set<string> {
   const out = new Set<string>();
@@ -300,7 +436,7 @@ export function suppressLandmarkOverlaps(
     const nm = names[info[r * 7 + 6]] ?? '';
     if (isInjectedLandmark(nm)) continue;
     const box = recordFootprint(info, r, pos, ox, on);
-    if (!feet.some((f) => footprintOverlap(box, f) > 1)) continue;
+    if (!feet.some((f) => footprintOverlap(box, f) > 0.25)) continue;
     dropRec.add(r);
     for (const id of vertsIn(pos, ox, on, readBox(info, r, ox, on), 0.75)) {
       if (!landmarkVert.has(id)) dropVert.add(id);
@@ -326,6 +462,22 @@ export function suppressLandmarkOverlaps(
     }
   }
   for (const id of shellDrop) dropVert.add(id);
+  const creditedFeet: Box[] = [];
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    const nm = names[info[r * 7 + 6]] ?? '';
+    if (!nm.includes('©') || !isInjectedLandmark(nm)) continue;
+    creditedFeet.push(recordFootprint(info, r, pos, ox, on));
+  }
+  for (let r = 0, n = info.length / 7; r < n; r++) {
+    const nm = names[info[r * 7 + 6]] ?? '';
+    if (nm.includes('©') || !landmarkKind(nm)) continue;
+    const box = recordFootprint(info, r, pos, ox, on);
+    if (!creditedFeet.some((f) => footprintOverlap(box, f) > 0.25)) continue;
+    dropRec.add(r);
+    for (const id of vertsIn(pos, ox, on, readBox(info, r, ox, on), 0.75)) {
+      if (!landmarkVert.has(id)) dropVert.add(id);
+    }
+  }
   if (!dropRec.size && !shellDrop.size) return false;
   const keptTris = dropTris(idx, dropVert);
   const nextInfo: number[] = [];

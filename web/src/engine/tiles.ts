@@ -225,7 +225,7 @@ export class City {
         const x0 = t.cx + I[k] / 4, z1 = t.cz - I[k + 1] / 4, x1 = t.cx + I[k + 2] / 4, z0 = t.cz - I[k + 3] / 4, y0 = I[k + 4] / 4, y1 = I[k + 5] / 4;
         const nm = t.names?.[I[k + 6]] ?? '';
         const box: [number, number, number, number] = [x0, z0, x1, z1];
-        if (!landmarkIsInjected(nm) && injBoxes.some((b) => overlap(box, b) > 1)) continue;
+        if (!landmarkIsInjected(nm) && injBoxes.some((b) => overlap(box, b) > 0.25)) continue;
         const big = !nm.includes('©') && (x1 - x0 > 250 || z0 - z1 > 250 || z1 - z0 > 250);
         let lo = 0, hi = 1e12;
         let a = (x0 - o.x) / d.x, b = (x1 - o.x) / d.x; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
@@ -240,7 +240,15 @@ export class City {
     }
     const narrow = cands.filter((c) => !c.wide);
     const pool = narrow.length ? narrow : cands;
-    pool.sort((p, q) => (p.inj !== q.inj ? (p.inj ? -1 : 1) : p.lo - q.lo));
+    pool.sort((p, q) => {
+      if (p.inj !== q.inj) return p.inj ? -1 : 1;
+      if (p.inj && q.inj) {
+        const pc = p.hit.name.includes('©') ? 0 : 1;
+        const qc = q.hit.name.includes('©') ? 0 : 1;
+        if (pc !== qc) return pc - qc;
+      }
+      return p.lo - q.lo;
+    });
     return pool[0]?.hit ?? null;
   }
   /** Where a ray meets the ground (or water). */
