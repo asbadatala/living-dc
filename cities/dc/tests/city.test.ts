@@ -163,6 +163,28 @@ describe('bake runner', () => {
   });
 });
 
+describe('loading boot skyline', () => {
+  const bootPath = join(ROOT, 'cities/dc/boot.svg');
+  const plainHorizon =
+    '<svg viewBox="0 0 560 150" aria-hidden="true"><path class="ghost" pathLength="1" d="M0 128H560"/><path class="ink" pathLength="1" d="M0 128H560"/><path class="sea" d="M40 138q14-5 28 0t28 0M150 141q14-5 28 0t28 0 28 0M300 138q14-5 28 0t28 0M420 141q14-5 28 0t28 0 28 0"/></svg>';
+
+  it('ships DC landmark outlines instead of the plain horizon or Boston art', () => {
+    expect(existsSync(bootPath)).toBe(true);
+    const dc = readFileSync(bootPath, 'utf8').trim();
+    const boston = readFileSync(join(ROOT, 'cities/boston/boot.svg'), 'utf8').trim();
+    expect(dc).not.toBe(plainHorizon);
+    expect(dc).not.toBe(boston);
+    const ink = dc.match(/class="ink"[^>]*d="([^"]+)"/)?.[1] ?? '';
+    expect(ink).toContain('L112 20');
+    expect(ink).toContain('L58 44');
+    expect(ink).toContain('L188 66');
+    expect(ink).toContain('L292 74');
+    expect(ink).toContain('V70');
+    expect(ink).not.toContain('L260 14');
+    expect(ink.split('M').length).toBeGreaterThan(8);
+  });
+});
+
 describe('registry stubs', () => {
   it('lists Metrorail as integrated and leaves the bus stub off', () => {
     const reg = JSON.parse(readFileSync(join(ROOT, 'cities/dc/registry/transit.json'), 'utf8')) as { id: string; status: string; adapter?: string }[];
