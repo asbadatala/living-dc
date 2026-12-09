@@ -19,9 +19,9 @@
     "groundM": 5,
     "geoidM": -32,
     "runways": [
-      ["01", 38.8409, -77.0508, "19", 38.8615, -77.0296],
-      ["04", 38.8447, -77.0468, "22", 38.8577, -77.0336],
-      ["15", 38.8583, -77.0441, "33", 38.8441, -77.0363]
+      ["01", 38.841576, -77.036752, "19", 38.861226, -77.03873],
+      ["04", 38.841634, -77.041169, "22", 38.85352, -77.033886],
+      ["15", 38.861167, -77.043302, "33", 38.849836, -77.032238]
     ]
   },
   "airports": [
@@ -183,7 +183,12 @@
     },
     "groups": { "Harbor & sky": "Rivers & sky" },
     "layerNotes": { "311": "by ward", "safety": "by ward" },
-    "omitLayers": ["commuter", "transitalerts", "groundwater", "marine", "cameras", "roads", "speed", "construction", "ev", "counters", "community", "art", "dev", "meetings", "outages", "infra"],
+    "omitLayers": [
+      "commuter", "transitalerts", "groundwater", "marine", "cameras",
+      "roads", "construction", "ev", "counters",
+      "community", "art",
+      "dev", "meetings", "outages", "infra"
+    ],
     "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [
       "City form: ", ["DC Buildings 3D Scene", "https://opendata.dc.gov/datasets/DCGIS::3d-buildings-2024-maximum-height-web-scene/about"],

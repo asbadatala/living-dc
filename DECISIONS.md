@@ -97,6 +97,28 @@ The event feeds and the venue list were Boston's own. Two problems blocked DC:
 - **DC's 53 venues** (`cities/dc/venues.json`) are each placed on its OSM feature by `cities/dc/tools/venues_from_osm.py`. The Smithsonian Castle is mapped only as a relation, so it takes the surveyed landmark point. Capacities are approximate published figures and set the size of each light beam. Strathmore and EagleBank Arena are outside the bounds; they are kept for matching but never drawn.
 - **Layers.** DC now offers Venues, Games & matches, Concerts & shows, and Culture. The venue points need no key. The events need `TICKETMASTER_API_KEY` and `NPS_API_KEY`.
 
+## Road speeds as glowing ribbons (Dec 9, 2026)
+
+The TomTom and HERE flow feeds are shared (see "Feeds that work anywhere"), but DC listed "speed" in `omitLayers`, so it drew no speeds even with a key. Speeds were also 1-pixel GL lines floating 2.5 m above the ground, hard to see at the 20° lens.
+
+- DC now offers "Observed road speeds". The row stays hidden while it has no data, until `TOMTOM_API_KEY` (or `HERE_API_KEY`) is set on the server.
+- `web/src/live/ribbon.ts` draws a path as a quad strip widened in the vertex shader: 3.2 pixels plus 2.2 m, so it reads at a distance and keeps the road's shape up close. It has a soft edge, flow dashes whose speed follows the ratio to free flow, and a glow after dark.
+- Colours: green above 85% of free flow, amber above 60%, orange above 35%, red below.
+
+## Airfield lights and markings (Dec 9, 2026)
+
+The runway ribbon drew a dashed centreline and dots of light every 60 m, and nothing marked where a runway begins. The thresholds are now taken from `city.json` `airport.runways`, with no rebake.
+
+- **The DC thresholds were wrong.** The scaffold's values put 01/19 about 600 m west of the runway in the tiles. They are now the end nodes of the OSM runway ways (10717384, 370209896, 10717644). The runway-use classifier in `server/src/adapters/air/_runways.ts` reads the same values, so it gains from the correction too.
+- **Lights** (`web/src/engine/airport.ts`): one point mesh for the field.
+  - Approach lights run 720 m out, with a strobe toward the threshold.
+  - A green bar marks the landing end and a red bar faces the runway from the far end.
+  - Edge lights are white, turning amber over the last 600 m. Centreline lights turn red toward the ends.
+  - They come on with the street lamps, and the river reflects them. The pattern follows FAA AC 150/5340-30, simplified.
+- **Markings** (`ground.ts`). Each fragment is measured against the nearest runway axis, so the markings sit on the true threshold rather than on the ribbon's start. They are threshold piano keys, designation blocks, touchdown-zone bars to 900 m, and aiming points.
+- **Taxiway hold-short bars**, and sodium floodlight pools on the apron at night.
+- A city without runways in `city.json` keeps the old ribbon. Boston's BOS thresholds are not changed here.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.

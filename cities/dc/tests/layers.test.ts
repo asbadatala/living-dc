@@ -24,12 +24,16 @@ describe('DC layers panel', () => {
     for (const gone of [
       'Subway & trolleys', 'Bluebikes', 'Commuter rail', 'Buses & shuttles', 'Ferries',
       'Groundwater', 'Harbor & sky', 'Buoys', 'Notices to mariners', 'Public webcams',
-      'Closures & incidents', 'Observed road speeds', 'Street work', 'EV charging',
+      'Closures & incidents', 'Street work', 'EV charging',
       'Bike & traffic counters', 'Internet & radio',
     ]) expect(shown).not.toContain(gone);
     expect(ids()).not.toContain('commuter');
     expect(ids()).not.toContain('groundwater');
     expect(ids()).not.toContain('marine');
+  });
+
+  it('offers road speeds, which the shared TomTom and HERE feeds fill once a key is set', () => {
+    expect(names()).toContain('Observed road speeds');
   });
 
   it('keeps the rows that have a District or city-scoped source', () => {
