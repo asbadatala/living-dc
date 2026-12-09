@@ -486,44 +486,44 @@ export function landmarkHeight(title: string, meshBase: number | null, meshTop: 
 }
 
 /**
- * Keep the surveyed White House. The mesh is built from z = 0, and the lawn is
- * well above that, so a model left at the origin is buried to the eaves. Lift
- * it onto the ground and paint it white. The triangles stay the OpenStreetMap
- * residence: a hipped roof, a portico, the colonnade and the chimneys.
+ * Stand a landmark modelled from zero on the terrain. OpenStreetMap meshes are
+ * built from z = 0, and the Mall, Capitol Hill and the White House lawn are
+ * 8 to 27 m above that, so a mesh left at the origin is buried to the eaves:
+ * the Capitol showed only its dome. The lift is the lowest ground under the
+ * mesh's base ring, so no wall floats. A mesh that already carries its
+ * elevation (CyberCity3D, or one the bake seated) sits at or above the ground
+ * and is left where it is. Returns the lift in metres.
  */
-function seatWhiteHouse(
+export function seatLandmark(
   pos: Int16Array,
-  attr: Uint8Array,
   info: Int16Array,
   rec: number,
   ox: number,
   on: number,
   ids: number[],
-  box: Box,
   groundAt?: (east: number, north: number) => number,
-): void {
-  if (!ids.length) return;
+): number {
+  if (!ids.length || !groundAt) return 0;
   let minU = Infinity;
   for (const id of ids) minU = Math.min(minU, world(pos, id, ox, on)[2]);
-  const ground = groundAt?.((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
-  const lift = ground == null ? 0 : ground - minU;
+  let ground = Infinity;
   for (const id of ids) {
-    const o = id * 4;
-    if (Math.abs(lift) >= 0.04) pos[o + 1] = clamp16(Math.round(pos[o + 1] + lift * 16));
-    attr[o] = STYLE_STONE;
-    attr[o + 3] = WHITE;
+    const [e, n, u] = world(pos, id, ox, on);
+    if (u <= minU + 1) ground = Math.min(ground, groundAt(e, n));
   }
-  if (Math.abs(lift) >= 0.04) {
-    const b = readBox(info, rec, ox, on);
-    b.z0 += lift;
-    b.top += lift;
-    writeBox(info, rec, ox, on, b);
-  }
+  if (!Number.isFinite(ground) || ground <= minU + 0.5) return 0;
+  const lift = ground - minU;
+  for (const id of ids) pos[id * 4 + 1] = clamp16(Math.round(pos[id * 4 + 1] + lift * 16));
+  const b = readBox(info, rec, ox, on);
+  b.z0 += lift;
+  b.top += lift;
+  writeBox(info, rec, ox, on, b);
+  return lift;
 }
 
 /**
  * Repaint named landmarks as plain stone, replace the Monument with the obelisk,
- * and seat the White House mesh on the terrain. Mutates the decoded building tile.
+ * and seat meshes modelled from zero on the terrain. Mutates the decoded building tile.
  * Returns whether anything changed.
  */
 export function repairLandmarkTile(
@@ -545,9 +545,11 @@ export function repairLandmarkTile(
     if (!kind) continue;
     const box = readBox(info, r, ox, on);
     const ids = vertsIn(pos, ox, on, box, 0.75);
-    if (kind === 'stone') { tint.push(...ids); continue; }
-    if (kind === 'white-house') {
-      seatWhiteHouse(pos, attr, info, r, ox, on, ids, box, groundAt);
+    if (kind === 'stone' || kind === 'white-house') {
+      if (seatLandmark(pos, info, r, ox, on, ids, groundAt)) seated = true;
+      if (kind === 'stone') { tint.push(...ids); continue; }
+      // The OpenStreetMap residence (hipped roof, portico, colonnade, chimneys), painted white.
+      for (const id of ids) { attr[id * 4] = STYLE_STONE; attr[id * 4 + 3] = WHITE; }
       seated = true;
       continue;
     }
