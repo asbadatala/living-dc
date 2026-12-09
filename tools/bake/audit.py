@@ -7,6 +7,7 @@ building style. Reads a baked tile folder (web/public/city, or an unpacked relea
 
 audit.json: {"radius": 500, "places": [["Georgetown", lat, lon], ...], "grow": {"Pentagon": 20, ...}}
 A place in "grow" is one the rebake is meant to fill: it must reach that many records, and is not held to the 5% rule.
+Others may move by "tolerance" of their count (0.05) or by "slack" buildings (10), whichever is larger.
 """
 import gzip, json, math, os, struct, sys
 import numpy as np
@@ -97,12 +98,14 @@ def main(argv):
         print(f"  {p['place']:<28} {p['buildings']:>6}   {top}")
     if not against: return 0
     old = {p['place']: p['buildings'] for p in json.load(open(against))['places']}; grow = cfg.get('grow', {}); bad = []
+    # a place may move by TOL of its count, or by SLACK buildings, whichever is larger: 5% of a small area is a few sheds
+    TOL, SLACK = float(cfg.get('tolerance', 0.05)), int(cfg.get('slack', 10))
     for p in r['places']:
         was = old.get(p['place'])
         if was is None: continue
         if p['place'] in grow:
             if p['buildings'] < max(int(grow[p['place']]), was): bad.append(f"{p['place']}: {was} -> {p['buildings']}, expected at least {grow[p['place']]}")
-        elif was and abs(p['buildings'] - was) / was > 0.05: bad.append(f"{p['place']}: {was} -> {p['buildings']} ({(p['buildings'] - was) / was:+.1%})")
+        elif was and abs(p['buildings'] - was) / was > TOL and abs(p['buildings'] - was) > SLACK: bad.append(f"{p['place']}: {was} -> {p['buildings']} ({(p['buildings'] - was) / was:+.1%})")
     for b in bad: print('FAIL', b)
     return 1 if bad else 0
 
