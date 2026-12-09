@@ -88,6 +88,26 @@ export function buildingMaterial(far: boolean, keep?: THREE.Vector4[]) {
   return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uKeep: { value: uKeep }, uKeepN: { value: keep?.length ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
 }
 
+/**
+ * Shadow caster for the 4 km far building tiles. Those tiles stay hidden wherever a near tile has loaded, and their
+ * flat-topped landmark hulls are dropped where the landmark's own mesh stands. The shadow pass must hide the same
+ * things, or the Capitol and the Library of Congress throw a box-shaped shadow from a block nobody can see.
+ */
+export function farDepthMaterial(keep?: THREE.Vector4[]) {
+  const uKeep = Array.from({ length: 8 }, (_, i) => keep?.[i] ?? new THREE.Vector4(0, 0, -1, -1));
+  return new THREE.ShaderMaterial({
+    uniforms: { uYear: U.uYear, uMaskLo: { value: 0 }, uKeep: { value: uKeep }, uKeepN: { value: keep?.length ?? 0 } },
+    vertexShader: /* glsl */ `precision highp float; attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec2 vL; varying float vT;
+      void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vT=floor(attr.w*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
+        if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: /* glsl */ `precision highp float; uniform float uMaskLo,uKeepN; uniform vec4 uKeep[8]; varying vec3 vW; varying vec2 vL; varying float vT;
+      bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); if(c.x<0.||c.x>3.||c.y<0.||c.y>3.) return false; int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }
+      void main(){ if(farMasked(vL,uMaskLo)) discard;
+        if(uKeepN>0.&&int(vT+.5)!=4&&int(vT+.5)!=7){ for(int i=0;i<8;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } } }`,
+    side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2,
+  });
+}
+
 /** Depth-only material used by the shadow pass for static meshes. */
 export const depthMaterial = new THREE.ShaderMaterial({
   uniforms: { uYear: U.uYear }, vertexShader: 'attribute vec4 pos4; attribute vec4 yr4; uniform float uYear; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(pos4.xyz,1.); if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'void main(){}', side: THREE.DoubleSide, colorWrite: false,
