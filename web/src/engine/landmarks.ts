@@ -4,7 +4,9 @@
  * The published tiles draw those meshes with the window shader, and the mid and
  * far levels replace each one with a flat convex-hull extrusion. This module
  * keeps the real mesh, paints it as plain stone, and substitutes a dimensioned
- * obelisk and White House where the baked mesh is the wrong shape.
+ * obelisk where the baked shaft is the wrong shape. The White House stays the
+ * OpenStreetMap residence (hipped roof, portico, colonnade, chimneys). It is
+ * seated on the terrain and painted white, not replaced by a flat block.
  *
  * Coordinates are the bake frame: east, north, up, in metres.
  */
@@ -13,11 +15,8 @@ export const STONE = 4;
 export const WHITE = 7;
 const STYLE_STONE = 3;
 
-/** NPS / WHHA dimensions, metres. */
+/** NPS dimensions, metres. */
 export const MONUMENT = { base: 16.802, top: 10.503, shaft: 152.4, apex: 169.164, tip: 1.7 };
-export const RESIDENCE = { length: 51.2, width: 26.1, height: 21.34, parapet: 1.05 };
-export const WINGS = { height: 11.3, width: 17.2, west: 34, east: 26 };
-export const PORTICO = { width: 18.6, project: 6.4, podium: 3.96, columnTop: 13.4, columns: 6, column: 0.9 };
 
 export interface Built {
   east: number[];
@@ -38,26 +37,6 @@ class Acc {
     return this.east.length - 1;
   }
   tri(a: number, b: number, c: number) { this.idx.push(a, b, c); }
-  /** Upright prism. Used for columns so the colonnade is not a row of boxes. */
-  prism(x: number, y: number, z0: number, z1: number, r: number, sides: number, tint: number) {
-    const i = this.east.length;
-    for (const z of [z0, z1]) for (let k = 0; k < sides; k++) {
-      const a = (k / sides) * Math.PI * 2;
-      this.vert(x + Math.cos(a) * r, y + Math.sin(a) * r, z, tint);
-    }
-    for (let k = 0; k < sides; k++) {
-      const j = (k + 1) % sides;
-      this.tri(i + k, i + j, i + sides + j);
-      this.tri(i + k, i + sides + j, i + sides + k);
-    }
-  }
-  /** Walls and a top. No ground cap, so the mesh does not draw a pad. */
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, tint: number) {
-    const v = this.east.length;
-    for (const z of [z0, z1]) for (const y of [y0, y1]) for (const x of [x0, x1]) this.vert(x, y, z, tint);
-    const f = [[4, 5, 7], [4, 7, 6], [0, 1, 5], [0, 5, 4], [2, 6, 7], [2, 7, 3], [0, 4, 6], [0, 6, 2], [1, 3, 7], [1, 7, 5]];
-    for (const t of f) this.tri(v + t[0], v + t[1], v + t[2]);
-  }
   done(): Built { return { east: this.east, north: this.north, up: this.up, tint: this.tint, idx: this.idx }; }
 }
 
@@ -88,64 +67,6 @@ export function obeliskMesh(cx: number, cy: number): Built {
   quadWalls(acc, base, neck);
   quadWalls(acc, neck, marble);
   for (let i = 0; i < 4; i++) acc.tri(metal + i, metal + ((i + 1) % 4), apex);
-  return acc.done();
-}
-
-/**
- * Executive Residence (168 × 85.5 ft, 70 ft), a south portico of six columns on a
- * 13 ft podium, a smaller north portico, and the East and West Wings one storey lower.
- * Placed on the residence centre, long axis east-west, south toward decreasing north.
- */
-export function whiteHouseMesh(cx: number, cy: number): Built {
-  const acc = new Acc();
-  const { length: L, width: W, height: H, parapet } = RESIDENCE;
-  const x0 = cx - L / 2, x1 = cx + L / 2, y0 = cy - W / 2, y1 = cy + W / 2;
-  acc.box(x0, y0, 0, x1, y1, H, WHITE);
-  const t = 0.55;
-  acc.box(x0, y0, H, x1, y0 + t, H + parapet, WHITE);
-  acc.box(x0, y1 - t, H, x1, y1, H + parapet, WHITE);
-  acc.box(x0, y0, H, x0 + t, y1, H + parapet, WHITE);
-  acc.box(x1 - t, y0, H, x1, y1, H + parapet, WHITE);
-  const wy0 = cy - WINGS.width / 2, wy1 = cy + WINGS.width / 2;
-  acc.box(x0 - WINGS.west, wy0, 0, x0 + 0.4, wy1, WINGS.height, WHITE);
-  acc.box(x1 - 0.4, wy0, 0, x1 + WINGS.east, wy1, WINGS.height, WHITE);
-  const { width: pw, project, podium, columnTop, columns, column } = PORTICO;
-  const px0 = cx - pw / 2, px1 = cx + pw / 2;
-  acc.box(px0, y0 - project, 0, px1, y0 + 0.35, podium, WHITE);
-  const stair = 5.4, steps = 4;
-  for (let i = 0; i < steps; i++) {
-    const za = podium * (steps - i - 1) / steps, zb = podium * (steps - i) / steps;
-    acc.box(px0 - 0.6, y0 - project - stair * (i + 1) / steps, za, px1 + 0.6, y0 - project - stair * i / steps, zb, WHITE);
-  }
-  for (let i = 0; i < columns; i++) {
-    const u = i / (columns - 1);
-    const x = px0 + 1.15 + u * (pw - 2.3);
-    const bow = Math.sin(u * Math.PI);
-    const y = y0 - (1.35 + bow * (project - 2.4));
-    acc.prism(x, y, podium, columnTop, column / 2, 8, WHITE);
-  }
-  acc.box(px0 - 0.35, y0 - project - 0.45, columnTop, px1 + 0.35, y0 + 0.2, columnTop + 1.15, WHITE);
-  // Terrace colonnades along the south of each wing, one storey, so the wings are not a plain slab.
-  const terrace = (xA: number, xB: number, n: number) => {
-    const y = wy0 - 0.85;
-    for (let i = 0; i < n; i++) {
-      const u = n === 1 ? 0.5 : i / (n - 1);
-      acc.prism(xA + u * (xB - xA), y, 0, WINGS.height - 0.4, 0.36, 8, WHITE);
-    }
-    acc.box(xA - 0.45, y - 0.55, WINGS.height - 0.4, xB + 0.45, wy0 + 0.15, WINGS.height, WHITE);
-  };
-  terrace(x0 - WINGS.west + 1.8, x0 - 1.4, 8);
-  terrace(x1 + 1.4, x1 + WINGS.east - 1.8, 6);
-  const nw = 12.8, nproj = 4.8, npod = podium * 0.85, ntop = columnTop * 0.94;
-  const nx0 = cx - nw / 2, nx1 = cx + nw / 2;
-  acc.box(nx0, y1 - 0.3, 0, nx1, y1 + nproj, npod, WHITE);
-  for (let i = 0; i < 4; i++) {
-    const u = i / 3;
-    const x = nx0 + 1.3 + u * (nw - 2.6);
-    const y = y1 + 1.5 + Math.sin(u * Math.PI) * 1.5;
-    acc.prism(x, y, npod, ntop, 0.42, 8, WHITE);
-  }
-  acc.box(nx0 - 0.25, y1 - 0.15, ntop, nx1 + 0.25, y1 + nproj + 0.2, ntop + 1.05, WHITE);
   return acc.done();
 }
 
@@ -565,8 +486,45 @@ export function landmarkHeight(title: string, meshBase: number | null, meshTop: 
 }
 
 /**
- * Repaint named landmarks as plain stone, and replace the Monument and the White House.
- * Mutates the decoded building tile. Returns whether anything changed.
+ * Keep the surveyed White House. The mesh is built from z = 0, and the lawn is
+ * well above that, so a model left at the origin is buried to the eaves. Lift
+ * it onto the ground and paint it white. The triangles stay the OpenStreetMap
+ * residence: a hipped roof, a portico, the colonnade and the chimneys.
+ */
+function seatWhiteHouse(
+  pos: Int16Array,
+  attr: Uint8Array,
+  info: Int16Array,
+  rec: number,
+  ox: number,
+  on: number,
+  ids: number[],
+  box: Box,
+  groundAt?: (east: number, north: number) => number,
+): void {
+  if (!ids.length) return;
+  let minU = Infinity;
+  for (const id of ids) minU = Math.min(minU, world(pos, id, ox, on)[2]);
+  const ground = groundAt?.((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
+  const lift = ground == null ? 0 : ground - minU;
+  for (const id of ids) {
+    const o = id * 4;
+    if (Math.abs(lift) >= 0.04) pos[o + 1] = clamp16(Math.round(pos[o + 1] + lift * 16));
+    attr[o] = STYLE_STONE;
+    attr[o + 3] = WHITE;
+  }
+  if (Math.abs(lift) >= 0.04) {
+    const b = readBox(info, rec, ox, on);
+    b.z0 += lift;
+    b.top += lift;
+    writeBox(info, rec, ox, on, b);
+  }
+}
+
+/**
+ * Repaint named landmarks as plain stone, replace the Monument with the obelisk,
+ * and seat the White House mesh on the terrain. Mutates the decoded building tile.
+ * Returns whether anything changed.
  */
 export function repairLandmarkTile(
   head: { names?: string[] },
@@ -580,6 +538,7 @@ export function repairLandmarkTile(
   const ox = tx * 1000 + 500, on = ty * 1000 + 500;
   const drop = new Set<number>();
   const tint: number[] = [];
+  let seated = false;
   const built: { mesh: Built; rec: number; base: number; top: number }[] = [];
   for (let r = 0, n = info.length / 7; r < n; r++) {
     const kind = landmarkKind(names[info[r * 7 + 6]] ?? '');
@@ -587,19 +546,22 @@ export function repairLandmarkTile(
     const box = readBox(info, r, ox, on);
     const ids = vertsIn(pos, ox, on, box, 0.75);
     if (kind === 'stone') { tint.push(...ids); continue; }
+    if (kind === 'white-house') {
+      seatWhiteHouse(pos, attr, info, r, ox, on, ids, box, groundAt);
+      seated = true;
+      continue;
+    }
     for (const id of ids) drop.add(id);
     const mid: [number, number] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
-    const center = kind === 'obelisk'
-      ? meanXY(pos, ox, on, ids, (z) => z > 140, mid)
-      : meanXY(pos, ox, on, ids, (z) => z > 14, mid);
-    const mesh = kind === 'obelisk' ? obeliskMesh(center[0], center[1]) : whiteHouseMesh(center[0], center[1]);
+    const center = meanXY(pos, ox, on, ids, (z) => z > 140, mid);
+    const mesh = obeliskMesh(center[0], center[1]);
     const ground = groundAt?.(center[0], center[1]) ?? 0;
     const b = boundsOf(mesh);
     b.z0 += ground; b.top += ground;
     built.push({ mesh, rec: r, base: ground, top: b.top });
     writeBox(info, r, ox, on, b);
   }
-  if (!built.length && !tint.length) return false;
+  if (!built.length && !tint.length && !seated) return false;
   if (tint.length) {
     // A few cornice vertices sit just outside the baked box. Paint the whole face, not the neighbour.
     const seed = new Set(tint);

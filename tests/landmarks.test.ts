@@ -4,8 +4,8 @@ import { gunzipSync } from 'zlib';
 import { join } from 'path';
 import { decodeTile } from '../web/src/engine/codec.ts';
 import {
-  MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, landmarkModelAt, landmarkSearchAliases, obeliskMesh, raiseReflectingPool, repairLandmarkTile, routeLandmarkPick, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
+  MONUMENT, STONE, WHITE,
+  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, landmarkModelAt, landmarkSearchAliases, obeliskMesh, raiseReflectingPool, repairLandmarkTile, routeLandmarkPick, suppressLandmarkOverlaps, tilesKeptNear,
   type Built,
 } from '../web/src/engine/landmarks.ts';
 import { landmarkScore } from '../web/src/ui/search.ts';
@@ -51,32 +51,33 @@ describe('obelisk', () => {
 });
 
 describe('white house', () => {
-  const mesh = whiteHouseMesh(0, 0);
-  const south = -RESIDENCE.width / 2;
-  it('stands the residence above the wings', () => {
-    const roof = Math.max(...mesh.up);
-    expect(roof).toBeGreaterThan(RESIDENCE.height);
-    expect(roof).toBeLessThan(RESIDENCE.height + RESIDENCE.parapet + 0.2);
-    const west = mesh.up.filter((_, i) => mesh.east[i] < -RESIDENCE.length / 2 - 2);
-    const east = mesh.up.filter((_, i) => mesh.east[i] > RESIDENCE.length / 2 + 2);
-    expect(west.length).toBeGreaterThan(0);
-    expect(east.length).toBeGreaterThan(0);
-    expect(Math.max(...west)).toBeCloseTo(WINGS.height, 2);
-    expect(Math.max(...east)).toBeCloseTo(WINGS.height, 2);
-    expect(Math.max(...west)).toBeLessThan(RESIDENCE.height - 5);
-  });
-  it('puts six columns on a south portico', () => {
-    const xs: number[] = [];
-    for (let i = 0; i < mesh.east.length; i++) {
-      if (Math.abs(mesh.up[i] - PORTICO.columnTop) > 0.05) continue;
-      if (mesh.north[i] > south - 1) continue;
-      if (Math.abs(mesh.east[i]) > PORTICO.width / 2 + 0.2) continue;
-      xs.push(mesh.east[i]);
-    }
-    xs.sort((a, b) => a - b);
-    let groups = 0, prev = -1e9;
-    for (const x of xs) { if (x - prev > 1.2) groups++; prev = x; }
-    expect(groups).toBe(PORTICO.columns);
+  function vert(east: number, north: number, up: number): number[] {
+    return [Math.round(east * 16), Math.round(up * 16), Math.round(-north * 16), Math.round(up * 8)];
+  }
+  it('keeps the surveyed mesh, seats it on the lawn, and paints it white', () => {
+    // Eaves at 18 m, a ridge at 21 m, a chimney at 23 m. Wider than the old flat block.
+    const all = [vert(-45, -25, 0), vert(45, -25, 0), vert(45, 25, 18), vert(-45, 25, 18), vert(0, 0, 21), vert(12, 8, 23)];
+    const s = {
+      p: Int16Array.from(all.flat()),
+      a: new Uint8Array(all.length * 4),
+      i: Uint16Array.from([0, 1, 4, 2, 3, 5]),
+      info: Int16Array.from([
+        Math.round(-45 * 4), Math.round(-25 * 4), Math.round(45 * 4), Math.round(25 * 4), 0, Math.round(23 * 4), 1,
+      ]),
+    };
+    expect(repairLandmarkTile({ names: ['', 'white-house'] }, s, 0, 0, () => 17)).toBe(true);
+    expect(s.p.length / 4).toBe(all.length);
+    const ups = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4 + 1] / 16);
+    expect(Math.min(...ups)).toBeCloseTo(17, 0);
+    expect(Math.max(...ups)).toBeCloseTo(40, 0);
+    const ridge = ups.filter((z) => Math.abs(z - 38) < 0.2);
+    expect(ridge.length).toBe(1);
+    expect(s.a[4 * 4 + 3]).toBe(WHITE);
+    expect(s.a[0]).toBe(3);
+    const east = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4] / 16);
+    expect(Math.max(...east) - Math.min(...east)).toBeCloseTo(90, 0);
+    expect(s.info[4] / 4).toBeCloseTo(17, 0);
+    expect(s.info[5] / 4).toBeCloseTo(40, 0);
   });
 });
 
