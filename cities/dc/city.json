@@ -38,6 +38,15 @@
     "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
     "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
   },
+  "look": {
+    "ground": {
+      "land": "#d3ccb9", "park": "#8fb46a", "grass": "#9cbe72", "wood": "#6f9a56", "pitch": "#86b062", "cemetery": "#9bb67e",
+      "golf": "#93ba6c", "reserve": "#88ac68", "scrub": "#8ea46a", "aerodrome": "#a9bb88", "apron": "#b7b4ad", "taxiway": "#8f8e8b",
+      "pool": "#5fb8bf", "water": "#3f8a8c", "sidewalk": "#cfc8ba", "footpath": "#ddd3bf"
+    },
+    "water": ["#4b807d", "#306c6c", "#22545b"],
+    "grade": { "warm": [1.04, 1.0, 0.95], "sat": 1.12, "haze": 0.75 }
+  },
   "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus", "transit-art", "transit-ffx", "transit-metrobus"],
   "transit": [
     {
@@ -82,7 +91,7 @@
     ["Dupont", { "x": -712, "z": -2378, "dist": 1500, "az": 40, "tilt": 40 }],
     ["U Street", { "x": 321, "z": -3033, "dist": 1500, "az": 70, "tilt": 38 }],
     ["Union Station", { "x": 2498, "z": -846, "dist": 1800, "az": 95, "tilt": 30 }],
-    ["Reagan National", { "x": -434, "z": 4249, "dist": 3600, "az": 35, "tilt": 32 }],
+    ["Reagan National", { "x": -640, "z": 4060, "dist": 2600, "az": 70, "tilt": 34 }],
     ["The Anacostia", { "x": 3487, "z": 2495, "dist": 3800, "az": 320, "tilt": 30 }],
     ["Arlington and the Pentagon", { "x": -1750, "z": 1600, "dist": 4500, "az": 20, "tilt": 30 }],
     ["Whole city", { "x": 2000, "z": -1000, "dist": 54000, "az": 15, "tilt": 52 }]
@@ -127,7 +136,8 @@
     { "name": "White House", "x": -117, "z": -910, "r": 70, "h": 23, "credit": "OpenStreetMap contributors" },
     { "name": "Smithsonian Castle", "x": 792, "z": 146, "r": 90, "h": 44, "credit": "CyberCity3D" },
     { "name": "Washington National Cathedral", "x": -3077, "z": -4573, "r": 110, "h": 83, "credit": "CyberCity3D" },
-    { "name": "Library of Congress", "x": 2644, "z": 94, "r": 90, "h": 59, "credit": "CyberCity3D" }
+    { "name": "Library of Congress", "x": 2644, "z": 94, "r": 90, "h": 59, "credit": "CyberCity3D" },
+    { "name": "The Pentagon", "x": -1802, "z": 2052, "r": 250, "h": 25, "credit": "OpenStreetMap contributors" }
   ],
   "labels": {
     "water": [

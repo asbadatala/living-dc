@@ -80,11 +80,11 @@ describe('city.json', () => {
 });
 
 describe('landmarks.json manifest', () => {
-  it('is version 1 with nine unique landmarks', () => {
+  it('is version 1 with ten unique landmarks', () => {
     expect(manifest.v).toBe(1);
     const ids = manifest.landmarks.map((l) => l.id);
-    expect(ids.length).toBe(9);
-    expect(new Set(ids).size).toBe(9);
+    expect(ids.length).toBe(10);
+    expect(new Set(ids).size).toBe(10);
   });
 
   it('keeps every landmark inside city bounds with valid sources and cuts', () => {
@@ -100,7 +100,7 @@ describe('landmarks.json manifest', () => {
     }
   });
 
-  it('includes the nine planned landmark ids', () => {
+  it('includes the planned landmark ids', () => {
     const ids = new Set(manifest.landmarks.map((l) => l.id));
     for (const id of [
       'us-capitol',
@@ -112,6 +112,7 @@ describe('landmarks.json manifest', () => {
       'national-cathedral',
       'loc-jefferson',
       'union-station',
+      'pentagon',
     ]) {
       expect(ids.has(id)).toBe(true);
     }

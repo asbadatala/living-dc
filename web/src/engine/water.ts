@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { CITY } from '../../../shared/city.ts';
 
 const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying vec2 vL;
-uniform float uMode,uMaskLo,uInland; uniform sampler2D uShore,uReflTex; uniform vec4 uShoreBox; uniform vec2 uRes;
+uniform float uMode,uMaskLo,uInland; uniform vec3 uWater0,uWater1,uWater2; uniform sampler2D uShore,uReflTex; uniform vec4 uShoreBox; uniform vec2 uRes;
 
 // Surface slope from three drifting octaves of the shared noise.
 vec2 slope(vec2 p,float t){
@@ -20,8 +21,8 @@ void main(){
   vec2 sl=slope(vW.xz,uTime*.012)*chop*(.25+.75*fade)*1.7; vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
   float sd=uInland>.5?.12:texture(uShore,(vW.xz-uShoreBox.xy)/uShoreBox.zw).r;
 
-  // body: green-grey in the shallows, deepening to a cold Atlantic blue
-  vec3 wc=mix(vec3(.100,.200,.205),vec3(.040,.118,.150),smoothstep(0.,.13,sd)); wc=mix(wc,vec3(.020,.066,.104),smoothstep(.2,1.,sd));
+  // body: green-grey in the shallows, deepening to a cold Atlantic blue, unless the city's look says otherwise
+  vec3 wc=mix(uWater0,uWater1,smoothstep(0.,.13,sd)); wc=mix(wc,uWater2,smoothstep(.2,1.,sd));
   wc*=.94+.12*noise(vW.xz*.0006+uCloudOff*.3);
   float sh=shadowAt(vW,vec3(0.,1.,0.)); sh=mix(1.,sh,clamp(dot(uSunCol,vec3(.333))*.75-.1,0.,1.))*cloudShadow(vW); /* tower shadows leave the water as the sun does */
   vec3 c=wc*(uSunCol*(.22+.5*max(uSunDir.y,0.))*(.35+.65*sh)+uSkyCol*1.05);
@@ -57,9 +58,12 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 const VERT = COMMON_VERT + 'attribute vec4 pos4; varying vec3 vW; varying vec2 vL; void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; gl_Position=projectionMatrix*viewMatrix*w; }';
+/** Water body colours, linear: shallows, open, deep. A city's `look.water` replaces them. */
+const BODY = (CITY.look?.water?.map((h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); })) ?? [new THREE.Vector3(0.1, 0.2, 0.205), new THREE.Vector3(0.04, 0.118, 0.15), new THREE.Vector3(0.02, 0.066, 0.104)];
+const body = { uWater0: { value: BODY[0] }, uWater1: { value: BODY[1] }, uWater2: { value: BODY[2] } };
 export const shore = { uShore: { value: null as THREE.Texture | null }, uShoreBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
 export function waterMaterial(kind: 'sea' | 'inland' | 'far') {
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...shore, uInland: { value: kind === 'sea' ? 0 : 1 }, uMode: { value: kind === 'far' ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG });
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...shore, ...body, uInland: { value: kind === 'sea' ? 0 : 1 }, uMode: { value: kind === 'far' ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG });
   if (kind === 'sea') { m.polygonOffset = true; m.polygonOffsetFactor = 2.5; m.polygonOffsetUnits = 16; } else m.side = THREE.DoubleSide;
   return m;
 }

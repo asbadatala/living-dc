@@ -147,3 +147,89 @@ class SupremeCourtProofTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PentagonTest(unittest.TestCase):
+    """The Pentagon is one multipolygon (an outer ring, 42 inner rings) under 20 roof-ridge parts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.target = select_targets(["pentagon"])[0]
+        cls.features = load_xml(FIXTURES / "pentagon.osm", [cls.target])
+        cls.mesh = mesh_landmark(cls.features, cls.target)
+        cls.stats = summarise(cls.mesh)
+
+    def test_contract(self):
+        _expect_contract(self, self.mesh)
+
+    def test_body_is_kept_under_the_ridges(self):
+        chosen, _ = choose_features(self.features, self.target, keep_anchor=True)
+        rel = [f for f, _ in chosen if f.osm_type == "relation" and f.osm_id == 89605]
+        self.assertEqual(len(rel), 1)
+        self.assertEqual(len(chosen), 21)
+        bare, _ = choose_features(self.features, self.target)
+        self.assertFalse(any(f.osm_type == "relation" for f, _ in bare))
+
+    def test_five_sides_and_courtyard(self):
+        from landmarks_osm.build import _local_polys
+
+        rel = [f for f in self.features if f.osm_type == "relation"][0]
+        poly = _local_polys(rel)[0]
+        holes = sorted((type(poly)(h).area for h in poly.interiors), reverse=True)
+        self.assertEqual(len(holes), 42)
+        # The courtyard is about five acres (20,234 m²).
+        self.assertAlmostEqual(holes[0], 20234, delta=1500)
+        # Five sides of about 921 ft (281 m). The ring starts partway along one side, so join edges that run the same way.
+        c = np.asarray(poly.convex_hull.simplify(15).exterior.coords)
+        d = np.diff(c, axis=0)
+        ang = np.degrees(np.arctan2(d[:, 1], d[:, 0]))
+        sides = {}
+        for a, ln in zip(ang, np.hypot(d[:, 0], d[:, 1])):
+            k = next((k for k in sides if abs((a - k + 180) % 360 - 180) < 10), a)
+            sides[k] = sides.get(k, 0.0) + ln
+        self.assertEqual(len(sides), 5)
+        for ln in sides.values():
+            self.assertAlmostEqual(ln, 281, delta=8)
+
+    def test_size_and_height(self):
+        # About 921 ft (281 m) a side, so the bbox is about 450 m; 23 m walls, ridges to 25 m.
+        self.assertAlmostEqual(self.stats["dx_m"], 451, delta=6)
+        self.assertAlmostEqual(self.stats["dy_m"], 449, delta=6)
+        self.assertAlmostEqual(self.stats["max_z"], 25.0, places=2)
+        self.assertEqual(self.stats["min_z"], 0.0)
+        self.assertEqual(set(self.mesh.face_mats), {"stone"})
+
+    def test_pbf_window_reaches_the_outer_ring(self):
+        """The fixture is read whole. A region PBF keeps a way only when a node
+        sits in target_boxes. The outer ring is 196 m from the centre, past
+        radius 10 plus the 80 m pad, so the target has to name its own reach.
+        Widening radius_m instead would pull in every building within that
+        distance of the wall."""
+        import xml.etree.ElementTree as ET
+
+        from landmarks_osm.osmio import _bbox_contains, target_boxes
+
+        self.assertEqual(self.target.radius_m, 10)
+        self.assertGreaterEqual(self.target.reach_m, 280)
+        boxes = target_boxes([self.target])
+        root = ET.parse(FIXTURES / "pentagon.osm").getroot()
+        nodes = {
+            el.attrib["id"]: (float(el.attrib["lon"]), float(el.attrib["lat"]))
+            for el in root
+            if el.tag.split("}")[-1] == "node"
+        }
+        outer = []
+        for el in root:
+            if el.tag.split("}")[-1] != "relation" or el.attrib.get("id") != "89605":
+                continue
+            for child in el:
+                if child.tag.split("}")[-1] == "member" and child.attrib.get("role") == "outer":
+                    outer.append(child.attrib["ref"])
+        self.assertEqual(outer, ["8821713"])
+        coords = []
+        for el in root:
+            if el.tag.split("}")[-1] == "way" and el.attrib.get("id") == "8821713":
+                coords = [nodes[n.attrib["ref"]] for n in el if n.tag.split("}")[-1] == "nd"]
+        self.assertGreater(len(coords), 4)
+        for lon, lat in coords:
+            self.assertTrue(_bbox_contains(boxes, lon, lat), (lon, lat))

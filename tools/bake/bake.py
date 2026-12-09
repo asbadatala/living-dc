@@ -21,6 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+from blend import make_style, clear_of, seat
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -411,28 +412,40 @@ log('overture buildings', len(rows), 'osm buildings', len(OB), 'areas', len(HOOD
 _i3s_path = os.path.join(GEO, 'i3s', 'buildings.pkl')
 I3S = pickle.load(open(_i3s_path, 'rb')) if os.path.exists(_i3s_path) else None
 if I3S is not None: log('i3s meshes', sum(len(v) for v in I3S.values()), 'tiles', len(I3S))
+# Where the surveyed meshes stop (a state line, a river), Overture footprints are extruded as everywhere else.
+# A footprint within surveyGap metres of any surveyed mesh is left out, so the survey is never doubled.
+# Computed once over the whole city, so a footprint at a tile edge sees the meshes in the next tile too.
+SURVEY_FILL = I3S is not None and BAKE.get('surveyFill', True)
+SURVEY_GAP = float(BAKE.get('surveyGap', 0))
+def _hull(v):
+    h = shapely.convex_hull(shapely.multipoints(np.asarray(v[:, :2], dtype=np.float64)))
+    return h if getattr(h, 'geom_type', '') == 'Polygon' and h.area > 12 else None
+FILL = np.zeros(len(bg), bool)
+if SURVEY_FILL and len(bg):
+    hulls = [h for items in I3S.values() for _n, _k, v, f in items if len(v) >= 3 for h in [_hull(np.asarray(v))] if h is not None]
+    FILL = clear_of(bg, hulls, SURVEY_GAP)
+    log('survey fill: overture footprints clear of the survey', int(FILL.sum()), 'of', len(bg), 'gap', SURVEY_GAP, 'm')
+# what a surveyed mesh is, read from the footprints under it: the survey carries shape, not use
+BTREE = STRtree(bg) if I3S is not None and len(bg) else None
+# meshes modelled from zero that must be stood on the terrain: bake.json "seat", regexes on the mesh name
+SEAT = [re.compile(p, re.I) for p in BAKE.get('seat', [])]
 
 def hood_at(x, n):
     r = HTREE.query(shapely.points(x, n), predicate='within'); return HOODS[r[0]][0] if len(r) else ''
 
-def style(hood, h, area, cls, sub, rnd):
-    if cls in ('industrial', 'warehouse', 'factory', 'hangar', 'farm_auxiliary', 'barn', 'cowshed', 'shed') or sub == 'industrial' or sub == 'agricultural': return 'industrial'
-    if cls in ('church', 'cathedral', 'chapel', 'abbey', 'castle', 'civic', 'government', 'library', 'museum', 'courthouse', 'university', 'college', 'school', 'hospital', 'public', 'train_station') or sub in ('civic', 'religious', 'education', 'medical'):
-        return 'stone' if cls in ('church', 'cathedral', 'chapel', 'abbey', 'castle', 'courthouse', 'museum') else ('modern' if h > 16 and rnd < .4 else 'civic')
-    if h > 22: return 'modern' if rnd < .5 else ('glass' if rnd < .8 else 'stone')
-    if hood in TOWNS:
-        if area > 1200 and h < 13: return 'industrial' if rnd < .4 else 'modern'
-        if h > 11: return 'stone' if rnd < .45 else ('brick' if rnd < .75 else 'modern')
-        return 'wood' if rnd < .55 else ('stone' if rnd < .82 else 'brick')
-    if area > 900 and h < 11: return 'industrial' if rnd < .7 else 'concrete'
-    if h < 12 and area < 450: return 'wood' if rnd < .88 else 'stone'
-    return 'stone' if rnd < .5 else ('modern' if rnd < .8 else 'brick')
+# the material mix per kind of building; a city tunes it in bake.json "style" (see blend.py)
+style = make_style(BAKE.get('style'), TOWNS)
 
-# Named landmarks get their own materials (tints: 3 white steeple or tower, 9 white structure): bake.json "landmarks"
-LANDMARKS = [(re.compile(p, re.I), sty, tint) for p, sty, tint in BAKE.get('landmarks', [])]
+# Named landmarks get their own materials (tints: 3 white steeple or tower, 9 white structure): bake.json "landmarks",
+# [regex, style, tint] with an optional fourth item, the height in metres when the map gives none (an airport terminal)
+LANDMARKS = [(re.compile(e[0], re.I), e[1], e[2], (float(e[3]) if len(e) > 3 and e[3] is not None else None)) for e in BAKE.get('landmarks', [])]
 def landmark(nm):
-    for rx, sty, tint in LANDMARKS:
+    for rx, sty, tint, _h in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
+    return None
+def landmark_height(nm):
+    for rx, _s, _t, h in LANDMARKS:
+        if h is not None and rx.search(nm or ''): return h
     return None
 
 def rnd01(x, n): return (math.sin(x * 12.9898 + n * 78.233) * 43758.5453) % 1.0
@@ -477,6 +490,12 @@ OSM_TREES = collections.defaultdict(list)
 for x, y, lt, ht in L.get('tree', []):
     h = parse_num(ht) or (7.5 + rnd01(x, y) * 6.5)
     OSM_TREES[(int(x // TILE), int(y // TILE))].append((x, y, float(np.clip(h, 3.0, 26.0))))
+# a mapped row of street trees, one every 9 m along the line
+for g, ht in L.get('tree_row', []):
+    for s in np.arange(4.5, max(g.length, 0.1), 9.0):
+        pt = g.interpolate(float(s)); x, y = float(pt.x), float(pt.y)
+        h = parse_num(ht) or (7.5 + rnd01(x, y) * 6.5)
+        OSM_TREES[(int(x // TILE), int(y // TILE))].append((x, y, float(np.clip(h, 3.0, 26.0))))
 
 LIGHTS = collections.defaultdict(list)
 for x, y in L.get('lamp', []):
@@ -497,7 +516,39 @@ for g, cl, mat, w, br, lyr, one, nl, name, link, lit in ROADS:
 LIGHTS = {k: np.array(v[:1200]) for k, v in LIGHTS.items()}
 
 # Canopy areas for organic tree synthesis in woods, parks & nature reserves 
+# metres between scattered trees, by area class; a city may tighten or add classes in bake.json "canopy"
 CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'scrub': 42.0, 'cemetery': 38.0}
+for _c, _d in (BAKE.get('canopy') or {}).items():
+    if _c not in MAT or not (4 <= float(_d) <= 200): raise SystemExit(f'bake.json "canopy.{_c}": a ground class and 4 to 200 metres')
+    CANOPY_DENSITY[_c] = float(_d)
+TREE_CAP = int(BAKE.get('treeCap', 3200))
+
+def osm_facts(g):
+    """Name, type, height and floors from the OSM buildings under a footprint."""
+    osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
+    if OTREE is not None:
+        for j in OTREE.query(g, predicate='intersects'):
+            _, _, bt_, nm_, h_, fl_, _ = OB[j]
+            if nm_ and not osm_nm: osm_nm = nm_
+            if bt_ and bt_ != 'yes' and not osm_ty: osm_ty = bt_
+            if h_ and (osm_h is None or h_ > osm_h): osm_h = h_
+            if fl_ and (osm_fl is None or fl_ > osm_fl): osm_fl = fl_
+    return osm_nm, osm_ty, osm_h, osm_fl
+
+def survey_style(hull, x, n, h, r):
+    """Style a surveyed mesh the way a footprint is styled: by the use Overture and OSM give at that spot, its height and area."""
+    cls = sub = nm = ''; area = float(hull.area) if hull is not None else 0.0
+    if hull is not None and BTREE is not None:
+        hit = BTREE.query(shapely.points(x, n), predicate='within')
+        if not len(hit): hit = BTREE.query(hull, predicate='intersects')
+        if len(hit):
+            k = int(max(hit, key=lambda k: (BAREA[k], -k)))
+            _, _, _, _, sub, cls, _, nm, _ = rows[k]; cls, sub, nm = cls or '', sub or '', nm or ''
+    if hull is not None and (not cls or not nm):
+        onm, oty, _, _ = osm_facts(hull); cls = cls or oty; nm = nm or onm
+    lm = landmark(nm)
+    if lm: return lm[0]
+    return style(hood_at(x, n), h, area, cls, sub, r)
 
 def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
@@ -522,47 +573,46 @@ def building_tile(tx, ty):
         # tint 4 is plain warm stone with no window grid (see the building shader)
         for nm, kind, v, f in I3S.get((tx, ty), ()):
             if len(v) < 3 or len(f) < 1: continue
+            v = np.asarray(v)
+            is_lm = kind in ('osm', 'cc3d')
+            if is_lm and SEAT and any(rx.search(nm or '') for rx in SEAT):
+                lift = seat(float(np.min(v[:, 2])), float(height(v[:, 0], v[:, 1]).min()))
+                if lift: v = v.copy(); v[:, 2] += lift
             z0, top = float(np.min(v[:, 2])), float(np.max(v[:, 2]))
-            r = rnd01(float(np.mean(v[:, 0])), float(np.mean(v[:, 1])))
-            landmark = kind in ('osm', 'cc3d')
+            cx, cy = float(np.mean(v[:, 0])), float(np.mean(v[:, 1]))
+            r = rnd01(cx, cy)
+            hull = _hull(v)
             # A convex-hull extrusion is a flat-topped windowed box. That is what
             # replaced the Monument's pyramidion and the Lincoln colonnade at the
             # distances the Mall is viewed from. Landmarks keep their own mesh.
-            sty = STY['stone'] if landmark or top - z0 > 18 else STY['concrete']
-            tint = 4 if landmark else 0
+            if is_lm: sty = STY['stone']
+            else: sty = STY[survey_style(hull, cx, cy, top - z0, r)]
+            tint = 4 if is_lm else 0
             idx = np.asarray(f).reshape(-1)
-            B.add(np.asarray(v), z0, sty, r, idx, top, ox, on, tint)
+            B.add(v, z0, sty, r, idx, top, ox, on, tint)
             rec(float(np.min(v[:, 0])), float(np.min(v[:, 1])), float(np.max(v[:, 0])), float(np.max(v[:, 1])), z0, top, nm or '')
-            hull = shapely.convex_hull(shapely.multipoints(np.asarray(v[:, :2], dtype=np.float64)))
-            if getattr(hull, 'geom_type', '') == 'Polygon' and hull.area > 12:
+            if hull is not None:
                 bld_geoms.append(hull)
-                if landmark:
-                    M.add(np.asarray(v), z0, sty, r, idx, top, ox, on, tint)
-                    tall.append((np.asarray(v), z0, sty, r, idx, top, float(hull.area), tint))
+                if is_lm:
+                    M.add(v, z0, sty, r, idx, top, ox, on, tint)
+                    tall.append((v, z0, sty, r, idx, top, float(hull.area), tint))
                 else:
                     emit_mid(hull, z0, top, sty, r, 0)
-        ks = []
+        ks = [k for k in BYT.get((tx, ty), []) if FILL[k]]
     else:
         ks = BYT.get((tx, ty), [])
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
         bld_geoms.append(g)
-        osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
-        if OTREE is not None:
-            hits = OTREE.query(g, predicate='intersects')
-            for j in hits:
-                _, _, bt_, nm_, h_, fl_, _ = OB[j]
-                if nm_ and not osm_nm: osm_nm = nm_
-                if bt_ and bt_ != 'yes' and not osm_ty: osm_ty = bt_
-                if h_ and (osm_h is None or h_ > osm_h): osm_h = h_
-                if fl_ and (osm_fl is None or fl_ > osm_fl): osm_fl = fl_
+        osm_nm, osm_ty, osm_h, osm_fl = osm_facts(g)
         nm = name or osm_nm or ''
         bcls = cls or osm_ty or ''
         h = float(hgt) if (hgt and hgt > 2) else osm_h
         floors = fl or osm_fl
         if h is None and floors: h = float(floors) * 3.2 + 1.2
         hood = hood_at(x, n)
+        if h is None: h = landmark_height(nm)
         if h is None:
             if re.search(r'windmill|lighthouse', nm, re.I): h = 21.0
             elif re.search(r'cathedral|church|abbey', nm + ' ' + bcls, re.I): h = 19.0
@@ -640,8 +690,8 @@ def building_tile(tx, ty):
             for px, py in zip(gx_, gy_):
                 th = (8.5 if cls == 'wood' else 6.5 if cls != 'scrub' else 4.2) + rng.uniform(0, 6.5 if cls == 'wood' else 4.0)
                 pts_list.append((float(px - x0), float(py - n0), float(th)))
-                if len(pts_list) >= 3200: break
-            if len(pts_list) >= 3200: break
+                if len(pts_list) >= TREE_CAP: break
+            if len(pts_list) >= TREE_CAP: break
 
     pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 3), 'f4')
     tr = np.zeros((len(pts), 4), 'i2')

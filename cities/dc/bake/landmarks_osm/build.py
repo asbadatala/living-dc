@@ -160,7 +160,11 @@ def _default_roof_height(shape: str, poly, angle: float | None, tagged: float | 
     return max((width * 0.5) * np.tan(np.radians(30.0)), 0.5)
 
 
-def choose_features(features: list[Feature], target: Target) -> tuple[list[tuple[Feature, list]], object]:
+def choose_features(
+    features: list[Feature], target: Target, keep_anchor: bool = False
+) -> tuple[list[tuple[Feature, list]], object]:
+    """OSM parts for a target. When parts exist the outline they replace is dropped, unless ``keep_anchor``:
+    the Pentagon's parts are only the roof ridges, and the five rings below them are the outline itself."""
     prepared = []
     for feature in features:
         if _excluded(feature, target):
@@ -189,6 +193,8 @@ def choose_features(features: list[Feature], target: Target) -> tuple[list[tuple
         kept = []
         for feature, polys in buildings:
             if anchor is not None and feature.osm_type == anchor.osm_type and feature.osm_id == anchor.osm_id:
+                if keep_anchor:
+                    kept.append((feature, polys))
                 continue
             geom = unary_union(polys)
             if any(geom.contains(unary_union(pp).centroid) for _f, pp in parts):
@@ -206,8 +212,8 @@ def _load_spec(target: Target):
 
 
 def mesh_landmark(features: list[Feature], target: Target) -> LandmarkMesh:
-    chosen, _zone = choose_features(features, target)
     spec = _load_spec(target)
+    chosen, _zone = choose_features(features, target, keep_anchor=bool(spec and spec.get("keep_anchor")))
     extras = []
     if spec:
         from landmarks_osm.overrides import prepare
