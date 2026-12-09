@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { CITY } from '../../../shared/city.ts';
 
 const V_BODY = /* glsl */ `
-attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf;
+attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf; uniform vec4 uClear[16]; uniform float uClearN;
 float hh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
   vec4 I=inst*32767.; float r=hh(I.xyz*.01); float H=I.w*.1; vec3 p=position; float rad=min(H*(.30+.14*r),6.4); bool con=r>.86; if(!con) rad*=mix(.84,1.,uLeaf); vR=r; vY=position.y;
@@ -10,6 +11,8 @@ void main(){
   else { float w=.82+.36*hh(position*3.1+I.xyz*.01); p.xz*=w; p.y*=.92+.16*hh(position+I.zxy*.013); }
   float a=r*40.; p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; vec3 q=vec3(p.x*rad,p.y*H,p.z*rad); q.x+=sin(uTime*1.3+I.x*.02+I.z*.013)*.02*H*p.y*p.y; vLp=position;
   if(hh(I.zyx*.017)>uKeep) q*=0.;
+  ${'' /* ground a city keeps clear (city.json noTrees): a landmark's drive or forecourt */}
+  vec3 base=(modelMatrix*vec4(I.xyz*.0625,1.)).xyz; for(int i=0;i<16;i++){ if(float(i)>=uClearN) break; vec4 b=uClear[i]; if(base.x>b.x&&base.x<b.z&&-base.z<b.y&&-base.z>b.w) q*=0.; }
   vec4 w=modelMatrix*vec4(I.xyz*.0625+q,1.); vW=w.xyz; vN=normalize(vec3(p.x/max(rad*.4,.1),(position.y-.55)*1.6,p.z/max(rad*.4,.1)));
   gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG = COMMON_FRAG + /* glsl */ `
@@ -34,7 +37,8 @@ void main(){
   if(uXray>.01) c=mix(c,c*.25,uXray);
   gl_FragColor=vec4(fog(c,vW,cameraPosition),alpha);
 }`;
-export const treeUniforms = { uKeep: { value: 1 }, uA2C: { value: 1 } };
+const CLEAR = CITY.noTrees ?? [];
+export const treeUniforms = { uKeep: { value: 1 }, uA2C: { value: 1 }, uClear: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...(CLEAR[i] ?? [0, 0, 0, 0]))) }, uClearN: { value: CLEAR.length } };
 export const treeMaterial = new THREE.ShaderMaterial({ uniforms: { ...U, ...treeUniforms }, vertexShader: COMMON_VERT + V_BODY, fragmentShader: FRAG, alphaToCoverage: true });
 export const treeDepth = new THREE.ShaderMaterial({
   uniforms: { ...U, ...treeUniforms }, vertexShader: COMMON_VERT + V_BODY,

@@ -114,14 +114,14 @@ export class CameraRig {
   follow: (() => THREE.Vector3 | null) | null = null;
   onUser: (() => void) | null = null; onFollowLost: (() => void) | null = null;
   private fly: { a: Pose; b: Pose; t: number; T: number; hop: number } | null = null;
-  private ptr = new Map<number, { x: number; y: number }>(); private mode: 'pan' | 'rot' | null = null; private grab: THREE.Vector3 | null = null; private pinch = 0; private pinchAng = 0; private vel = { x: 0, z: 0 }; private moved = 0;
+  private ptr = new Map<number, { x: number; y: number }>(); private mode: 'pan' | 'rot' | null = null; private grab: THREE.Vector3 | null = null; private pinch = 0; private pinchAng = 0; private vel = { x: 0, z: 0 }; private moved = 0; private grabY = 0;
   private keys = new Set<string>(); drift = 0; private followBlend = 0; private touch = false;
   constructor(private el: HTMLElement, private groundAt: (r: THREE.Ray, o?: THREE.Vector3) => THREE.Vector3 | null, private h: (x: number, z: number) => number) {
     el.addEventListener('pointerdown', (e) => {
       try { el.setPointerCapture(e.pointerId); } catch { /* the gesture still tracks if capture is refused */ }
       this.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.moved = 0; this.vel.x = this.vel.z = 0;
       if (e.pointerType === 'touch') this.touch = true;
-      if (this.ptr.size === 1) { this.mode = e.button === 2 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button === 1 ? 'rot' : 'pan'; this.grab = this.rayGround(e.clientX, e.clientY); } else { this.mode = null; const [a, b] = [...this.ptr.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); this.pinchAng = Math.atan2(b.y - a.y, b.x - a.x); }
+      if (this.ptr.size === 1) { this.mode = e.button === 2 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button === 1 ? 'rot' : 'pan'; this.grab = this.rayGround(e.clientX, e.clientY); this.grabY = this.grab?.y ?? this.focusY; } else { this.mode = null; const [a, b] = [...this.ptr.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); this.pinchAng = Math.atan2(b.y - a.y, b.x - a.x); }
     });
     el.addEventListener('pointermove', (e) => {
       const p = this.ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; this.moved += Math.abs(dx) + Math.abs(dy);
@@ -133,20 +133,22 @@ export class CameraRig {
       if (this.moved < 4) return; p.x = e.clientX; p.y = e.clientY;
       if (this.mode === 'rot') { this.user(true); this.goal.az -= dx * 0.28; this.goal.tilt = clamp(this.goal.tilt + dy * 0.2, 12, 89); }
       else if (this.mode === 'pan') {
-        this.user(); const g = this.rayGround(e.clientX, e.clientY);
+        // measured on the level the drag started at: re-sampling the terrain under the cursor on every move made the
+        // map creep and jump back over hills, and more so on the LiDAR ground
+        this.user(); const g = this.rayLevel(e.clientX, e.clientY, this.grabY);
         if (g && this.grab) {
           const k = this.touch ? TOUCH_PAN : 1, mx = (this.grab.x - g.x) * k, mz = (this.grab.z - g.z) * k;
           this.goal.x += mx; this.goal.z += mz; this.pose.x += mx; this.pose.z += mz;
           this.vel.x = this.vel.x * 0.6 + mx * 0.4; this.vel.z = this.vel.z * 0.6 + mz * 0.4;
           // take a new grab after a reduced move, or the next event would make up the difference and undo the damping
-          this.keep(); this.pose.x = this.goal.x; this.pose.z = this.goal.z; this.grab = this.rayGround(e.clientX, e.clientY); this.place();
+          this.keep(); this.pose.x = this.goal.x; this.pose.z = this.goal.z; this.place(); this.grab = this.rayLevel(e.clientX, e.clientY, this.grabY);
         } else this.grab = g;
       }
     });
     const up = (e: PointerEvent) => {
       const fling = this.touch ? TOUCH_FLING : 7;
       if (this.ptr.delete(e.pointerId) && this.mode === 'pan' && this.moved > 4) { this.goal.x += this.vel.x * fling; this.goal.z += this.vel.z * fling; }
-      this.mode = null; if (this.ptr.size === 0) this.touch = false; else if (this.ptr.size === 1) { const [p] = this.ptr.values(); this.mode = 'pan'; this.grab = this.rayGround(p.x, p.y); }
+      this.mode = null; if (this.ptr.size === 0) this.touch = false; else if (this.ptr.size === 1) { const [p] = this.ptr.values(); this.mode = 'pan'; this.grab = this.rayGround(p.x, p.y); this.grabY = this.grab?.y ?? this.focusY; }
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => {
@@ -165,6 +167,8 @@ export class CameraRig {
   private keep() { const c = containFocus(this.goal.x, this.goal.z, this.goal.dist, this.goal.tilt, this.goal.az, this.cam.aspect || 1); this.goal.x = c.x; this.goal.z = c.z; this.goal.dist = c.dist; }
   ray(cx: number, cy: number) { const r = this.el.getBoundingClientRect(), v = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(v, this.cam); return rc.ray; }
   private rayGround(cx: number, cy: number) { return this.groundAt(this.ray(cx, cy), new THREE.Vector3()); }
+  /** Where the cursor's ray crosses the horizontal plane at height y, or null when it points at or above it. */
+  private rayLevel(cx: number, cy: number, y: number) { const r = this.ray(cx, cy); if (r.direction.y > -0.01) return null; const t = (y - r.origin.y) / r.direction.y; return t > 0 ? r.origin.clone().addScaledVector(r.direction, t) : null; }
   flyTo(p: Partial<Pose>, T?: number) {
     const a = { ...this.pose }, b = { ...this.goal, ...p }; b.az = a.az + ((((b.az - a.az) % 360) + 540) % 360) - 180;
     const c = containFocus(b.x, b.z, b.dist, b.tilt, b.az, this.cam.aspect || 1); b.x = c.x; b.z = c.z; b.dist = c.dist;
@@ -201,7 +205,9 @@ export class CameraRig {
     }
     const held = containFocus(p.x, p.z, p.dist, p.tilt, p.az, this.cam.aspect || 1); p.x = held.x; p.z = held.z; p.dist = held.dist;
     const gy = containFocus(g.x, g.z, g.dist, g.tilt, g.az, this.cam.aspect || 1); g.x = gy.x; g.z = gy.z; g.dist = gy.dist;
-    const fy = this.follow?.()?.y ?? Math.max(0, this.h(p.x, p.z)); this.focusY += (fy - this.focusY) * (1 - Math.exp(-dt * 4)); this.place();
+    // the height eases to the ground below, but not mid-drag: moving the camera up or down under a held cursor shifts the
+    // point being dragged, which read as the map shaking
+    const fy = this.follow?.()?.y ?? Math.max(0, this.h(p.x, p.z)); if (this.mode !== 'pan') this.focusY += (fy - this.focusY) * (1 - Math.exp(-dt * 4)); this.place();
   }
   resize(w: number, h: number) { this.cam.aspect = w / h; this.place(); }
 }

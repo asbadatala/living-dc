@@ -65,6 +65,11 @@ export interface City {
    * `r` is metres from (x, z). `credit` is the model maker, shown on the card.
    */
   models?: { name: string; x: number; z: number; r: number; h: number; credit: string }[];
+  /**
+   * Ground kept clear of trees, as [west, north, east, south] boxes in the bake frame (metres east and north of the
+   * centre). For a landmark's drive or forecourt the tree scatter filled with trees that stand nowhere near it.
+   */
+  noTrees?: [w: number, n: number, e: number, s: number][];
   labels?: {
     /** names drawn on water and other open ground: [name, x, z, most kilometres of camera distance it shows at] */
     water?: [string, number, number, number][];
@@ -285,6 +290,7 @@ export function check(c: any, id: string): City {
     if (!Array.isArray(c.airports)) bad('"airports" is a list');
     for (const a of c.airports) if (typeof a?.name !== 'string' || !a.name || typeof a.iata !== 'string' || !a.iata || typeof a.icao !== 'string' || !a.icao || !num(a.lat, -90, 90) || !num(a.lon, -180, 180) || (a.aliases !== undefined && (!Array.isArray(a.aliases) || a.aliases.some((x: unknown) => typeof x !== 'string' || !x)))) bad('"airports" entries need name, iata, icao, lat and lon');
   }
+  if (c.noTrees !== undefined && (!Array.isArray(c.noTrees) || c.noTrees.length > 16 || c.noTrees.some((b: unknown) => !Array.isArray(b) || b.length !== 4 || !b.every((v) => num(v, -2e5, 2e5)) || !((b as number[])[0] < (b as number[])[2] && (b as number[])[3] < (b as number[])[1])))) bad('"noTrees" is at most 16 [west, north, east, south] boxes in metres, west < east and south < north');
   if (c.models !== undefined) {
     if (!Array.isArray(c.models)) bad('"models" is a list');
     for (const m of c.models) if (typeof m?.name !== 'string' || !m.name || !num(m.x, -2e5, 2e5) || !num(m.z, -2e5, 2e5) || !num(m.r, 1, 500) || !num(m.h, 1, 500) || typeof m.credit !== 'string' || !m.credit) bad('"models" entries need name, x, z, r, h and credit');

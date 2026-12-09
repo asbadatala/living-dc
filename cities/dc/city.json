@@ -143,6 +143,7 @@
     ["Trinidad", 4405, 1797],
     ["Woodley Park", -1531, 3963]
   ],
+  "noTrees": [[-184, 938, -90, 884], [-132, 950, -102, 936]],
   "models": [
     { "name": "U.S. Capitol", "x": 2268, "z": -45, "r": 150, "h": 88, "credit": "OpenStreetMap contributors" },
     { "name": "Washington Monument", "x": -7, "z": -1, "r": 40, "h": 169.164, "credit": "OpenStreetMap contributors" },
