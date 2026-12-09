@@ -81,6 +81,17 @@ DC loaded 21 feeds against Boston's 166. Only 11 were engine feeds; the rest wer
 - **Checked live as DC.** Every keyless moved feed was polled once with `CITY=dc`. Results: 13 USGS gauges, 3 airport weather stations, 22 rain gauges, 214 EV sites, 5 seismographs, 3 weather balloons, 5 data centres, 6 flight restrictions, 7 phenology sites, 11 OpenStreetMap edits; the rest answered with nothing current. ODIN reported its own data as stale for Boston and DC alike. PhenoCam has no active camera inside DC's bounds.
 - `tests/shared-feeds.test.ts` keeps every engine feed with an engine record and keeps Boston's values out of shared code.
 
+## LiDAR trees, ground and heights for DC (Dec 9, 2026)
+
+Boston places its trees, its ground and many building heights from USGS 3DEP LiDAR. DC used OSM tree points plus scatter in parks (340,951 trees in pack `180f764ab0`) and a coarser free elevation model. The 2014 National Capital Region survey covers about 99% of the District on Planetary Computer, and with Fairfax County 2018 it covers all of DC's bounds: 29 tiles per collection.
+
+- `tools/bake/fetch_hag.py` and `tools/bake/rasters.py` are now generic: the window comes from the bake frame, STAC paging is followed, the surveys come from `bake.json` `lidar.projects`, and `LIDAR_ITEMS_SHA256` in `cities/dc/bake/sources.env` pins the item list.
+- **Ground.** `rasters.py` writes `dtm10.npy`; `fill_dtm.py` already keeps it where the survey reaches.
+- **Trees.** Where the LiDAR covers a whole tile, its trees are the canopy's local maxima (Boston's method: σ 0.8, a 10 m window, 3.4 to 34 m, at most 5,200 a tile). Mapped OSM trees stay, and a peak within 3 m of one is dropped. Tiles the survey misses keep the scatter.
+- **Heights.** A footprint with no Overture or OSM height takes the 92nd (small) or 80th (large) percentile of the LiDAR inside it, before the floors and type guesses. This mostly lifts the Virginia footprints the fill added.
+- **Boston keeps its own copies.** The shared fetch finds two more tiles in Boston's frame than its fixed box, and Boston has its own bake.py, so switching it would move its output.
+- **Not done:** LiDAR bridge decks. The survey is twelve years old; current footprints mask most trees that stood on lots built since.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
