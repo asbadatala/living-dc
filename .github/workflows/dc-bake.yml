@@ -57,6 +57,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq osmium-tool
           osmium --version | head -1
+          # the audit reads the tiles with numpy, before the bake's own venv exists
+          python3 -m pip install -q numpy
           npm ci
 
       - name: Fetch the published pack as the audit baseline
