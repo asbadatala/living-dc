@@ -7,7 +7,7 @@ import { WMATA_PER_DAY, WMATA_PER_SEC, WmataBudget, chargeWmata, wmataCallLog } 
 import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 import metro from '../static/metrorail.json';
 import rail from '../adapters/transit/metrorail.ts';
-import { lineOf, namedStation, trainsFromFeeds, type LineGeom } from '../adapters/transit/_rail.ts';
+import { lineOf, namedStation, parseCircuits, parseRoutes, parseStations, placeCircuits, trainsFromFeeds, type LineGeom } from '../adapters/transit/_rail.ts';
 import { placeName, railCard } from '../../../web/src/ui/rail-card.ts';
 
 function nearest(lines: number[][][], lat: number, lon: number) {
@@ -136,6 +136,40 @@ describe('Metrorail train positions', () => {
     expect(rows[0].props.line).toBe('Blue Line');
     expect(nearest(blue.lines, rows[0].lat, rows[0].lon)).toBeLessThan(8);
     expect(nearest(silver.lines, rows[0].lat, rows[0].lon)).toBeGreaterThan(1000);
+  });
+
+  it('places Blue circuit 2575 within 300 m of Downtown Largo', () => {
+    const blue = metro.routes.find((r) => r.id === 'B')!;
+    const bpts = blue.lines[0];
+    const downtownLargo = { lat: 38.900759, lon: -76.843341 };
+    const geom: LineGeom[] = [{ id: 'B', pts: bpts.map((p) => [p[0], p[1]] as [number, number]) }];
+    const trackCircuits = [
+      { SeqNum: 50, CircuitId: 100, StationCode: 'G01' },
+      { SeqNum: 426, CircuitId: 2926, StationCode: 'G05' },
+      { SeqNum: 427, CircuitId: 2575, StationCode: null },
+    ];
+    const body = {
+      stations: {
+        Stations: [
+          { Code: 'G05', Name: 'DOWNTOWN LARGO', Lat: downtownLargo.lat, Lon: downtownLargo.lon },
+          { Code: 'G01', Name: 'BENNING RD', Lat: toLat(bpts[6][1]), Lon: toLon(bpts[6][0]) },
+        ],
+      },
+      routes: { StandardRoutes: [{ LineCode: 'BL', TrackNum: 2, TrackCircuits: trackCircuits }] },
+      circuits: {
+        TrackCircuits: [
+          { CircuitId: 2575, Neighbors: [{ NeighborType: 'Left', CircuitIds: [2926] }] },
+          { CircuitId: 2926, Neighbors: [{ NeighborType: 'Right', CircuitIds: [2575] }] },
+        ],
+      },
+    };
+    const { coords } = parseStations(body.stations);
+    const placed = placeCircuits(parseRoutes(body.routes), parseCircuits(body.circuits), coords, geom);
+    const spot = placed.byLine.get('B:2575');
+    expect(spot).toBeDefined();
+    const distToLargo = Math.hypot(toX(spot!.lon) - toX(downtownLargo.lon), toZ(spot!.lat) - toZ(downtownLargo.lat));
+    expect(distToLargo).toBeLessThan(300);
+    expect(nearest(blue.lines, spot!.lat, spot!.lon)).toBeLessThan(300);
   });
 
   it('places a crossover circuit from the neighbor graph on the same line', () => {
