@@ -184,7 +184,7 @@
     "layerNotes": { "311": "by ward", "safety": "by ward" },
     "omitLayers": [
       "commuter", "transitalerts", "groundwater", "marine", "cameras",
-      "roads", "speed", "construction", "ev", "counters",
+      "roads", "construction", "ev", "counters",
       "sports", "stage", "culture", "community", "venues", "art",
       "dev", "meetings", "outages", "infra"
     ],

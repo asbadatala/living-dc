@@ -81,6 +81,14 @@ DC loaded 21 feeds against Boston's 166. Only 11 were engine feeds; the rest wer
 - **Checked live as DC.** Every keyless moved feed was polled once with `CITY=dc`. Results: 13 USGS gauges, 3 airport weather stations, 22 rain gauges, 214 EV sites, 5 seismographs, 3 weather balloons, 5 data centres, 6 flight restrictions, 7 phenology sites, 11 OpenStreetMap edits; the rest answered with nothing current. ODIN reported its own data as stale for Boston and DC alike. PhenoCam has no active camera inside DC's bounds.
 - `tests/shared-feeds.test.ts` keeps every engine feed with an engine record and keeps Boston's values out of shared code.
 
+## Road speeds as glowing ribbons (Dec 9, 2026)
+
+The TomTom and HERE flow feeds are shared (see "Feeds that work anywhere"), but DC listed "speed" in `omitLayers`, so it drew no speeds even with a key. Speeds were also 1-pixel GL lines floating 2.5 m above the ground, hard to see at the 20° lens.
+
+- DC now offers "Observed road speeds". The row stays hidden while it has no data, until `TOMTOM_API_KEY` (or `HERE_API_KEY`) is set on the server.
+- `web/src/live/ribbon.ts` draws a path as a quad strip widened in the vertex shader: 3.2 pixels plus 2.2 m, so it reads at a distance and keeps the road's shape up close. It has a soft edge, flow dashes whose speed follows the ratio to free flow, and a glow after dark.
+- Colours: green above 85% of free flow, amber above 60%, orange above 35%, red below.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
