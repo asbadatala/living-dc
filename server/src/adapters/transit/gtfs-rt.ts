@@ -1,7 +1,8 @@
-import { defineAdapter, type AdapterContext } from '../../core/adapter.ts';
+import { defineAdapter, HttpError, type AdapterContext } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { gtfsBundle, stopDirectoryNames, stripMetrobusTripCode, stripRoutePrefix, transitLabel, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
+import { chargeWmata, wmataBudget, wmataCallLog } from './_wmata-budget.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -155,6 +156,15 @@ export default (CITY.transit ?? []).map((f) => {
       }
       skipped = false;
       const headers = auth.headers, now = Date.now();
+      // Vehicles and trip updates are the steady WMATA calls. Rail uses the same counter.
+      if (f.vehicles.startsWith('https://api.wmata.com/')) {
+        try { chargeWmata(f.trips ? 2 : 1, f.vehicles); }
+        catch (e) {
+          if (e instanceof HttpError && e.status === 429) ctx.log(`${wmataCallLog(wmataBudget.day)}; waiting ${Math.round((e.retryAfterMs ?? 0) / 1000)}s`);
+          throw e;
+        }
+        if (wmataBudget.day % 120 === 0) ctx.log(wmataCallLog(wmataBudget.day));
+      }
       const d = vehiclePositions(await ctx.buffer(f.vehicles, { timeoutMs: 12e3, headers }));
       let idx = indexTrips([]);
       if (f.trips) {

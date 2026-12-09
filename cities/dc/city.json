@@ -141,12 +141,12 @@
   "text": {
     "picture": "The National Mall, the Capitol and the Potomac in Washington, DC, as a 3D miniature",
     "bikeshare": "Capital Bikeshare",
-    "welcome": "Planes, boats, and ART and Fairfax Connector buses are live. Metrobus is included when its feed is on. Metro lines and stations are the map; trains are not moving, because that live feed is off. ",
-    "welcomeCoda": "{tap} a plane, a boat, a bus, or a building.",
+    "welcome": "Planes, boats, and ART and Fairfax Connector buses are live. Metrobus is included when its feed is on. Metrorail trains move along the colored lines when WMATA reports them. ",
+    "welcomeCoda": "{tap} a plane, a boat, a bus, a train, or a building.",
     "simulated": "",
     "trafficNote": "ambient traffic simulated",
     "legendSim": "ambient traffic, lit windows, some street lamps",
-    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead, boats on the rivers, and ART and Fairfax Connector buses are real and moving where they were last reported. Metrobus is included when its feed is on. Data: WMATA. Arrival times are estimates and may change. Metro lines and stations are the published map. Trains are not live: that feed is off. The sun, tide and weather follow the real ones.",
+    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead, boats on the rivers, and ART and Fairfax Connector buses are real and moving where they were last reported. Metrobus is included when its feed is on. Data: WMATA. Arrival times are estimates and may change. Metrorail trains follow the colored lines where WMATA last reported them. The sun, tide and weather follow the real ones.",
     "layers": {
       "rail": "Metrorail and the DC Streetcar",
       "bus": "ART, Fairfax Connector and Metrobus",
@@ -177,7 +177,7 @@
       ". Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
       ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only). Buses: ",
       ["Arlington Transit", "https://www.arlingtontransit.com/"], " and ", ["Fairfax Connector", "https://www.fairfaxcounty.gov/connector/"],
-      ". Data: WMATA. Times are estimates and may change."
+      ". Data: WMATA. Times are estimates and may change. Trains follow the published lines and are not for navigation."
     ],
     "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."
   },

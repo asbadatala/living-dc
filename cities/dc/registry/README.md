@@ -2,4 +2,4 @@
 
 One JSON file per domain (`transit.json`, `env.json`, …). Each record describes a source the server may load.
 
-WMATA records are **disabled stubs** for V1 (no adapter). Stream (d) adds integrated feeds with matching adapters under `adapters/`.
+Metrorail train positions are the `wmata-rail` adapter. They run when `WMATA_API_KEY` is set on the server and are not stored. The `wmata-bus` record stays a stub; Metrobus is `transit-metrobus`.

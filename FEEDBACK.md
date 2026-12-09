@@ -25,3 +25,7 @@ Visual pass on localhost:8787 at `9aa066c`, desktop, phones, tablet, and softwar
 21. Five console 404s on every load: `/city/future/meta.json`, `/city/tours/tours.json`, `/city/past/maps.json`, `/city/o/meta.json`, `/city/years/meta.json`.
 22. Pinned tile pack `fc30754c6b` has no GitHub release asset (404). A rebake gives a different checksum (`20fceca11f`). Open-Meteo 429 and Celestrak fetch fails; DuckDB extensions must install over https.
 23. Credits should link USGS, NOAA, Overture, Lyft/GBFS, DC Buildings and the CC BY 4.0 license.
+
+## Queued
+
+Trains and buses jump between updates, by as much as about 900 m, because nothing tweens between positions. A follow-up could glide markers between snapshots.

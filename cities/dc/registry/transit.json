@@ -21,23 +21,27 @@
   },
   {
     "id": "wmata-rail",
-    "name": "WMATA Metrorail vehicle positions",
+    "name": "WMATA Metrorail train positions",
     "provider": "Washington Metropolitan Area Transit Authority",
     "category": "transit",
     "docs": "https://developer.wmata.com/",
-    "endpoint": "https://api.wmata.com/gtfs/rail-gtfsrt-vehiclepositions.pb",
-    "dataType": "GTFS-realtime vehicle positions",
-    "coverage": "Metrorail",
-    "auth": "API key required",
+    "endpoint": "https://api.wmata.com/TrainPositions/TrainPositions?contentType=json",
+    "dataType": "WMATA Train Positions JSON, with Standard Routes and Track Circuits",
+    "coverage": "Metrorail trains on the six lines drawn in the city",
+    "auth": "API key in the server env, sent as the api_key header",
     "pricing": "free developer tier",
-    "rateLimit": "per WMATA developer agreement",
-    "updateFrequency": "seconds",
+    "rateLimit": "Shared process budget of 4 calls a second and 36,000 a day. Train positions about every 12 seconds. Routes, circuits, and the station list are cached for hours.",
+    "updateFrequency": "12 seconds",
     "observedLatency": null,
-    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019); static GTFS CC BY 4.0",
+    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019). Positions are not stored and are not for navigation.",
     "class": "live",
-    "status": "unavailable",
-    "limitations": "Disabled in V1: no adapter and no WMATA §8(b) written authorization yet. History must never be stored for WMATA when enabled.",
-    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-09",
+      "result": "Parsing is covered by synthetic Train Positions, Standard Routes, and Track Circuits payloads. The live feed is not called from tests. The feed is skipped when its env var is unset."
+    },
+    "limitations": "Requires a server env var. Skipped, with one log line and no request, when that var is missing. Trains are placed on the baked line from track circuits. Non-revenue trains with no line, or line NO, are omitted. Positions are excluded from replay history. No WMATA logo and no implied endorsement.",
+    "adapter": "metrorail"
   },
   {
     "id": "wmata-bus",
@@ -56,7 +60,7 @@
     "license": "WMATA Transit Data Terms of Use (Nov 19, 2019)",
     "class": "live",
     "status": "unavailable",
-    "limitations": "Disabled in V1 alongside wmata-rail.",
+    "limitations": "Metrobus runs as transit-metrobus. This GTFS-RT stub stays off.",
     "adapter": "server/src/adapters/transit/gtfs-rt.ts"
   },
   {

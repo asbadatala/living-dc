@@ -32,7 +32,8 @@ describe('live feed configuration', () => {
     expect(CITY.text?.about).toMatch(/Fairfax Connector/);
     expect(CITY.text?.about).toMatch(/Data: WMATA/);
     expect(CITY.text?.about).toMatch(/estimates and may change/i);
-    expect(CITY.text?.about).toMatch(/feed is off/i);
+    expect(CITY.text?.about).toMatch(/trains follow the colored lines/i);
+    expect(CITY.text?.about).not.toMatch(/feed is off/i);
     expect(CITY.text?.credits?.flat().join(' ')).toMatch(/Arlington Transit/);
     expect(CITY.text?.credits?.flat().join(' ')).toMatch(/Data: WMATA/);
     expect(CITY.text?.standing).toMatch(/not affiliated with or endorsed by WMATA/i);
@@ -59,8 +60,10 @@ describe('live feed configuration', () => {
     }
   });
 
-  it('keeps WMATA stubs unavailable', () => {
-    const reg = JSON.parse(readFileSync(join(ROOT, 'cities/dc/registry/transit.json'), 'utf8')) as { id: string; status: string }[];
-    for (const id of ['wmata-rail', 'wmata-bus']) expect(reg.find((r) => r.id === id)?.status).toBe('unavailable');
+  it('keeps the rail feed behind the server key and the bus stub off', () => {
+    const reg = JSON.parse(readFileSync(join(ROOT, 'cities/dc/registry/transit.json'), 'utf8')) as { id: string; status: string; endpoint: string }[];
+    expect(reg.find((r) => r.id === 'wmata-rail')?.status).toBe('integrated');
+    expect(reg.find((r) => r.id === 'wmata-rail')?.endpoint).toBe('https://api.wmata.com/TrainPositions/TrainPositions?contentType=json');
+    expect(reg.find((r) => r.id === 'wmata-bus')?.status).toBe('unavailable');
   });
 });
