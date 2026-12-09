@@ -32,7 +32,7 @@ For keys, see [.env.example](../../.env.example). For licence wording, see [DATA
 | …waiting for a key | 16 |
 | …waiting for permission | 1 (Amtrak) |
 | …off by design | 1 (the WMATA bus GTFS-realtime stub) |
-| Keys set in this Mac's `.env` | `TOMTOM_API_KEY`, `NPS_API_KEY` |
+| Keys set in this Mac's `.env` | `TOMTOM_API_KEY`, `NPS_API_KEY`, `WMATA_API_KEY` |
 
 ---
 
@@ -85,8 +85,8 @@ The search entry for **Washington Dulles (IAD)** comes from [OurAirports](https:
 
 | Source | Provider | What it provides | Status | Shown in DC | Scope | Notes |
 |---|---|---|---|---|---|---|
-| Metrorail trains | WMATA | Live train positions on the Metrorail lines | ✅ code on; 🔑 `WMATA_API_KEY` for data | Layer: Metrorail and the DC Streetcar | DC | Free WMATA developer key. Skipped with no request while the key is unset (it is unset now). Positions not stored |
-| Metrobus | WMATA | Live Metrobus positions | ✅ code on; 🔑 `WMATA_API_KEY` for data | Layer: ART, Fairfax Connector and Metrobus | DC | Same key |
+| Metrorail trains | WMATA | Live train positions on the Metrorail lines | ✅ code on; 🔑 `WMATA_API_KEY` for data **(set on this Mac)** | Layer: Metrorail and the DC Streetcar | DC | Free WMATA developer key. Skipped with no request while the key is unset. 71 trains on all six lines on Dec 9. Positions not stored |
+| Metrobus | WMATA | Live Metrobus positions | ✅ code on; 🔑 `WMATA_API_KEY` for data **(set on this Mac)** | Layer: ART, Fairfax Connector and Metrobus | DC | Same key. 677 buses on Dec 9. Both WMATA feeds share one call budget; at start-up they can trip WMATA's per-second limit once (HTTP 429) and recover on the next poll |
 | WMATA bus GTFS-realtime | WMATA | Metrobus by another route | ⛔ | | DC | A stub, replaced by Metrobus above |
 | Arlington Transit (ART) | Arlington County | Live ART buses | ✅ | Layer: ART, Fairfax Connector and Metrobus | DC | 44 buses on Dec 9 |
 | Fairfax Connector | Fairfax County | Live Connector buses | ✅ | Layer: ART, Fairfax Connector and Metrobus | DC | Only the part inside the map |
@@ -199,6 +199,6 @@ These change what DC looks like. Everything else is optional.
 | `TOMTOM_API_KEY` | Live traffic ribbons | developer.tomtom.com | Free tier. **Set on this Mac** |
 | `NPS_API_KEY` | Park events on the Mall | nps.gov developer signup | Free. **Set on this Mac** |
 | `TICKETMASTER_API_KEY` | Concerts and games at DC venues, with light beams | developer.ticketmaster.com | Free |
-| `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free |
+| `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free. **Set on this Mac** |
 
 The server will need its own `.env` with the same keys: the deploy does not copy `.env`.
