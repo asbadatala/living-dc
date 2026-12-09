@@ -49,6 +49,8 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 | Source | Licence / terms | Notes |
 |--------|-----------------|-------|
 | Capital Bikeshare GBFS | [Data License Agreement](https://www.capitalbikeshare.com/data-license-agreement) | Station display with attribution; no standalone redistribution; excluded from SQLite history via `noHistory`. |
+| Arlington Transit (ART) GTFS and GTFS-realtime | Published for developer use by [Arlington Transit](https://www.arlingtontransit.com/about/performance/) | Live positions and the next stops, attributed to ART. Times are estimates and may change. The static zip is fetched at bake and at server start and is not committed. Excluded from replay history via `noHistory`. |
+| Fairfax Connector GTFS and GTFS-realtime | [Fairfax County Connector developer terms](https://www.fairfaxcounty.gov/connector/bustracker/data) | Live positions and the next stops, attributed to Fairfax Connector. Times are estimates and may change. The static zip is not committed. Excluded from replay history via `noHistory`. |
 | adsb.fi | Personal, non-commercial use | Default aircraft provider; cite and link adsb.fi. |
 | adsb.lol | ODbL 1.0 | Fallback aircraft provider (`AIRCRAFT_PROVIDER=adsb.lol`). |
 | Open Waters AIS | Personal-use terms | Optional `OPENWATERS_TOKEN`; same pattern as Living Boston. |

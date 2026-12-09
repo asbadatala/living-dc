@@ -58,8 +58,112 @@ export function unzip(buf: Buffer, names: string[]): Record<string, string> {
 }
 
 export interface GtfsRoute { name: string; color?: string; /** route_short_name, the number or letter riders use */ short?: string; /** GTFS route_type */ type?: number }
-export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
-  const f = unzip(zip, ['routes.txt']), out: Record<string, GtfsRoute> = {};
-  for (const r of csv(f['routes.txt'] ?? '')) out[r.route_id] = { name: r.route_long_name || r.route_short_name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
+function routesFrom(text: string): Record<string, GtfsRoute> {
+  const out: Record<string, GtfsRoute> = {};
+  for (const r of csv(text)) {
+    const raw = r.route_long_name || r.route_short_name || '';
+    const name = raw ? transitLabel(raw) || raw : '';
+    out[r.route_id] = { name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
+  }
   return out;
+}
+export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
+  return routesFrom(unzip(zip, ['routes.txt'])['routes.txt'] ?? '');
+}
+
+const SIDE = /^(FS|NS|MB|EB|WB|NB|SB)$/i;
+const QUAD = /^(NW|NE|SW|SE)$/i;
+
+/**
+ * A GTFS name as a rider would read it. Headsigns and stops are stored in capitals, with the side of the
+ * street glued on (FS, NS, MB, EB, WB, NB, SB, BAY J). That comes off here, once, before anything is shown.
+ */
+export function transitLabel(raw: string): string {
+  if (raw === 'Out of service / no trip') return raw;
+  const words: string[] = [];
+  for (const tok of raw.replace(/[@+]/g, ' & ').replace(/\bBAY\s+[A-Z0-9]+\b/gi, ' ').split(/[\s,]+/)) {
+    const trimmed = tok.trim();
+    if (trimmed === '-' || trimmed === '–' || trimmed === '—') { if (words.at(-1) !== '–') words.push('–'); continue; }
+    const bare = trimmed.replace(/^[^A-Za-z0-9&]+|[^A-Za-z0-9&]+$/g, '');
+    if (!bare || SIDE.test(bare)) continue;
+    if (bare === '&' || /^AT$/i.test(bare)) { if (words.at(-1) !== '&') words.push('&'); continue; }
+    words.push(labelWord(bare));
+  }
+  while (words[0] === '&' || words[0] === '–') words.shift();
+  while (words.at(-1) === '&' || words.at(-1) === '–') words.pop();
+  return words.join(' ');
+}
+
+/**
+ * A headsign often repeats the route number ("699 Monument Dr"). The number is already the card's
+ * headline, so it comes off here. A headsign that is only the number stays, so the row is not blank.
+ */
+export function stripRoutePrefix(headsign: string, short?: string): string {
+  const s = (short ?? '').trim();
+  if (!s || !headsign || headsign === 'Out of service / no trip') return headsign;
+  const esc = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^${esc}(?:\\s*[–—-]\\s*|\\s+)`, 'i').exec(headsign);
+  if (!m) return headsign;
+  const rest = headsign.slice(m[0].length).trim();
+  return rest || headsign;
+}
+
+function labelWord(w: string): string {
+  // "D.C." and "U.S." stay initials. A trailing period is restored so the token reads as a name.
+  if (/^(?:[A-Za-z]\.)+[A-Za-z]?$/.test(w)) return w.replace(/[A-Za-z]/g, (c) => c.toUpperCase()).replace(/\.$/, '') + '.';
+  if (QUAD.test(w) || /^[NSEW]$/i.test(w)) return w.toUpperCase();
+  const ord = /^(\d+)(st|nd|rd|th)$/i.exec(w);
+  if (ord) return ord[1] + ord[2].toLowerCase();
+  if (/[a-z]/.test(w) && /[A-Z]/.test(w)) return w;
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
+export interface GtfsTrip { /** trip_headsign */ headsign?: string; route?: string; shape?: string; /** direction_id */ dir?: number }
+/** trips.txt: headsign, route, shape and direction, keyed by trip_id. In memory only. */
+export function gtfsTrips(text: string): Record<string, GtfsTrip> {
+  const out: Record<string, GtfsTrip> = {};
+  for (const r of csv(text)) {
+    if (!r.trip_id) continue;
+    const d = r.direction_id;
+    const head = r.trip_headsign ? transitLabel(r.trip_headsign) : '';
+    out[r.trip_id] = { headsign: head || undefined, route: r.route_id || undefined, shape: r.shape_id || undefined, dir: d === '' || d == null ? undefined : +d };
+  }
+  return out;
+}
+/** stops.txt names, keyed by stop_id and, when it differs, by stop_code. A realtime feed may use either. */
+export function gtfsStops(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of csv(text)) {
+    if (!r.stop_name) continue;
+    const name = transitLabel(r.stop_name) || r.stop_name;
+    if (r.stop_id) out[r.stop_id] = name;
+    const code = (r.stop_code ?? '').trim();
+    if (code && code !== r.stop_id) out[code] = name;
+  }
+  return out;
+}
+/** routes, trips and stops from one static GTFS zip. Kept in memory by the caller; nothing is written. */
+export function gtfsBundle(zip: Buffer): { routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> } {
+  const f = unzip(zip, ['routes.txt', 'trips.txt', 'stops.txt']);
+  return { routes: routesFrom(f['routes.txt'] ?? ''), trips: gtfsTrips(f['trips.txt'] ?? ''), stops: gtfsStops(f['stops.txt'] ?? '') };
+}
+
+export interface RtStop { stop?: string; seq?: number; /** epoch ms, departure or arrival */ t?: number; skip?: boolean }
+export interface RtTrip { trip?: string; route?: string; dir?: number; vehicle?: string; stops: RtStop[] }
+/** GTFS-realtime TripUpdates. */
+export function tripUpdates(buf: Buffer): { t?: number; trips: RtTrip[] } {
+  const feed = pb(buf), head = msg(feed, 1), trips: RtTrip[] = [];
+  for (const e of feed.get(2) ?? []) {
+    if (!Buffer.isBuffer(e)) continue;
+    const ent = pb(e), tu = msg(ent, 3); if (!tu) continue;
+    const trip = msg(tu, 1), veh = msg(tu, 3), stops: RtStop[] = [];
+    for (const raw of tu.get(2) ?? []) {
+      if (!Buffer.isBuffer(raw)) continue;
+      const st = pb(raw), dep = msg(st, 3), arr = msg(st, 2), time = num(dep, 2) ?? num(arr, 2), rel = num(st, 5);
+      stops.push({ stop: str(st, 4), seq: num(st, 1), t: time ? time * 1000 : undefined, skip: rel === 1 });
+    }
+    trips.push({ trip: str(trip, 1), route: str(trip, 5), dir: num(trip, 6), vehicle: str(veh, 1), stops });
+  }
+  const t = num(head, 3);
+  return { t: t ? t * 1000 : undefined, trips };
 }

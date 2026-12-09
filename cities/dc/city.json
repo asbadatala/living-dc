@@ -38,7 +38,26 @@
     "open": { "x": 2200, "z": 80, "dist": 4800, "az": 248, "tilt": 26 },
     "openPhone": { "x": 2100, "z": 100, "dist": 6200, "az": 245, "tilt": 28 }
   },
-  "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus"],
+  "noHistory": ["capital-bikeshare", "wmata-rail", "wmata-bus", "transit-art", "transit-ffx"],
+  "transit": [
+    {
+      "id": "art",
+      "name": "ART",
+      "vehicles": "https://realtime.arlingtontransit.com/gtfsrt/vehicles",
+      "trips": "https://realtime.arlingtontransit.com/gtfsrt/trips",
+      "gtfs": "https://www.arlingtontransit.com/shared/content/gtfs/art/google_transit.zip",
+      "join": "vehicle",
+      "url": "https://www.arlingtontransit.com/routes/"
+    },
+    {
+      "id": "ffx",
+      "name": "Fairfax Connector",
+      "vehicles": "https://www.fairfaxcounty.gov/gtfsrt/vehicles",
+      "trips": "https://www.fairfaxcounty.gov/gtfsrt/trips",
+      "gtfs": "https://www.fairfaxcounty.gov/connector/sites/connector/files/assets/connector_gtfs.zip",
+      "url": "https://www.fairfaxcounty.gov/connector/routes"
+    }
+  ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [
     ["National Mall", { "x": 400, "z": 20, "dist": 4800, "az": 268, "tilt": 24 }],
@@ -110,15 +129,15 @@
   "text": {
     "picture": "The National Mall, the Capitol and the Potomac in Washington, DC, as a 3D miniature",
     "bikeshare": "Capital Bikeshare",
-    "welcome": "Planes and boats here are live. Metro lines and stations are the map; trains and buses are not moving, because that live feed is off. ",
-    "welcomeCoda": "{tap} a plane, a boat, or a building.",
+    "welcome": "Planes, boats, and ART and Fairfax Connector buses are live. Metro lines and stations are the map; trains are not moving, because that live feed is off. ",
+    "welcomeCoda": "{tap} a plane, a boat, a bus, or a building.",
     "simulated": "",
     "trafficNote": "ambient traffic simulated",
     "legendSim": "ambient traffic, lit windows, some street lamps",
-    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead and boats on the rivers are real and moving where they were last reported. Metro lines and stations are the published map. Trains and buses are not live: that feed is off. The sun, tide and weather follow the real ones.",
+    "about": "A miniature of Washington, DC that runs on the real city's data. Planes overhead, boats on the rivers, and ART and Fairfax Connector buses are real and moving where they were last reported. Arrival times are estimates and may change. Metro lines and stations are the published map. Trains are not live: that feed is off. The sun, tide and weather follow the real ones.",
     "layers": {
       "rail": "Metrorail and the DC Streetcar",
-      "bus": "Metrobus",
+      "bus": "ART and Fairfax Connector",
       "sea": "Boats on the rivers",
       "stations": "Metrorail stations",
       "buoys": "Tide & river gauges",
@@ -144,7 +163,9 @@
       ". Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
       "), ", ["National Weather Service", "https://www.weather.gov/"], ", ", ["Iowa Environmental Mesonet", "https://mesonet.agron.iastate.edu/"],
       ". Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
-      ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only)."
+      ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only). Buses: ",
+      ["Arlington Transit", "https://www.arlingtontransit.com/"], " and ", ["Fairfax Connector", "https://www.fairfaxcounty.gov/connector/"],
+      ". Times are estimates and may change."
     ],
     "standing": "A free, non-commercial hobby project built with AI-assisted development. Not affiliated with or endorsed by WMATA, the District of Columbia, or any data provider. Not for navigation, safety, or travel decisions."
   },
