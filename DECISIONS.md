@@ -33,6 +33,8 @@ The hard limits above stay standing for this landmark pass: no paid data (no Cit
 
 Train Positions, Standard Routes, and Track Circuits place each train on the six baked lines. The feed runs only when `WMATA_API_KEY` is set, shares a call budget with Metrobus, and does not write positions into replay history. Non-revenue trains (no line, or line NO) are omitted. The vehicle card is the shared one, with a line dot, a station name, the car count, and the next station when the circuit order provides it.
 
+DC does not bake building records (`r/` is absent from the tile pack). A 404 on `/city/r/meta.json` is expected and harmless: the client only asks when a building is picked, then shows no record card.
+
 ## National Cathedral stays CyberCity3D (Dec 8, 2026)
 
 The office-complex reading was an I3S shell left beside the mesh, drawn with the window-grid shader. The CC3D mesh itself is the cathedral.

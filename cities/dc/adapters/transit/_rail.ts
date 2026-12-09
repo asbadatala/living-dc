@@ -71,10 +71,9 @@ function at(c: Chain, s: number): { x: number; z: number } {
   return { x: c.x[a] + (c.x[i] - c.x[a]) * t, z: c.z[a] + (c.z[i] - c.z[a]) * t };
 }
 
-function spotAt(c: Chain, s: number): { lat: number; lon: number; s: number; lineId: string } | null {
-  const p = at(c, s), lat = toLat(p.z), lon = toLon(p.x);
-  if (!inBounds(lat, lon)) return null;
-  return { lat, lon, s, lineId: c.id };
+function spotAt(c: Chain, s: number): { lat: number; lon: number; s: number; lineId: string } {
+  const p = at(c, s);
+  return { lat: toLat(p.z), lon: toLon(p.x), s, lineId: c.id };
 }
 
 export interface RouteCircuit { seq: number; id: number; station?: string }
@@ -142,8 +141,7 @@ export function placeCircuits(
       const ds = other && other.seq !== edge.seq ? (edge.s - other.s) / (edge.seq - other.seq) : step;
       if (anchors.length === 1 && Math.abs(seq - edge.seq) > 3) return null;
       const s = edge.s + (seq - edge.seq) * ds;
-      if (s < 0 || s > chain.len) return null;
-      return s;
+      return Math.max(0, Math.min(chain.len, s));
     };
 
     const row: LineOrder = { lineId: info.id, circuits: [] };
@@ -182,12 +180,12 @@ export function placeCircuits(
       }
       if (!found) continue;
       const anchor = onLine(found.id)!;
-      const hop = (spacing.get(lineId) ?? 80) * found.depth;
-      let s: number | null = null;
-      for (const cand of [anchor.s + hop, anchor.s - hop]) {
-        if (cand >= 0 && cand <= chain.len) { s = cand; break; }
-      }
-      if (s == null) { if (found.depth === 1) s = anchor.s; else continue; }
+      const step = spacing.get(lineId) ?? 80;
+      const hop = step * found.depth;
+      const forward = anchor.s + hop;
+      let s: number;
+      if (forward <= chain.len) s = Math.max(0, forward);
+      else s = chain.len;
       const spot = spotAt(chain, s);
       if (!spot) continue;
       byLine.set(`${lineId}:${n.id}`, spot);
