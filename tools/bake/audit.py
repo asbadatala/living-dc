@@ -73,7 +73,11 @@ def audit(city, places, radius):
                     near = np.hypot(vx - x, vy - y) <= radius
                     sty += np.bincount(s['a'][near, 0], minlength=len(STYLES))[:len(STYLES)]
         rows.append({'place': name, 'buildings': n, 'styles': {k: round(float(v / max(sty.sum(), 1)), 3) for k, v in zip(STYLES, sty) if v}})
-    return {'city': meta.get('city'), 'version': meta.get('v'), 'radius': radius, 'places': rows,
+    trees = 0
+    for t in meta['tiles'].get('t', []):
+        f = os.path.join(city, 't', f'{t[0]}_{t[1]}.bin.gz')
+        if os.path.exists(f): trees += len(read_tile(f)[1].get('t', []))
+    return {'city': meta.get('city'), 'version': meta.get('v'), 'radius': radius, 'places': rows, 'trees': trees,
             'styles': {k: round(float(v / max(mix.sum(), 1)), 3) for k, v in zip(STYLES, mix) if v}}
 
 
@@ -85,6 +89,7 @@ def main(argv):
     cfg = json.load(open(os.path.join(root, 'cities', meta.get('city') or os.environ.get('CITY', 'dc'), 'audit.json')))
     r = audit(city, cfg['places'], cfg.get('radius', 500))
     if as_json: print(json.dumps(r, indent=1)); return 0
+    print(f"{r['city']} {r['version']}: {r['trees']:,} trees")
     print(f"{r['city']} {r['version']}: building vertex styles", ', '.join(f'{k} {v:.1%}' for k, v in sorted(r['styles'].items(), key=lambda kv: -kv[1])))
     print(f"buildings within {r['radius']} m:")
     for p in r['places']:

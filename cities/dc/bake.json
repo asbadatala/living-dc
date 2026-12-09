@@ -17,5 +17,11 @@
     ["^General Aviation", "industrial", 0, 12]
   ],
   "canopy": { "wood": 14, "park": 22, "cemetery": 30, "reserve": 26 },
-  "treeCap": 4500
+  "treeCap": 4500,
+  "lidar": {
+    "projects": ["USGS_LPC_MD_VA_Sandy_NCR_2014", "USGS_LPC_VA_Fairfax_County_2018"],
+    "trees": "peaks",
+    "treeCap": 5200,
+    "heights": true
+  }
 }
