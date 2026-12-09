@@ -1,7 +1,7 @@
 import { defineAdapter, type AdapterContext } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
-import { gtfsBundle, stopDirectoryNames, stripRoutePrefix, transitLabel, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
+import { gtfsBundle, stopDirectoryNames, stripMetrobusTripCode, stripRoutePrefix, transitLabel, tripUpdates, vehiclePositions, type GtfsRoute, type GtfsTrip, type RtStop, type RtTrip, type RtVehicle } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -88,12 +88,32 @@ export function busPositionIndex(body: unknown): Map<string, BusFix> {
   return out;
 }
 
-/** Static headsign wins. Otherwise TripHeadsign, then DirectionText. A leading route number is removed. */
+/** Static headsign wins. Otherwise TripHeadsign, then DirectionText. WMATA trip codes and route numbers come off. */
 export function headsignOf(staticHead: string | undefined, position: BusFix | undefined, short?: string): string | undefined {
   const fromTrip = !staticHead && position?.headsign ? transitLabel(position.headsign) : '';
   const fromDir = !staticHead && !fromTrip && position?.direction ? transitLabel(position.direction) : '';
-  const head = stripRoutePrefix(staticHead || fromTrip || fromDir, short);
+  const head = stripRoutePrefix(stripMetrobusTripCode(staticHead || fromTrip || fromDir), short);
   return head || undefined;
+}
+
+export const BUS_POSITIONS_MIN_MS = 60_000;
+
+export type BusPositionCache = { fetchedAt: number; signs: Map<string, BusFix> };
+
+/** jBusPositions when static GTFS is missing a headsign, at most once a minute. */
+export function busPositionPoll(
+  now: number,
+  missingSign: boolean,
+  cache: BusPositionCache | undefined,
+  fresh: Map<string, BusFix> | undefined,
+): { fetch: boolean; signs: Map<string, BusFix> | undefined; cache: BusPositionCache | undefined } {
+  if (!missingSign) return { fetch: false, signs: undefined, cache };
+  const stale = !cache || now - cache.fetchedAt >= BUS_POSITIONS_MIN_MS;
+  if (stale) {
+    if (fresh) return { fetch: true, signs: fresh, cache: { fetchedAt: now, signs: fresh } };
+    return { fetch: true, signs: cache?.signs, cache };
+  }
+  return { fetch: false, signs: cache.signs, cache };
 }
 
 function positionFor(v: Pick<RtVehicle, 'id' | 'label'>, idx: Map<string, BusFix> | undefined): BusFix | undefined {
@@ -119,7 +139,7 @@ async function loadStopNames(ctx: Pick<AdapterContext, 'json'>, url: string): Pr
 type Bundle = { at: number; routes: Record<string, GtfsRoute>; trips: Record<string, GtfsTrip>; stops: Record<string, string> };
 
 export default (CITY.transit ?? []).map((f) => {
-  const id = 'transit-' + f.id; let bag: Bundle | undefined, aliases: Record<string, string> = {}, aliasesAt = 0, skipped = false;
+  const id = 'transit-' + f.id; let bag: Bundle | undefined, aliases: Record<string, string> = {}, aliasesAt = 0, posCache: BusPositionCache | undefined, skipped = false;
   const join = f.join === 'vehicle' ? 'vehicle' : 'trip';
   return defineAdapter({
     id,
@@ -160,9 +180,15 @@ export default (CITY.transit ?? []).map((f) => {
         const up = matchTrip(v, idx, join), tripId = v.trip || up?.trip;
         return !!tripId && !bag?.trips[tripId]?.headsign;
       });
-      if (missingSign && f.positions) {
-        try { signs = busPositionIndex(await ctx.json(f.positions, { timeoutMs: 12e3, headers })); }
-        catch { ctx.log('bus positions unavailable'); }
+      if (f.positions) {
+        const plan = busPositionPoll(now, missingSign, posCache, undefined);
+        if (plan.fetch && missingSign) {
+          let fresh: Map<string, BusFix> | undefined;
+          try { fresh = busPositionIndex(await ctx.json(f.positions, { timeoutMs: 12e3, headers })); }
+          catch { ctx.log('bus positions unavailable'); }
+          const done = busPositionPoll(now, missingSign, posCache, fresh);
+          signs = done.signs; posCache = done.cache;
+        } else if (missingSign) signs = plan.signs;
       }
       const out: Entity[] = [];
       for (const v of d.vehicles) {

@@ -5,7 +5,8 @@ These override generic plan text where they differ. Source: Ankit, Dec 8, 2026.
 - **Repo:** public [asbadatala/living-dc](https://github.com/asbadatala/living-dc). Every PR targets `main` on this repo, never upstream [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston).
 - **Upstream:** engine changes stay generic and outside `cities/dc/` so they can merge to Living Boston later. DC-specific code stays under `cities/dc/`.
 - **Timeline:** ship the full DC port in one push (Dec 8, 2026); usage overage approved.
-- **WMATA:** excluded this round. No WMATA adapter; registry records exist only as disabled stubs until authorization.
+- **WMATA:** Metrobus runs from the WMATA bus GTFS-RT feed when `WMATA_API_KEY` is set; Metrorail live positions stay off. Registry `wmata-*` stubs remain disabled documentation copies.
+- **Metrobus stop names:** Next-stop labels for Metrobus use stop ids from trip updates. Human-readable names come from WMATA’s unofficial **metropulse.wmata.com** `stop-routes` JSON, fetched once a day via the public session endpoint (no API key). That directory is not part of GTFS, may change without notice, and is a **known risk** for label accuracy.
 - **Data terms:** free, non-commercial hobby project. Use adsb.fi and AIS patterns like Boston where terms allow display with attribution; do not drop features on strict readings unless legally necessary.
 - **Hard limits:** no paid data (no Cityweft, no Google 3D Tiles). Never commit `cityweft/` or `dc3d` caches. Crime as day-old aggregates only. No 311 free text.
 - **License and credit:** keep MIT with Philip's notice plus Ankit's copyright line; README credits "Built on Living Boston".

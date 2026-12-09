@@ -111,6 +111,13 @@ export function stripRoutePrefix(headsign: string, short?: string): string {
   return rest || headsign;
 }
 
+/** WMATA BusPositions often prefix a four- or five-digit trip code before the destination. */
+export function stripMetrobusTripCode(headsign: string): string {
+  if (!headsign || headsign === 'Out of service / no trip') return headsign;
+  const m = /^(\d{4,5})\s*[–—-]\s*(.+)$/.exec(headsign.trim());
+  return m ? m[2].trim() : headsign;
+}
+
 function labelWord(w: string): string {
   // "D.C." and "U.S." stay initials. A trailing period is restored so the token reads as a name.
   if (/^(?:[A-Za-z]\.)+[A-Za-z]?$/.test(w)) return w.replace(/[A-Za-z]/g, (c) => c.toUpperCase()).replace(/\.$/, '') + '.';
