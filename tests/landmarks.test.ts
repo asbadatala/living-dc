@@ -81,6 +81,48 @@ describe('white house', () => {
   });
 });
 
+describe('seating landmarks modelled from zero', () => {
+  function vert(east: number, north: number, up: number): number[] {
+    return [Math.round(east * 16), Math.round(up * 16), Math.round(-north * 16), Math.round(up * 8)];
+  }
+  function tile(base: number, top: number, name: string) {
+    const all = [vert(-60, -30, base), vert(60, -30, base), vert(60, 30, base), vert(-60, 30, base), vert(0, 0, top)];
+    return {
+      head: { names: ['', name] },
+      s: {
+        p: Int16Array.from(all.flat()),
+        a: new Uint8Array(all.length * 4),
+        i: Uint16Array.from([0, 1, 4, 2, 3, 4]),
+        info: Int16Array.from([-60 * 4, -30 * 4, 60 * 4, 30 * 4, base * 4, top * 4, 1]),
+      },
+    };
+  }
+  // Capitol Hill: about 15 m on the west front and 27 m on the east plaza.
+  const hill = (east: number) => (east < 500 ? 15 : 27); // tile 0_0 is centred on 500 m east
+  it('stands the Capitol on the lowest ground under it, so its wings are not buried', () => {
+    const { head, s } = tile(0, 88, 'us-capitol');
+    expect(repairLandmarkTile(head, s, 0, 0, hill)).toBe(true);
+    const ups = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4 + 1] / 16);
+    expect(Math.min(...ups)).toBeCloseTo(15, 1);
+    expect(Math.max(...ups)).toBeCloseTo(103, 1);
+    expect(s.info[4] / 4).toBeCloseTo(15, 1);
+    expect(s.info[5] / 4).toBeCloseTo(103, 1);
+    expect(s.a[4 * 4 + 3]).toBe(STONE);
+  });
+  it('leaves a mesh that already carries its elevation where it is', () => {
+    const { head, s } = tile(25, 84, 'loc-jefferson');
+    repairLandmarkTile(head, s, 0, 0, () => 25.3);
+    const ups = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4 + 1] / 16);
+    expect(Math.min(...ups)).toBeCloseTo(25, 1);
+    expect(s.info[4] / 4).toBeCloseTo(25, 1);
+  });
+  it('never sinks a mesh into the ground', () => {
+    const { head, s } = tile(30, 60, 'lincoln-memorial');
+    repairLandmarkTile(head, s, 0, 0, () => 10);
+    expect(s.info[4] / 4).toBeCloseTo(30, 1);
+  });
+});
+
 function isInjected(name: string): boolean {
   return name.includes('©') || landmarkKind(name) !== null;
 }
