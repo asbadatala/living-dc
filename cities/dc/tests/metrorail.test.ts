@@ -95,6 +95,49 @@ describe('Metrorail train positions', () => {
     expect(nearest(red.lines, toward.lat, toward.lon)).toBeLessThan(8);
   });
 
+  it('keeps a Blue train on circuit 2458 on the Blue line', () => {
+    const blue = metro.routes.find((r) => r.id === 'B')!;
+    const silver = metro.routes.find((r) => r.id === 'S')!;
+    const bpt = blue.lines[0][60], spt = silver.lines[0][2];
+    const body = {
+      positions: {
+        TrainPositions: [
+          { TrainId: '243', CarCount: 6, DirectionNum: 1, CircuitId: 2458, DestinationStationCode: 'G05', LineCode: 'BL', ServiceType: 'Normal' },
+        ],
+      },
+      stations: {
+        Stations: [
+          { Code: 'G05', Name: 'DOWNTOWN LARGO', Lat: toLat(bpt[1]), Lon: toLon(bpt[0]) },
+          { Code: 'D12', Name: 'LANDOVER', Lat: toLat(spt[1]), Lon: toLon(spt[0]) },
+        ],
+      },
+      routes: {
+        StandardRoutes: [
+          { LineCode: 'BL', TrackNum: 1, TrackCircuits: [{ SeqNum: 1, CircuitId: 200, StationCode: 'G05' }] },
+          { LineCode: 'SV', TrackNum: 1, TrackCircuits: [{ SeqNum: 1, CircuitId: 100, StationCode: 'D12' }] },
+        ],
+      },
+      circuits: {
+        TrackCircuits: [
+          { CircuitId: 2458, Neighbors: [{ NeighborType: 'Right', CircuitIds: [100, 201] }] },
+          { CircuitId: 201, Neighbors: [{ NeighborType: 'Left', CircuitIds: [2458, 200] }] },
+          { CircuitId: 200, Neighbors: [{ NeighborType: 'Right', CircuitIds: [201] }] },
+          { CircuitId: 100, Neighbors: [{ NeighborType: 'Left', CircuitIds: [2458] }] },
+        ],
+      },
+    };
+    const geom: LineGeom[] = [
+      { id: 'B', pts: blue.lines[0].map((p) => [p[0], p[1]] as [number, number]) },
+      { id: 'S', pts: silver.lines[0].map((p) => [p[0], p[1]] as [number, number]) },
+    ];
+    const rows = trainsFromFeeds(body, geom, 1_700_000_000_000);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].props.route).toBe('B');
+    expect(rows[0].props.line).toBe('Blue Line');
+    expect(nearest(blue.lines, rows[0].lat, rows[0].lon)).toBeLessThan(8);
+    expect(nearest(silver.lines, rows[0].lat, rows[0].lon)).toBeGreaterThan(1000);
+  });
+
   it('places a crossover circuit from the neighbor graph on the same line', () => {
     const rows = feed({
       TrainPositions: [

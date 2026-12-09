@@ -161,35 +161,38 @@ export function placeCircuits(
 
   const graph = new Map<number, number[]>();
   for (const n of nodes) graph.set(n.id, n.neighbors.filter((id) => id !== n.id && Number.isFinite(id)));
-  for (const n of nodes) {
-    if (!Number.isFinite(n.id) || byId.has(n.id)) continue;
-    const q: { id: number; depth: number }[] = [{ id: n.id, depth: 0 }];
-    const seen = new Set<number>([n.id]);
-    let found: { id: number; depth: number } | null = null;
-    while (q.length) {
-      const cur = q.shift()!;
-      if (cur.depth > 0 && byId.has(cur.id)) { found = cur; break; }
-      if (cur.depth >= 4) continue;
-      for (const nb of graph.get(cur.id) ?? []) {
-        if (seen.has(nb)) continue;
-        seen.add(nb);
-        q.push({ id: nb, depth: cur.depth + 1 });
+  // A circuit the standard route did not place is filled per line. The anchor has to be on that same line,
+  // so a Blue train never inherits a Silver or Orange spot from a shared neighbor.
+  for (const [lineId, chain] of chains) {
+    const onLine = (id: number) => byLine.get(`${lineId}:${id}`);
+    for (const n of nodes) {
+      if (!Number.isFinite(n.id) || onLine(n.id)) continue;
+      const q: { id: number; depth: number }[] = [{ id: n.id, depth: 0 }];
+      const seen = new Set<number>([n.id]);
+      let found: { id: number; depth: number } | null = null;
+      while (q.length) {
+        const cur = q.shift()!;
+        if (cur.depth > 0 && onLine(cur.id)) { found = cur; break; }
+        if (cur.depth >= 4) continue;
+        for (const nb of graph.get(cur.id) ?? []) {
+          if (seen.has(nb)) continue;
+          seen.add(nb);
+          q.push({ id: nb, depth: cur.depth + 1 });
+        }
       }
+      if (!found) continue;
+      const anchor = onLine(found.id)!;
+      const hop = (spacing.get(lineId) ?? 80) * found.depth;
+      let s: number | null = null;
+      for (const cand of [anchor.s + hop, anchor.s - hop]) {
+        if (cand >= 0 && cand <= chain.len) { s = cand; break; }
+      }
+      if (s == null) { if (found.depth === 1) s = anchor.s; else continue; }
+      const spot = spotAt(chain, s);
+      if (!spot) continue;
+      byLine.set(`${lineId}:${n.id}`, spot);
+      if (!byId.has(n.id)) byId.set(n.id, spot);
     }
-    if (!found) continue;
-    const anchor = byId.get(found.id)!;
-    const chain = chains.get(anchor.lineId);
-    if (!chain) continue;
-    const hop = (spacing.get(anchor.lineId) ?? 80) * found.depth;
-    let s: number | null = null;
-    for (const cand of [anchor.s + hop, anchor.s - hop]) {
-      if (cand >= 0 && cand <= chain.len) { s = cand; break; }
-    }
-    if (s == null) { if (found.depth === 1) s = anchor.s; else continue; }
-    const spot = spotAt(chain, s);
-    if (!spot) continue;
-    byId.set(n.id, spot);
-    byLine.set(`${anchor.lineId}:${n.id}`, spot);
   }
   return { byLine, byId, orders, chains };
 }
@@ -333,7 +336,7 @@ export function trainsFromFeeds(raw: { positions: unknown; routes: unknown; circ
   for (const train of parseTrains(raw.positions)) {
     const line = lineOf(train.line);
     if (!line) continue;
-    const spot = placed.byLine.get(`${line.id}:${train.circuit}`) ?? placed.byId.get(train.circuit);
+    const spot = placed.byLine.get(`${line.id}:${train.circuit}`);
     if (!spot || !inBounds(spot.lat, spot.lon)) continue;
     const order = placed.orders.find((o) => o.lineId === line.id && o.circuits.some((c) => c.id === train.circuit));
     const dest = code(train.dest);
