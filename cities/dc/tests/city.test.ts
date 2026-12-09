@@ -175,10 +175,11 @@ describe('loading boot skyline', () => {
     expect(dc).not.toBe(plainHorizon);
     expect(dc).not.toBe(boston);
     const ink = dc.match(/class="ink"[^>]*d="([^"]+)"/)?.[1] ?? '';
-    expect(ink).toContain('Q55 50');
+    expect(ink).toContain('Q45.5 58 55 58');
     expect(ink).toContain('L115 18');
     expect(ink).toContain('M148 108 H236');
-    expect(ink).toContain('Q294 76');
+    expect(ink).toContain('Q281 90 294 90');
+    expect(ink).not.toMatch(/294 76/);
     expect(ink).toContain('Q407 66');
     expect(ink).not.toContain('L260 14');
     expect(ink).not.toMatch(/L188 66/);
