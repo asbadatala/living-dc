@@ -103,6 +103,17 @@ The runway ribbon drew a dashed centreline and dots of light every 60 m, and not
 - **Taxiway hold-short bars**, and sodium floodlight pools on the apron at night.
 - A city without runways in `city.json` keeps the old ribbon. Boston's BOS thresholds are not changed here.
 
+## LiDAR trees, ground and heights for DC (Dec 9, 2026)
+
+Boston places its trees, its ground and many building heights from USGS 3DEP LiDAR. DC used OSM tree points plus scatter in parks (340,951 trees in pack `180f764ab0`) and a coarser free elevation model. The 2014 National Capital Region survey covers about 99% of the District on Planetary Computer, and with Fairfax County 2018 it covers all of DC's bounds: 29 tiles per collection.
+
+- `tools/bake/fetch_hag.py` and `tools/bake/rasters.py` are now generic: the window comes from the bake frame, STAC paging is followed, the surveys come from `bake.json` `lidar.projects`, and `LIDAR_ITEMS_SHA256` in `cities/dc/bake/sources.env` pins the item list.
+- **Ground.** `rasters.py` writes `dtm10.npy`; `fill_dtm.py` already keeps it where the survey reaches.
+- **Trees.** Where the LiDAR covers a whole tile, its trees are the canopy's local maxima (Boston's method: σ 0.8, a 10 m window, 3.4 to 34 m, at most 5,200 a tile). Mapped OSM trees stay, and a peak within 3 m of one is dropped. Tiles the survey misses keep the scatter.
+- **Heights.** A footprint with no Overture or OSM height takes the 92nd (small) or 80th (large) percentile of the LiDAR inside it, before the floors and type guesses. This mostly lifts the Virginia footprints the fill added.
+- **Boston keeps its own copies.** The shared fetch finds two more tiles in Boston's frame than its fixed box, and Boston has its own bake.py, so switching it would move its output.
+- **Not done:** LiDAR bridge decks. The survey is twelve years old; current footprints mask most trees that stood on lots built since.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
