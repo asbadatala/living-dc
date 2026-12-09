@@ -2,8 +2,8 @@ import { crc32 } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gtfsBundle, gtfsStops, gtfsTrips, stopDirectoryNames, stripRoutePrefix, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
-import { busPositionIndex, headsignOf, indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
+import { gtfsBundle, gtfsStops, gtfsTrips, stopDirectoryNames, stripMetrobusTripCode, stripRoutePrefix, transitLabel, tripUpdates } from '../server/src/adapters/transit/_gtfs.ts';
+import { BUS_POSITIONS_MIN_MS, busPositionIndex, busPositionPoll, headsignOf, indexTrips, matchTrip, nextStops, transitHeaders } from '../server/src/adapters/transit/gtfs-rt.ts';
 import { ROOT } from '../server/src/core/load.ts';
 
 const varint = (n: number) => {
@@ -59,6 +59,10 @@ describe('rider-facing names', () => {
     expect(stripRoutePrefix('699', '699')).toBe('699');
     expect(stripRoutePrefix('Monument Dr – Downtown D.C.', '699')).toBe('Monument Dr – Downtown D.C.');
     expect(stripRoutePrefix('4011 Something Else', '401')).toBe('4011 Something Else');
+    expect(stripMetrobusTripCode(transitLabel('1044 – DOWNTOWN D.C.'))).toBe('Downtown D.C.');
+    expect(stripMetrobusTripCode('3025 - Union Station')).toBe('Union Station');
+    expect(stripMetrobusTripCode(transitLabel('162 Hybla Valley – Mt Vernon Hosp – Arlington Dr'))).toBe('162 Hybla Valley – Mt Vernon Hosp – Arlington Dr');
+    expect(headsignOf(undefined, { headsign: '1044 – DOWNTOWN D.C.' }, '42')).toBe('Downtown D.C.');
   });
 });
 
@@ -122,6 +126,39 @@ describe('trip updates', () => {
     expect(matchTrip({ id: 'V9' }, idx, 'vehicle')?.trip).toBe('T1');
     expect(matchTrip({ id: 'nope', trip: 'T1' }, idx, 'trip')?.trip).toBe('T1');
     expect(matchTrip({ id: 'missing' }, idx, 'vehicle')).toBeUndefined();
+  });
+});
+
+describe('Metrobus BusPositions throttle', () => {
+  const sample = busPositionIndex({ BusPositions: [{ VehicleID: '1', TripHeadsign: '1044 – Foo' }] });
+
+  it('fetches at most once per minute when headsigns are missing', () => {
+    const t0 = 1_700_000_000_000;
+    const first = busPositionPoll(t0, true, undefined, sample);
+    expect(first.fetch).toBe(true);
+    expect(first.signs?.get('1')?.headsign).toBe('1044 – Foo');
+    const cache = first.cache!;
+
+    const reuse = busPositionPoll(t0 + 15_000, true, cache, undefined);
+    expect(reuse.fetch).toBe(false);
+    expect(reuse.signs).toBe(cache.signs);
+
+    const later = busPositionPoll(t0 + BUS_POSITIONS_MIN_MS, true, cache, sample);
+    expect(later.fetch).toBe(true);
+    expect(later.cache?.fetchedAt).toBe(t0 + BUS_POSITIONS_MIN_MS);
+
+    const idle = busPositionPoll(t0, false, cache, sample);
+    expect(idle.fetch).toBe(false);
+    expect(idle.signs).toBeUndefined();
+  });
+
+  it('reuses the last index when a fetch fails inside the window', () => {
+    const t0 = 1_700_000_000_000;
+    const cache = busPositionPoll(t0, true, undefined, sample).cache!;
+    const failed = busPositionPoll(t0 + BUS_POSITIONS_MIN_MS, true, cache, undefined);
+    expect(failed.fetch).toBe(true);
+    expect(failed.signs).toBe(cache.signs);
+    expect(failed.cache).toBe(cache);
   });
 });
 
