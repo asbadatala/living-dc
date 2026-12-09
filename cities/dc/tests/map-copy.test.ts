@@ -117,7 +117,9 @@ describe('welcome copy', () => {
     expect(CITY.text?.simulated).toBe('');
     expect(CITY.text?.trafficNote).toBe('ambient traffic simulated');
     expect(CITY.text?.legendSim).toBe('ambient traffic, lit windows, some street lamps');
-    expect(CITY.text?.about).toMatch(/feed is off/i);
+    expect(CITY.text?.about).toMatch(/trains follow the colored lines/i);
+    expect(CITY.text?.welcome).toMatch(/when WMATA reports them/);
+    expect(CITY.text?.welcome).not.toMatch(/feed is off/i);
     expect(CITY.text?.about).not.toMatch(/Boston/);
     expect(CITY.credit).not.toBe(false);
     const page = readFileSync(new URL('../../../web/index.html', import.meta.url), 'utf8');

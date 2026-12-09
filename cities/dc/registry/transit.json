@@ -21,23 +21,27 @@
   },
   {
     "id": "wmata-rail",
-    "name": "WMATA Metrorail vehicle positions",
+    "name": "WMATA Metrorail train positions",
     "provider": "Washington Metropolitan Area Transit Authority",
     "category": "transit",
     "docs": "https://developer.wmata.com/",
-    "endpoint": "https://api.wmata.com/gtfs/rail-gtfsrt-vehiclepositions.pb",
-    "dataType": "GTFS-realtime vehicle positions",
-    "coverage": "Metrorail",
-    "auth": "API key required",
+    "endpoint": "https://api.wmata.com/TrainPositions/TrainPositions?contentType=json",
+    "dataType": "WMATA Train Positions JSON, with Standard Routes and Track Circuits",
+    "coverage": "Metrorail trains on the six lines drawn in the city",
+    "auth": "API key in the server env, sent as the api_key header",
     "pricing": "free developer tier",
-    "rateLimit": "per WMATA developer agreement",
-    "updateFrequency": "seconds",
+    "rateLimit": "Shared process budget of 4 calls a second and 36,000 a day. Train positions about every 12 seconds. Routes, circuits, and the station list are cached for hours.",
+    "updateFrequency": "12 seconds",
     "observedLatency": null,
-    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019); static GTFS CC BY 4.0",
+    "license": "WMATA Transit Data Terms of Use (Nov 19, 2019). Positions are not stored and are not for navigation.",
     "class": "live",
-    "status": "unavailable",
-    "limitations": "Disabled in V1: no adapter and no WMATA §8(b) written authorization yet. History must never be stored for WMATA when enabled.",
-    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-09",
+      "result": "Parsing is covered by synthetic Train Positions, Standard Routes, and Track Circuits payloads. The live feed is not called from tests. The feed is skipped when its env var is unset."
+    },
+    "limitations": "Requires a server env var. Skipped, with one log line and no request, when that var is missing. Trains are placed on the baked line from track circuits. Non-revenue trains with no line, or line NO, are omitted. Positions are excluded from replay history. No WMATA logo and no implied endorsement.",
+    "adapter": "metrorail"
   },
   {
     "id": "wmata-bus",
@@ -56,7 +60,7 @@
     "license": "WMATA Transit Data Terms of Use (Nov 19, 2019)",
     "class": "live",
     "status": "unavailable",
-    "limitations": "Disabled in V1 alongside wmata-rail.",
+    "limitations": "Metrobus runs as transit-metrobus. This GTFS-RT stub stays off.",
     "adapter": "server/src/adapters/transit/gtfs-rt.ts"
   },
   {
@@ -78,5 +82,77 @@
     "status": "integrated",
     "limitations": "Locations and line names only. No live trains and no WMATA API key.",
     "adapter": "dc-metro-stations"
+  },
+  {
+    "id": "transit-art",
+    "name": "Arlington Transit (ART)",
+    "provider": "Arlington Transit",
+    "category": "transit",
+    "docs": "https://www.arlingtontransit.com/about/performance/",
+    "endpoint": "https://realtime.arlingtontransit.com/gtfsrt/vehicles",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "ART routes inside the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; one server poll every 15 s, fanned out to clients",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Arlington Transit publishes the GTFS and GTFS-realtime feeds for developer use. Attribute Arlington Transit. Times are estimates and may change. Not redistributed as a dataset; excluded from replay history.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Vehicle positions and trip updates return protobuf. Only some vehicles carry a trip, so positions join trip updates on vehicle id."
+    },
+    "limitations": "Vehicles with no matching trip show as out of service and have no next stops. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "transit-ffx",
+    "name": "Fairfax Connector",
+    "provider": "Fairfax County",
+    "category": "transit",
+    "docs": "https://www.fairfaxcounty.gov/connector/bustracker/developers",
+    "endpoint": "https://www.fairfaxcounty.gov/gtfsrt/vehicles",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "Fairfax Connector routes inside the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; one server poll every 15 s, fanned out to clients",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Fairfax County offers the Connector GTFS and GTFS-realtime feeds for applications that credit Fairfax Connector. Times are estimates and may change. The zip is not redistributed; positions are excluded from replay history.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Vehicle positions and trip updates return protobuf with per-stop times."
+    },
+    "limitations": "Most of the county is outside the map. Only the piece inside the bake bounds is drawn. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+  },
+  {
+    "id": "transit-metrobus",
+    "name": "Metrobus",
+    "provider": "Washington Metropolitan Area Transit Authority",
+    "category": "transit",
+    "docs": "https://developer.wmata.com/",
+    "endpoint": "https://api.wmata.com/gtfs/bus-gtfsrt-vehiclepositions.pb",
+    "dataType": "GTFS-realtime vehicle positions and trip updates",
+    "coverage": "Metrobus routes inside the map",
+    "auth": "api_key header, server-side only",
+    "pricing": "free developer tier",
+    "rateLimit": "one server poll every 15 s for positions and trip updates, fanned out to clients; static GTFS at most once a day",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "Data: WMATA. WMATA Transit Data Terms of Use. Times are estimates and may change. No WMATA logo and no implied endorsement. Positions are not stored.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "Parsing is covered by synthetic GTFS-realtime fixtures. The live feed is not called from tests. The feed is skipped when its env var is unset."
+    },
+    "limitations": "Requires a server env var. Skipped, with a log line and no crash, when that var is missing. Route shapes are not baked into the tile pack. Positions are not stored.",
+    "adapter": "server/src/adapters/transit/gtfs-rt.ts"
   }
 ]

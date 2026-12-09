@@ -26,15 +26,22 @@ def height(x, n):
     return (HG[j, i] * (1 - a) + HG[j, i + 1] * a) * (1 - b) + (HG[j + 1, i] * (1 - a) + HG[j + 1, i + 1] * a) * b
 
 LIMIT = box(X0 - 2000, N0 - 2000, X1 + 2000, N1 + 2000)
+# Bus bbox rejection uses a 0.05° pad; clip bus lines with the same pad so Prince George's
+# corridors that sit just east of the terrain still snap when live vehicles report there.
+_xw, _ = fwd(W - 0.05, LAT0); _xe, _ = fwd(E + 0.05, LAT0)
+_, _ns = fwd(LON0, S - 0.05); _, _nn = fwd(LON0, N + 0.05)
+BUS_LIMIT = box(_xw - 2000, _ns - 2000, _xe + 2000, _nn + 2000)
+# Entirely outside city.json: no shape (see PR #29). P72 shares the eastern belt; P73 does not.
+METROBUS_OUT_OF_BOUNDS = frozenset({'P73'})
 rail, bus = {}, {}
 
-def clip_ls(g):
-    r = shapely.intersection(g, LIMIT)
+def clip_ls(g, limit=LIMIT):
+    r = shapely.intersection(g, limit)
     for p in shapely.get_parts(r):
         if p.geom_type == 'LineString' and p.length > 80:
             yield p
         elif p.geom_type in ('MultiLineString', 'GeometryCollection'):
-            yield from clip_ls(p)
+            yield from clip_ls(p, limit)
 
 # GTFS route_type (basic and extended) -> how the line is drawn. Ferries and cable cars are left to their positions.
 def kind(t):
@@ -52,7 +59,7 @@ def load_gtfs(zip_path):
     if 'shapes.txt' not in z.namelist(): print('no shapes.txt in', zip_path, flush=True); return
     rd = lambda f: csv.DictReader(io.TextIOWrapper(z.open(f), 'utf-8-sig'))
     routes = {r['route_id']: r for r in rd('routes.txt')}
-    # pick up to 2 representative shapes per (route_short_name, direction_id)
+    # a few patterns per (route_short_name, direction_id); the busiest one is not always enough
     by_rd = collections.defaultdict(collections.Counter)
     for t in rd('trips.txt'):
         sid = t.get('shape_id')
@@ -61,10 +68,15 @@ def load_gtfs(zip_path):
         if not kind(r.get('route_type')): continue
         key = (r.get('route_short_name') or r.get('route_long_name') or t['route_id'], t.get('direction_id') or '0', t['route_id'])
         by_rd[key][sid] += 1
+    # The busiest pattern is not always the one that follows streets. An express can put a straight
+    # chord through downtown on its most common shape and the street-following pattern on the next.
     want = collections.defaultdict(list)
     for (rname, d, rid), cnt in by_rd.items():
-        top_sid = cnt.most_common(1)[0][0]
-        want[top_sid].append((rname, int(d) if d.isdigit() else 0, rid))
+        top = cnt.most_common(1)[0][1]
+        for sid, n in cnt.most_common(4):
+            if n < 2 and n < top: continue
+            if n * 5 < top and n < 4: continue
+            want[sid].append((rname, int(d) if str(d).isdigit() else 0, rid))
 
     pts = collections.defaultdict(list)
     for r in rd('shapes.txt'):
@@ -81,13 +93,22 @@ def load_gtfs(zip_path):
             continue
         x, n = fwd(a[:, 1], a[:, 2])
         raw = shapely.LineString(np.column_stack([x, n]))
-        for seg in clip_ls(raw):
+        bus_clip = kind(routes[want[sid][0][2]].get('route_type')) == 'bus'
+        for seg in clip_ls(raw, BUS_LIMIT if bus_clip else LIMIT):
             g = seg.simplify(4)
+            coords = shapely.get_coordinates(g)
+            if len(coords) < 2: continue
+            longest = max(float(np.hypot(bx - ax, by - ay)) for (ax, ay), (bx, by) in zip(coords, coords[1:]))
+            # A short piece that is only one or two long edges is a chord across blocks. A highway
+            # keeps a long straight edge because the piece itself runs for kilometres.
+            if g.length < 1000 and longest > 180 and len(coords) <= 6: continue
             for rname, d, rid in want[sid]:
-                if any(g.hausdorff_distance(o) < 40 for o in seen[rname, d]) or len(seen[rname, d]) >= 3:
+                if any(g.hausdorff_distance(o) < 40 for o in seen[rname, d]) or len(seen[rname, d]) >= 4:
                     continue
                 seen[rname, d].append(g)
                 r = routes[rid]; mode = kind(r.get('route_type'))
+                if mode == 'bus' and rname in METROBUS_OUT_OF_BOUNDS:
+                    continue
                 if mode != 'bus':
                     m = max(2, int(g.length / 40) + 1)
                     p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))

@@ -164,10 +164,11 @@ describe('bake runner', () => {
 });
 
 describe('registry stubs', () => {
-  it('lists WMATA as unavailable without adapters', () => {
-    const reg = JSON.parse(readFileSync(join(ROOT, 'cities/dc/registry/transit.json'), 'utf8')) as { id: string; status: string }[];
+  it('lists Metrorail as integrated and leaves the bus stub off', () => {
+    const reg = JSON.parse(readFileSync(join(ROOT, 'cities/dc/registry/transit.json'), 'utf8')) as { id: string; status: string; adapter?: string }[];
     const wmata = reg.filter((r) => r.id.startsWith('wmata-'));
-    expect(wmata.length).toBeGreaterThanOrEqual(2);
-    for (const r of wmata) expect(r.status).toBe('unavailable');
+    expect(wmata.map((r) => r.id).sort()).toEqual(['wmata-bus', 'wmata-rail']);
+    expect(reg.find((r) => r.id === 'wmata-rail')).toMatchObject({ status: 'integrated', adapter: 'metrorail' });
+    expect(reg.find((r) => r.id === 'wmata-bus')?.status).toBe('unavailable');
   });
 });

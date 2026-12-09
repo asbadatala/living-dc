@@ -25,6 +25,12 @@ mkdir -p "$G/osm" "$G/overture" "$G/i3s" "$G/ras" "$G/misc"
 : "${OSM_STAMP:?cities/dc/bake/sources.env must set OSM_STAMP (YYMMDD, not latest)}"
 : "${OVERTURE_RELEASE:?cities/dc/bake/sources.env must set OVERTURE_RELEASE}"
 : "${GTFS_SHA256:?cities/dc/bake/sources.env must set GTFS_SHA256}"
+: "${ART_GTFS_URL:?cities/dc/bake/sources.env must set ART_GTFS_URL}"
+: "${ART_GTFS_SHA256:?cities/dc/bake/sources.env must set ART_GTFS_SHA256}"
+: "${FFX_GTFS_URL:?cities/dc/bake/sources.env must set FFX_GTFS_URL}"
+: "${FFX_GTFS_SHA256:?cities/dc/bake/sources.env must set FFX_GTFS_SHA256}"
+: "${BUS_GTFS_URL:?cities/dc/bake/sources.env must set BUS_GTFS_URL}"
+: "${BUS_GTFS_SHA256:?cities/dc/bake/sources.env must set BUS_GTFS_SHA256}"
 export OVERTURE_RELEASE
 case "$OSM_STAMP" in
   *latest*) echo "10-fetch: OSM_STAMP must be a date stamp, not latest" >&2; exit 1 ;;
@@ -76,6 +82,24 @@ fetch_pbf "$GTFS" "$GTFS_URL"
 echo "$GTFS_SHA256  $GTFS" | sha256sum -c -
 printf '%s\n' "$PIN" > "$G/osm/bounds.key"
 "$PY" -c "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); need={'shapes.txt','routes.txt','trips.txt'}; missing=need-set(z.namelist()); assert not missing, missing" "$GTFS"
+
+# ART and Fairfax Connector static GTFS, for bus shapes. Not part of the shell pin, so a
+# schedule change does not rebuild the city mesh. shapes.py reads every gtfs_*.zip.
+fetch_checked() {
+  dest=$1 url=$2 sum=$3
+  if [ -s "$dest" ]; then
+    echo "$sum  $dest" | sha256sum -c - && return
+    rm -f "$dest"
+  fi
+  fetch_pbf "$dest" "$url"
+  echo "$sum  $dest" | sha256sum -c -
+}
+fetch_checked "$G/misc/gtfs_1.zip" "$ART_GTFS_URL" "$ART_GTFS_SHA256"
+fetch_checked "$G/misc/gtfs_2.zip" "$FFX_GTFS_URL" "$FFX_GTFS_SHA256"
+fetch_checked "$G/misc/gtfs_3.zip" "$BUS_GTFS_URL" "$BUS_GTFS_SHA256"
+for z in "$G/misc/gtfs_1.zip" "$G/misc/gtfs_2.zip" "$G/misc/gtfs_3.zip"; do
+  "$PY" -c "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); need={'shapes.txt','routes.txt','trips.txt'}; missing=need-set(z.namelist()); assert not missing, missing" "$z"
+done
 
 [ -s "$G/overture/water.parquet" ] || "$PY" tools/bake/fetch_overture.py "$G/overture"
 [ -s "$G/osm/layers.pkl" ] || "$PY" tools/bake/osm_extract.py "$G/osm/region.osm.pbf" "$G/osm/layers.pkl"

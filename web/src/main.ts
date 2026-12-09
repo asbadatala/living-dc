@@ -19,7 +19,7 @@ import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { CITY } from '../../shared/city.ts';
-import { landmarkGround, landmarkKind, landmarkTitle } from './engine/landmarks.ts';
+import { landmarkBlocksOverlay, landmarkGround, landmarkHeight, landmarkModelAt, routeLandmarkPick } from './engine/landmarks.ts';
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 /** True when this city ships cities/<id>/static/media/preview.mp4. Vite replaces it; a city without the film must not request it. */
 declare const __HAS_PREVIEW__: boolean;
@@ -108,8 +108,32 @@ setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 const at = (e: PointerEvent | MouseEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }; let hov = 0;
 canvas.addEventListener('pointermove', (e) => { if (e.buttons || performance.now() - hov < 40) return; hov = performance.now(); const [x, y] = at(e), m = world.pick(x, y), t = m ? null : fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); world.hover = m?.id ?? null; fleet.hover = t?.e.id ?? null; canvas.classList.toggle('hit', !!(m || t)); canvas.title = m ? (m.ev?.title ?? m.e?.label ?? '') : t ? t.e.label : ''; });
 const genericName = (n: string) => !n || n.startsWith('i3s-') || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(n);
-const modelAt = (x: number, z: number) => { let best: NonNullable<typeof CITY.models>[number] | null = null, bd = 1e9; for (const m of CITY.models ?? []) { const d = Math.hypot(m.x - x, m.z - z); if (d <= m.r && d < bd) { best = m; bd = d; } } return best; };
-canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; const [x, y] = at(e), m = world.pick(x, y); if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; } const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); return; } const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null, b = ray ? en.city.pick(ray) : null, f = ray ? future.pick(ray) : null; if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); else if (b || ray) { const g = ray ? en.city.ground(ray) : null; const credited = b?.name.match(/^(.*) · © (.*)$/); const model = (b && (genericName(b.name) || landmarkKind(b.name)) ? modelAt(b.x, b.z) : g ? modelAt(g.x, g.z) : b ? modelAt(b.x, b.z) : null); if (b && credited) app.select({ t: 'building', id: b.id, name: credited[1], x: b.x, z: b.z, top: b.top, base: b.base, kick: 'Landmark', prov: `Model: © ${credited[2]}` }); else if (model && (!b || genericName(b.name) || landmarkKind(b.name))) { const terrain = en.city.height(model.x, model.z), base = landmarkGround(b ? b.base : null, !!(b && landmarkKind(b.name)), terrain); app.select({ t: 'building', name: model.name, x: model.x, z: model.z, top: base + model.h, base, kick: 'Landmark', prov: `Model: © ${model.credit}` }); } else if (b && landmarkKind(b.name)) { const title = landmarkTitle(b.name) ?? b.name, cfg = CITY.models?.find((m) => m.name === title); const px = cfg?.x ?? b.x, pz = cfg?.z ?? b.z, terrain = en.city.height(px, pz), base = landmarkGround(b.base, true, terrain); app.select({ t: 'building', id: b.id, name: title, x: px, z: pz, top: cfg ? base + cfg.h : b.top, base, kick: 'Landmark', prov: `Model: © ${cfg?.credit ?? 'OpenStreetMap contributors'}` }); } else if (b) app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); else { const ward = world.pickFill(ray!); if (ward) app.select({ t: 'event', id: ward }); else app.select(null); } } else { const ward = world.pickFill(en.rig.ray(e.clientX, e.clientY)); if (ward) app.select({ t: 'event', id: ward }); else app.select(null); } });
+canvas.addEventListener('click', (e) => {
+  if (en.rig.wasDrag) return;
+  const [x, y] = at(e);
+  const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null;
+  const b = ray ? en.city.pick(ray) : null;
+  const g = ray ? en.city.ground(ray) : null;
+  const models = CITY.models ?? [];
+  const m = landmarkBlocksOverlay(b, g, models, genericName) ? null : world.pick(x, y);
+  if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; }
+  const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight);
+  if (t) { app.select({ t: 'entity', id: t.e.id }); return; }
+  const f = ray ? future.pick(ray) : null;
+  if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) { app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); return; }
+  const routed = routeLandmarkPick(b, g, models, genericName);
+  if (routed) {
+    const terrain = en.city.height(routed.x, routed.z), base = landmarkGround(routed.meshBase, routed.hit, terrain);
+    const hgt = landmarkHeight(routed.title, routed.meshBase, routed.meshTop, routed.modelH);
+    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}` });
+    return;
+  }
+  // A shaded ward wins over a slug shell. A named building still opens its own card. Ward tags do the same.
+  const ward = world.pickFill(ray ?? en.rig.ray(e.clientX, e.clientY));
+  if (ward && (!b || genericName(b.name)) && !(g && landmarkModelAt(models, g.x, g.z))) { app.select({ t: 'event', id: ward }); return; }
+  if (b) { app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); return; }
+  if (ward) app.select({ t: 'event', id: ward }); else app.select(null);
+});
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather };

@@ -5,7 +5,8 @@ These override generic plan text where they differ. Source: Ankit, Dec 8, 2026.
 - **Repo:** public [asbadatala/living-dc](https://github.com/asbadatala/living-dc). Every PR targets `main` on this repo, never upstream [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston).
 - **Upstream:** engine changes stay generic and outside `cities/dc/` so they can merge to Living Boston later. DC-specific code stays under `cities/dc/`.
 - **Timeline:** ship the full DC port in one push (Dec 8, 2026); usage overage approved.
-- **WMATA:** excluded this round. No WMATA adapter; registry records exist only as disabled stubs until authorization.
+- **WMATA:** Metrobus runs from the WMATA bus GTFS-RT feed when `WMATA_API_KEY` is set. Metrorail Train Positions use the same key and sit on the baked lines; they are not stored. The `wmata-bus` registry stub stays off.
+- **Metrobus stop names:** Next-stop labels for Metrobus use stop ids from trip updates. Human-readable names come from WMATA’s unofficial **metropulse.wmata.com** `stop-routes` JSON, fetched once a day via the public session endpoint (no API key). That directory is not part of GTFS, may change without notice, and is a **known risk** for label accuracy.
 - **Data terms:** free, non-commercial hobby project. Use adsb.fi and AIS patterns like Boston where terms allow display with attribution; do not drop features on strict readings unless legally necessary.
 - **Hard limits:** no paid data (no Cityweft, no Google 3D Tiles). Never commit `cityweft/` or `dc3d` caches. Crime as day-old aggregates only. No 311 free text.
 - **License and credit:** keep MIT with Philip's notice plus Ankit's copyright line; README credits "Built on Living Boston".
@@ -28,6 +29,12 @@ All other landmarks use the only mesh available (OSM for Lincoln, Jefferson, Whi
 
 The hard limits above stay standing for this landmark pass: no paid data (no Cityweft, no Google 3D Tiles), no data caches in the repo, crime only as day-old aggregates, no 311 free text, MIT with the Living Boston credit, WMATA off.
 
+## Metrorail positions (Dec 9, 2026)
+
+Train Positions, Standard Routes, and Track Circuits place each train on the six baked lines. The feed runs only when `WMATA_API_KEY` is set, shares a call budget with Metrobus, and does not write positions into replay history. Non-revenue trains (no line, or line NO) are omitted. The vehicle card is the shared one, with a line dot, a station name, the car count, and the next station when the circuit order provides it.
+
+DC does not bake building records (`r/` is absent from the tile pack). A 404 on `/city/r/meta.json` is expected and harmless: the client only asks when a building is picked, then shows no record card.
+
 ## National Cathedral stays CyberCity3D (Dec 8, 2026)
 
 The office-complex reading was an I3S shell left beside the mesh, drawn with the window-grid shader. The CC3D mesh itself is the cathedral.
@@ -40,7 +47,7 @@ Pack `fc30754c6b` stores the real landmark meshes in the near tiles and a flat c
 
 The near Monument mesh is the notched OSM footprint (about 28 m by 17 m at the ground) with a window grid, not a square obelisk. It is replaced with a hand-built shaft: 16.802 m at the base, 10.503 m at 152.4 m, pyramidion to 169.164 m, marble, with the top 1.7 m aluminium. The label stays on that mesh.
 
-The near White House mesh is one windowed complex, and the ground there is about 17 m above the mesh origin, so a model built from zero is buried to its eaves. It is replaced with the Executive Residence (51.2 m by 26.1 m, 21.34 m, plus a parapet), a south portico 18.6 m wide with six columns on a 3.96 m podium, a smaller north portico, and the West Wing (34 m, 11.3 m) and East Wing (26 m, 11.3 m), seated on the terrain. Dimensions are the White House Historical Association's, not a paid model. The Monument is seated the same way: the Mall there is about 12 m, and the shaft is 169 m above that.
+The near White House mesh is the OpenStreetMap residence from `landmarks_osm` (hipped and gabled roofs, the portico, the west colonnade, columns and chimneys to 23 m). It is not the CyberCity3D redaction-fill block, which stays off unless `CC3D_REDACTION_FILL=1`. The mesh is built from zero and the lawn is about 17 m above that origin, so the client seats those vertices on the terrain and paints them white. It does not replace them with a flat box. Credit stays OpenStreetMap contributors. The Monument is seated the same way: the Mall there is about 12 m, and the shaft is 169 m above that.
 
 The far tiles still draw the old windowed hull, and the Monument's hull sits just outside the far tile's cell mask, so the mask never hid it. While a named landmark's own mesh is on screen, far fragments inside that model's footprint are dropped.
 

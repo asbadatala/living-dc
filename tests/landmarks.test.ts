@@ -4,10 +4,11 @@ import { gunzipSync } from 'zlib';
 import { join } from 'path';
 import { decodeTile } from '../web/src/engine/codec.ts';
 import {
-  MONUMENT, PORTICO, RESIDENCE, STONE, WHITE, WINGS,
-  keepFootprints, landmarkGround, landmarkKind, obeliskMesh, raiseReflectingPool, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, whiteHouseMesh,
+  MONUMENT, STONE, WHITE,
+  keepFootprints, landmarkGround, landmarkHeight, landmarkKind, landmarkModelAt, landmarkSearchAliases, obeliskMesh, raiseReflectingPool, repairLandmarkTile, routeLandmarkPick, suppressLandmarkOverlaps, tilesKeptNear,
   type Built,
 } from '../web/src/engine/landmarks.ts';
+import { landmarkScore } from '../web/src/ui/search.ts';
 
 function widthAt(mesh: Built, z: number): number | null {
   const xs: number[] = [], ys: number[] = [];
@@ -50,32 +51,33 @@ describe('obelisk', () => {
 });
 
 describe('white house', () => {
-  const mesh = whiteHouseMesh(0, 0);
-  const south = -RESIDENCE.width / 2;
-  it('stands the residence above the wings', () => {
-    const roof = Math.max(...mesh.up);
-    expect(roof).toBeGreaterThan(RESIDENCE.height);
-    expect(roof).toBeLessThan(RESIDENCE.height + RESIDENCE.parapet + 0.2);
-    const west = mesh.up.filter((_, i) => mesh.east[i] < -RESIDENCE.length / 2 - 2);
-    const east = mesh.up.filter((_, i) => mesh.east[i] > RESIDENCE.length / 2 + 2);
-    expect(west.length).toBeGreaterThan(0);
-    expect(east.length).toBeGreaterThan(0);
-    expect(Math.max(...west)).toBeCloseTo(WINGS.height, 2);
-    expect(Math.max(...east)).toBeCloseTo(WINGS.height, 2);
-    expect(Math.max(...west)).toBeLessThan(RESIDENCE.height - 5);
-  });
-  it('puts six columns on a south portico', () => {
-    const xs: number[] = [];
-    for (let i = 0; i < mesh.east.length; i++) {
-      if (Math.abs(mesh.up[i] - PORTICO.columnTop) > 0.05) continue;
-      if (mesh.north[i] > south - 1) continue;
-      if (Math.abs(mesh.east[i]) > PORTICO.width / 2 + 0.2) continue;
-      xs.push(mesh.east[i]);
-    }
-    xs.sort((a, b) => a - b);
-    let groups = 0, prev = -1e9;
-    for (const x of xs) { if (x - prev > 1.2) groups++; prev = x; }
-    expect(groups).toBe(PORTICO.columns);
+  function vert(east: number, north: number, up: number): number[] {
+    return [Math.round(east * 16), Math.round(up * 16), Math.round(-north * 16), Math.round(up * 8)];
+  }
+  it('keeps the surveyed mesh, seats it on the lawn, and paints it white', () => {
+    // Eaves at 18 m, a ridge at 21 m, a chimney at 23 m. Wider than the old flat block.
+    const all = [vert(-45, -25, 0), vert(45, -25, 0), vert(45, 25, 18), vert(-45, 25, 18), vert(0, 0, 21), vert(12, 8, 23)];
+    const s = {
+      p: Int16Array.from(all.flat()),
+      a: new Uint8Array(all.length * 4),
+      i: Uint16Array.from([0, 1, 4, 2, 3, 5]),
+      info: Int16Array.from([
+        Math.round(-45 * 4), Math.round(-25 * 4), Math.round(45 * 4), Math.round(25 * 4), 0, Math.round(23 * 4), 1,
+      ]),
+    };
+    expect(repairLandmarkTile({ names: ['', 'white-house'] }, s, 0, 0, () => 17)).toBe(true);
+    expect(s.p.length / 4).toBe(all.length);
+    const ups = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4 + 1] / 16);
+    expect(Math.min(...ups)).toBeCloseTo(17, 0);
+    expect(Math.max(...ups)).toBeCloseTo(40, 0);
+    const ridge = ups.filter((z) => Math.abs(z - 38) < 0.2);
+    expect(ridge.length).toBe(1);
+    expect(s.a[4 * 4 + 3]).toBe(WHITE);
+    expect(s.a[0]).toBe(3);
+    const east = [...Array(s.p.length / 4)].map((_, i) => s.p[i * 4] / 16);
+    expect(Math.max(...east) - Math.min(...east)).toBeCloseTo(90, 0);
+    expect(s.info[4] / 4).toBeCloseTo(17, 0);
+    expect(s.info[5] / 4).toBeCloseTo(40, 0);
   });
 });
 
@@ -221,7 +223,65 @@ describe('tile repair', () => {
     expect(Math.round(110.5 * 3.281)).toBe(363);
     expect(landmarkGround(7.3, true, 0)).toBeCloseTo(7.3, 5);
     expect(Math.round(7.3 * 3.281)).toBe(24);
+    expect(landmarkGround(0, true, 12.4)).toBe(12.4);
     expect(landmarkGround(0, false, 114.75)).toBe(114.75);
     expect(landmarkGround(null, false, 9.3)).toBe(9.3);
+  });
+  it('uses the obelisk apex for the Monument, so both cards say 555 ft', () => {
+    expect(Math.round(landmarkHeight('Washington Monument', 4, 173.25, 169) * 3.281)).toBe(555);
+    expect(Math.round(landmarkHeight('Washington Monument', 0, MONUMENT.apex, 169) * 3.281)).toBe(555);
+    expect(Math.round(169 * 3.281)).toBe(554);
+  });
+
+  const genericName = (n: string) => !n || n.startsWith('i3s-') || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(n);
+  const models = [
+    { name: 'Washington Monument', x: -7, z: -1, r: 40, h: 169.164, credit: 'OpenStreetMap contributors' },
+    { name: 'Jefferson Memorial', x: -111, z: 896, r: 80, h: 39, credit: 'OpenStreetMap contributors' },
+    { name: 'Smithsonian Castle', x: 792, z: 146, r: 90, h: 44, credit: 'CyberCity3D' },
+  ];
+
+  it('routes slug and credited picks to the Landmark card metadata', () => {
+    const credited = routeLandmarkPick(
+      { name: 'Washington Monument · © OpenStreetMap contributors', x: 0, z: 0, base: 0, top: 169, id: 'a' },
+      null,
+      models,
+      genericName,
+    );
+    expect(credited?.title).toBe('Washington Monument');
+    const slug = routeLandmarkPick({ name: 'washington-monument', x: 30, z: 5, base: 0, top: 169, id: 'b' }, null, models, genericName);
+    expect(slug?.title).toBe('Washington Monument');
+    expect(slug?.credit).toContain('OpenStreetMap');
+  });
+
+  it('prefers the ground anchor when a named shell sits on the landmark edge', () => {
+    const ground = { x: -111, z: 896 };
+    const edge = routeLandmarkPick(
+      { name: 'Some Federal Annex', x: 980, z: 812, base: 0, top: 28 },
+      ground,
+      models,
+      genericName,
+    );
+    expect(edge?.title).toBe('Jefferson Memorial');
+    expect(edge?.x).toBe(-111);
+  });
+
+  it('drops an uncredited slug pick box under a credited landmark', () => {
+    const credited = [vert(0, 0, 0), vert(18, 0, 0), vert(18, 14, 169), vert(0, 14, 169)];
+    const slug = [vert(0, 0, 0), vert(20, 0, 0), vert(20, 15, 169), vert(0, 15, 169)];
+    const all = [...credited, ...slug];
+    const info = Int16Array.from([
+      Math.round(0 * 4), Math.round(0 * 4), Math.round(18 * 4), Math.round(14 * 4), 0, Math.round(169 * 4), 1,
+      Math.round(0 * 4), Math.round(0 * 4), Math.round(20 * 4), Math.round(15 * 4), 0, Math.round(169 * 4), 2,
+    ]);
+    const s = { p: Int16Array.from(all.flat()), a: new Uint8Array(all.length * 4), i: Uint16Array.from([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), info };
+    const head = { names: ['', 'Washington Monument · © OpenStreetMap contributors', 'washington-monument'] };
+    expect(suppressLandmarkOverlaps(head, s, 0, 0)).toBe(true);
+    expect(s.info.length / 7).toBe(1);
+  });
+
+  it('indexes Smithsonian Castle in search aliases', () => {
+    expect(landmarkSearchAliases('Smithsonian Castle')).toContain('smithsonian castle');
+    expect(landmarkScore('smithsonian castle', 'Smithsonian Castle', landmarkSearchAliases('Smithsonian Castle'))).toBe(5);
+    expect(landmarkModelAt(models, 792, 146)?.name).toBe('Smithsonian Castle');
   });
 });

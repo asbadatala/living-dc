@@ -24,6 +24,7 @@ describe('Metrorail geometry', () => {
     expect(by.R.color.toLowerCase()).toBe('#c80f2d');
     expect(by.Y.color.toLowerCase()).toBe('#ffd100');
     expect(by.S.color.toLowerCase()).not.toBe('#ffffff');
+    expect(nearest(by.B.lines, 38.900583, -76.844528)).toBeLessThan(30);
   });
 });
 

@@ -49,6 +49,9 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 | Source | Licence / terms | Notes |
 |--------|-----------------|-------|
 | Capital Bikeshare GBFS | [Data License Agreement](https://www.capitalbikeshare.com/data-license-agreement) | Station display with attribution; no standalone redistribution; excluded from SQLite history via `noHistory`. |
+| Arlington Transit (ART) GTFS and GTFS-realtime | Published for developer use by [Arlington Transit](https://www.arlingtontransit.com/about/performance/) | Live positions and the next stops, attributed to ART. Times are estimates and may change. The static zip is fetched at bake and at server start and is not committed. Excluded from replay history via `noHistory`. |
+| Fairfax Connector GTFS and GTFS-realtime | [Fairfax County Connector developer terms](https://www.fairfaxcounty.gov/connector/bustracker/data) | Live positions and the next stops, attributed to Fairfax Connector. Times are estimates and may change. The static zip is not committed. Excluded from replay history via `noHistory`. |
+| Metrobus GTFS and GTFS-realtime | [WMATA developer terms](https://developer.wmata.com/license) | Data: WMATA. Positions, and when a realtime trip id is not in the static GTFS, the headsign from BusPositions, on one server poll fanned out to clients. Stop names for the short realtime stop ids come from WMATA's public MetroPulse stop directory, fetched once a day in memory and not stored. Times are estimates and may change. No WMATA logo and no implied endorsement. The key stays in the server env and the feed is skipped when that var is unset. Nothing from this feed is committed or written to replay history. |
 | adsb.fi | Personal, non-commercial use | Default aircraft provider; cite and link adsb.fi. |
 | adsb.lol | ODbL 1.0 | Fallback aircraft provider (`AIRCRAFT_PROVIDER=adsb.lol`). |
 | Open Waters AIS | Personal-use terms | Optional `OPENWATERS_TOKEN`; same pattern as Living Boston. |
@@ -60,8 +63,9 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 | MPD crime / DC 311 (ArcGIS) | CC BY 4.0 / CC0 on DC Open Data | Ward aggregates only; crime at least one day old; 311 counts without free text. Drawn as ward shapes from DC GIS Administrative Boundaries (Ward - 2022). |
 | DC GIS metro stations (MapServer 51) | DC open data; station names and lines originate with WMATA and are served by OCTO | Locations and line colors only. No WMATA API key and no live vehicle positions. |
 | WMATA static rail GTFS (mdb-1847) | WMATA static GTFS, pinned by sha256 in `cities/dc/bake/sources.env` | `cities/dc/static/metrorail.json` is the six lines, clipped to the city. Tunnel gaps in the feed are straight chords. Not a live feed and not a vehicle position. |
+| WMATA Metrobus static GTFS (mdb-1846) | WMATA static GTFS, pinned by sha256 in `cities/dc/bake/sources.env` | Route shapes for live Metrobus vehicles. Baked at pack time; not the realtime API. Route **P73** is omitted: it lies entirely outside the map bounds. |
 | DDOT Vision Zero crash injury points | CC BY 4.0 (DC open data) | Counts by ward for 30 days ending yesterday. No address and no narrative. |
-| WMATA (registry stub) | WMATA Terms of Use | Disabled in V1; no adapter; must not appear in history when enabled later. |
+| WMATA Metrorail train positions | [WMATA developer terms](https://developer.wmata.com/license) | Train Positions, Standard Routes, Track Circuits, and the station list. One server poll about every 12 seconds, fanned out to clients. Trains are drawn on the baked lines. Non-revenue trains are omitted. Not stored. Not for navigation. The key stays in the server env and the feed is skipped when that var is unset. |
 
 
 ## Deploy artifacts (stream e)

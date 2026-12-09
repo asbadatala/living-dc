@@ -112,6 +112,36 @@ class LandmarkProofTest(unittest.TestCase):
         self.assertEqual(stats["triangles"], 1749)
         self._common(mesh)
 
+    def test_white_house_is_not_the_redaction_block(self):
+        """The CC3D redaction fill is a 203 by 65 m slab, 27.78 m tall, 202 vertices.
+        The mesh from the OSM fixture is the residence: pitched roofs, columns, chimneys.
+        """
+        target, features, mesh, stats = _build("white-house")
+        self.assertGreater(stats["vertices"], 1000)
+        self.assertLess(stats["dx_m"], 120.0)
+        self.assertAlmostEqual(stats["height_m"], 23.0, delta=0.2)
+        self.assertNotAlmostEqual(stats["height_m"], 27.78, delta=0.4)
+        chosen, _zone = choose_features(features, target)
+        columns = 0
+        chimneys = 0
+        for feature, polys in chosen:
+            height, _min_h, _roof, _angle = part_heights(feature.tags)
+            area = sum(p.area for p in polys)
+            if height is None:
+                continue
+            if area < 2.0 and height >= 15.0:
+                columns += 1
+            if 3.0 < area < 8.0 and height >= 22.5:
+                chimneys += 1
+        self.assertGreaterEqual(columns, 10)
+        self.assertGreaterEqual(chimneys, 6)
+        v = np.asarray(mesh.vertices, dtype=np.float64)
+        ridge = np.sum((v[:, 2] > 18.5) & (v[:, 2] < 22.5))
+        self.assertGreater(int(ridge), 20)
+        levels = np.unique(np.round(v[:, 2], 1))
+        self.assertGreater(len(levels), 4)
+        self._common(mesh)
+
     def _common(self, mesh):
         self.assertEqual(mesh.source, "osm")
         self.assertIn("OpenStreetMap", mesh.attribution)
