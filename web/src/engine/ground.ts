@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 import { CITY } from '../../../shared/city.ts';
+import { runwayEnds, RUNWAY_HALF_WIDTH } from './airport.ts';
 
 // index order must match MAT in tools/bake/bake.py  [day colour]
 const PAL: [string, string][] = [
@@ -25,6 +26,11 @@ void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); v
 const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL;
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
+${'' /* runway axes from city.json thresholds (x, z of each end); markings measure from them, not from the baked ribbon */}
+uniform vec4 uRwy[8]; uniform float uRwyN, uRwyHW;
+// distance along the nearest runway from its nearer threshold, across it from the centreline, its length; s<0 when none
+vec3 rwyAt(vec2 p){ vec3 best=vec3(-1.,1e9,0.); for(int i=0;i<8;i++){ if(float(i)>=uRwyN) break; vec4 r=uRwy[i]; vec2 a=r.xy, b=r.zw, d=b-a; float L=length(d); vec2 u=d/L; float t=dot(p-a,u), o=dot(p-a,vec2(-u.y,u.x));
+  if(t>-60.&&t<L+60.&&abs(o)<abs(best.y)) best=vec3(min(t,L-t),o,L); } return best; }
 float band(float x,float c,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x-c));}
 void main(){
   int m=int(vMat+.5);
@@ -51,8 +57,26 @@ void main(){
       float lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/max(n,1.);
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(m)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(m>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
-    } else if(m==33){ float c=band(d,0.,.45,aa)*step(.45,fract(vAlong/60.)); alb=mix(alb,vec3(.95),max(c,band(abs(d),hw-1.2,.4,aa))*.8*smoothstep(6.,1.,px)); float el=step(.93,fract(vAlong/60.))*step(.96,ax); emit+=vec3(1.,.95,.7)*el*uLamps*6.; }
-    else if(m==34){ alb=mix(alb,vec3(.8,.62,.15),band(d,0.,.18,aa)*.8*smoothstep(2.5,.5,px)); float el=step(.9,fract(vAlong/30.))*step(.93,ax); emit+=vec3(.15,.35,1.)*el*uLamps*3.; }
+    } else if(m==33){
+      vec3 R=uRwyN>.5?rwyAt(vW.xz):vec3(-1.); float vis=smoothstep(6.,1.,px);
+      if(R.x>=0.&&abs(R.y)<uRwyHW+8.){
+        ${'' /* the runway the thresholds name: FAA markings measured from the nearer end. The sprite lights in airport.ts replace the shader ones. */}
+        float s=R.x, o=R.y, hw2=uRwyHW, paint=0.;
+        paint=max(paint,band(abs(o),hw2-.9,.45,aa));
+        paint=max(paint,band(o,0.,.45,aa)*step(.45,fract(s/60.))*step(120.,s));
+        if(s<30.&&s>6.){ float k=fract((abs(o)+.9)/3.6); paint=max(paint,step(.5,k)*step(abs(o),hw2-3.)); }
+        if(s>36.&&s<54.) paint=max(paint,step(abs(abs(o)-6.5),1.1)*step(.5,fract(s/9.)));
+        if(s>300.&&s<345.) paint=max(paint,step(abs(abs(o)-9.),3.));
+        for(float z=150.;z<=900.;z+=150.){ if(z==300.) continue; float bars=z<=300.?3.:z<=600.?2.:1.; for(float j=0.;j<3.;j++){ if(j>=bars) break; paint=max(paint,step(abs(s-z-11.),11.)*step(abs(abs(o)-(5.+j*2.4)),.5)); } }
+        alb=mix(alb,vec3(.95),paint*.85*vis);
+      } else {
+        float c=band(d,0.,.45,aa)*step(.45,fract(vAlong/60.)); alb=mix(alb,vec3(.95),max(c,band(abs(d),hw-1.2,.4,aa))*.8*vis); float el=step(.93,fract(vAlong/60.))*step(.96,ax); emit+=vec3(1.,.95,.7)*el*uLamps*6.;
+      }
+    }
+    else if(m==34){ float vis=smoothstep(2.5,.5,px); alb=mix(alb,vec3(.8,.62,.15),band(d,0.,.18,aa)*.8*vis); float el=step(.9,fract(vAlong/30.))*step(.93,ax); emit+=vec3(.15,.35,1.)*el*uLamps*3.;
+      ${'' /* hold-short: two solid and two dashed yellow lines across the taxiway where it meets a runway */}
+      if(uRwyN>.5){ vec3 R=rwyAt(vW.xz); float g=abs(R.y)-uRwyHW-62.; if(R.x>=0.&&g>-1.5&&g<1.5){ float h=band(g,-1.,.15,aa)+band(g,-.4,.15,aa)+(band(g,.4,.15,aa)+band(g,1.,.15,aa))*step(.5,fract(vAlong/1.8)); alb=mix(alb,vec3(.85,.66,.15),min(1.,h)*.9*vis); } }
+    }
     if(m==39) alb=mix(vec3(.52,.36,.31),vec3(.45),.35);
   }
   if(m==35){ road=.3; float vis=smoothstep(1.4,.3,px); float tie=step(.55,fract(vAlong/1.6)); float ra=band(abs(vAcross*1.5),.72,.06,px*.6); alb=mix(mix(alb,vec3(.50,.46,.40),.5),mix(vec3(.52,.47,.41)*(.75+.35*tie),vec3(.40,.38,.37),ra),vis); }
@@ -69,6 +93,8 @@ void main(){
     vec3 lc=m==32?vec3(1.,.70,.40):mix(vec3(1.,.62,.30),vec3(1.,.83,.60),smoothstep(.35,.65,noise(vW.xz*.0006+.37)));
     emit+=lc*lum*k*uLamps*.8*(alb+.12);
   } else if(uLamps>.01&&(m==27||m==16||m==17||m==19||m==20||m==11)) emit+=vec3(1.,.75,.5)*alb*uLamps*(m==19?.22:m==27?.09:.045);
+  ${'' /* apron floodlights: sodium pools on a 70 m grid, so the stands read at night */}
+  if(m==19&&uLamps>.01){ vec2 c=vW.xz/70.; vec2 f=fract(c)-.5; float pool=exp(-dot(f,f)*9.)*step(.35,h21(floor(c))); emit+=vec3(1.,.72,.38)*alb*pool*uLamps*.9; }
   ${'' /* representative traffic: simulated, density follows observed/typical conditions */}
   if(uTrafficOn>.5&&m>=30&&m<=32&&vInfo<250.){
     float n=max(1.,floor(mod(vInfo,16.)+.5)), one=step(15.5,mod(vInfo,32.)), hw=vW8*.5, lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/n, d=vAcross*hw+lw*n*.5, ln=floor(d/lw);
@@ -92,10 +118,16 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 
+/** The airport's runways (city.json), for the shader's markings. Up to eight; a city without them keeps the baked ribbon's. */
+const RWY = (() => {
+  const ends = runwayEnds(CITY.airport?.runways ?? []).slice(0, 8), v = Array.from({ length: 8 }, (_, i) => { const e = ends[i]; return e ? new THREE.Vector4(e.ax, e.az, e.bx, e.bz) : new THREE.Vector4(); });
+  return { uRwy: { value: v }, uRwyN: { value: ends.length }, uRwyHW: { value: RUNWAY_HALF_WIDTH } };
+})();
+
 export function groundMaterial(mode: 'base' | 'overlay' | 'structure' | 'far' | 'faroverlay') {
   const far = mode.startsWith('far'), ov = mode === 'overlay' || mode === 'faroverlay';
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
+    uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() }, ...RWY },
     vertexShader: VERT, fragmentShader: FRAG, side: mode === 'structure' || mode === 'base' || mode === 'far' ? THREE.DoubleSide : THREE.FrontSide,
   });
   if (ov) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -6; }

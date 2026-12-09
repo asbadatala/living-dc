@@ -81,6 +81,20 @@ DC loaded 21 feeds against Boston's 166. Only 11 were engine feeds; the rest wer
 - **Checked live as DC.** Every keyless moved feed was polled once with `CITY=dc`. Results: 13 USGS gauges, 3 airport weather stations, 22 rain gauges, 214 EV sites, 5 seismographs, 3 weather balloons, 5 data centres, 6 flight restrictions, 7 phenology sites, 11 OpenStreetMap edits; the rest answered with nothing current. ODIN reported its own data as stale for Boston and DC alike. PhenoCam has no active camera inside DC's bounds.
 - `tests/shared-feeds.test.ts` keeps every engine feed with an engine record and keeps Boston's values out of shared code.
 
+## Airfield lights and markings (Dec 9, 2026)
+
+The runway ribbon drew a dashed centreline and dots of light every 60 m, and nothing marked where a runway begins. The thresholds are now taken from `city.json` `airport.runways`, with no rebake.
+
+- **The DC thresholds were wrong.** The scaffold's values put 01/19 about 600 m west of the runway in the tiles. They are now the end nodes of the OSM runway ways (10717384, 370209896, 10717644). The runway-use classifier in `server/src/adapters/air/_runways.ts` reads the same values, so it gains from the correction too.
+- **Lights** (`web/src/engine/airport.ts`): one point mesh for the field.
+  - Approach lights run 720 m out, with a strobe toward the threshold.
+  - A green bar marks the landing end and a red bar faces the runway from the far end.
+  - Edge lights are white, turning amber over the last 600 m. Centreline lights turn red toward the ends.
+  - They come on with the street lamps, and the river reflects them. The pattern follows FAA AC 150/5340-30, simplified.
+- **Markings** (`ground.ts`). Each fragment is measured against the nearest runway axis, so the markings sit on the true threshold rather than on the ribbon's start. They are threshold piano keys, designation blocks, touchdown-zone bars to 900 m, and aiming points.
+- **Taxiway hold-short bars**, and sodium floodlight pools on the apron at night.
+- A city without runways in `city.json` keeps the old ribbon. Boston's BOS thresholds are not changed here.
+
 ## LiDAR trees, ground and heights for DC (Dec 9, 2026)
 
 Boston places its trees, its ground and many building heights from USGS 3DEP LiDAR. DC used OSM tree points plus scatter in parks (340,951 trees in pack `180f764ab0`) and a coarser free elevation model. The 2014 National Capital Region survey covers about 99% of the District on Planetary Computer, and with Fairfax County 2018 it covers all of DC's bounds: 29 tiles per collection.
