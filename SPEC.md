@@ -11,7 +11,7 @@ CITY=dc npm run dev          # page on :5173, server on :8787
 CITY=dc npm start            # production server, after npm run build
 ```
 
-Tiles are not in git. `cities/dc/tiles.env` pins the pack `living-dc-city-fc30754c6b.tar` (meta version `fc30754c6b`). `TILES_DIR` points the server at a unpacked pack. WMATA stays off: no adapter key, and the registry stubs stay disabled.
+Tiles are not in git. `cities/dc/tiles.env` pins the pack. `TILES_DIR` points the server at an unpacked pack. Metrorail train positions run when `WMATA_API_KEY` is set and are not stored. The `wmata-bus` registry stub stays off; Metrobus is a separate feed.
 
 ## Hard constraints
 

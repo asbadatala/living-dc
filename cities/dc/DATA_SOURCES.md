@@ -20,7 +20,7 @@ Washington Dulles International Airport (IAD / KIAD, 38.9445, -77.455803) is a s
 
 ## Live feeds (stream d)
 
-Capital Bikeshare GBFS, aircraft (adsb.lol default), weather, tide, river, crime aggregates, 311 counts. WMATA GTFS-RT deferred (registry stub only).
+Capital Bikeshare GBFS, aircraft (adsb.lol default), weather, tide, river, crime aggregates, 311 counts. Metrobus is the WMATA bus GTFS-realtime feed. Metrorail trains use Train Positions, placed on the baked lines with Standard Routes and Track Circuits, when `WMATA_API_KEY` is set. Positions are not stored.
 
 ## Deploy (stream e)
 

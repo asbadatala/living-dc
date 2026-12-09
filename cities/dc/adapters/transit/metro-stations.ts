@@ -22,7 +22,7 @@ export function stationRows(features: { attributes?: Record<string, unknown>; ge
   return out;
 }
 
-/** Metrorail station locations published by DC GIS. Live train positions stay off. */
+/** Metrorail station locations published by DC GIS. Train positions are a separate feed. */
 export default defineAdapter({
   id: 'dc-metro-stations',
   intervalMs: 12 * 3600e3,

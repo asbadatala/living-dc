@@ -65,7 +65,7 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 | WMATA static rail GTFS (mdb-1847) | WMATA static GTFS, pinned by sha256 in `cities/dc/bake/sources.env` | `cities/dc/static/metrorail.json` is the six lines, clipped to the city. Tunnel gaps in the feed are straight chords. Not a live feed and not a vehicle position. |
 | WMATA Metrobus static GTFS (mdb-1846) | WMATA static GTFS, pinned by sha256 in `cities/dc/bake/sources.env` | Route shapes for live Metrobus vehicles. Baked at pack time; not the realtime API. Route **P73** is omitted: it lies entirely outside the map bounds. |
 | DDOT Vision Zero crash injury points | CC BY 4.0 (DC open data) | Counts by ward for 30 days ending yesterday. No address and no narrative. |
-| WMATA (registry stub) | WMATA Terms of Use | Disabled in V1; no adapter; must not appear in history when enabled later. |
+| WMATA Metrorail train positions | [WMATA developer terms](https://developer.wmata.com/license) | Train Positions, Standard Routes, Track Circuits, and the station list. One server poll about every 12 seconds, fanned out to clients. Trains are drawn on the baked lines. Non-revenue trains are omitted. Not stored. Not for navigation. The key stays in the server env and the feed is skipped when that var is unset. |
 
 
 ## Deploy artifacts (stream e)
