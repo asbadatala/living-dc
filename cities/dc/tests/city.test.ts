@@ -175,15 +175,31 @@ describe('loading boot skyline', () => {
     expect(dc).not.toBe(plainHorizon);
     expect(dc).not.toBe(boston);
     const ink = dc.match(/class="ink"[^>]*d="([^"]+)"/)?.[1] ?? '';
-    expect(ink).toContain('Q45.5 58 55 58');
-    expect(ink).toContain('L115 18');
-    expect(ink).toContain('M148 108 H236');
-    expect(ink).toContain('Q281 90 294 90');
-    expect(ink).not.toMatch(/294 76/);
-    expect(ink).toContain('Q407 66');
+    const ghost = dc.match(/class="ghost"[^>]*d="([^"]+)"/)?.[1] ?? '';
+    // the loader draws the ink over the ghost as tiles arrive, so they must be the same line
+    expect(ink).toBe(ghost);
     expect(ink).not.toContain('L260 14');
-    expect(ink).not.toMatch(/L188 66/);
-    expect(ink.split('M').length).toBeGreaterThan(25);
+    expect(ink.split('M').length).toBeGreaterThan(60);
+    // one line across the whole frame, on the 128 baseline, inside the 560 by 150 box
+    expect(ink.startsWith('M0 128')).toBe(true);
+    expect(ink).toMatch(/560 128$/);
+    // absolute points (M, L, C, Q pairs); the h/v window strokes are relative and may be negative
+    const abs = [...ink.replace(/[hv]-?[\d.]+/g, '').matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => +m[0]);
+    expect(Math.min(...abs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...abs)).toBeLessThanOrEqual(560);
+  });
+
+  it('draws the Washington Monument at its real proportions', () => {
+    // 555 ft tall on a 55 ft base, 34.5 ft wide where the pyramidion starts (500 ft): about 10 to 1, not a needle
+    const ink = readFileSync(bootPath, 'utf8').match(/class="ink"[^>]*d="([^"]+)"/)?.[1] ?? '';
+    const pts = (s: string) => s.trim().split(' L').map((p) => p.split(' ').map(Number) as [number, number]);
+    const obelisk = ink.split('M').map(pts).find((p) => p.length === 5 && p[0][1] === p[4][1] && p[2][0] === (p[0][0] + p[4][0]) / 2);
+    expect(obelisk).toBeDefined();
+    const [b0, s0, apex, , b1] = obelisk!, base = b1[0] - b0[0], height = b0[1] - apex[1];
+    expect(height / base).toBeGreaterThan(9);
+    expect(height / base).toBeLessThan(11.5);
+    expect((s0[0] - b0[0]) * 2 / base).toBeCloseTo(1 - 34.5 / 55, 1);
+    expect((b0[1] - s0[1]) / height).toBeCloseTo(500 / 555, 1);
   });
 });
 
