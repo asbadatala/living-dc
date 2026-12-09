@@ -89,6 +89,20 @@ The TomTom and HERE flow feeds are shared (see "Feeds that work anywhere"), but 
 - `web/src/live/ribbon.ts` draws a path as a quad strip widened in the vertex shader: 3.2 pixels plus 2.2 m, so it reads at a distance and keeps the road's shape up close. It has a soft edge, flow dashes whose speed follows the ratio to free flow, and a glow after dark.
 - Colours: green above 85% of free flow, amber above 60%, orange above 35%, red below.
 
+## Airfield lights and markings (Dec 9, 2026)
+
+The runway ribbon drew a dashed centreline and dots of light every 60 m, and nothing marked where a runway begins. The thresholds are now taken from `city.json` `airport.runways`, with no rebake.
+
+- **The DC thresholds were wrong.** The scaffold's values put 01/19 about 600 m west of the runway in the tiles. They are now the end nodes of the OSM runway ways (10717384, 370209896, 10717644). The runway-use classifier in `server/src/adapters/air/_runways.ts` reads the same values, so it gains from the correction too.
+- **Lights** (`web/src/engine/airport.ts`): one point mesh for the field.
+  - Approach lights run 720 m out, with a strobe toward the threshold.
+  - A green bar marks the landing end and a red bar faces the runway from the far end.
+  - Edge lights are white, turning amber over the last 600 m. Centreline lights turn red toward the ends.
+  - They come on with the street lamps, and the river reflects them. The pattern follows FAA AC 150/5340-30, simplified.
+- **Markings** (`ground.ts`). Each fragment is measured against the nearest runway axis, so the markings sit on the true threshold rather than on the ribbon's start. They are threshold piano keys, designation blocks, touchdown-zone bars to 900 m, and aiming points.
+- **Taxiway hold-short bars**, and sodium floodlight pools on the apron at night.
+- A city without runways in `city.json` keeps the old ribbon. Boston's BOS thresholds are not changed here.
+
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
