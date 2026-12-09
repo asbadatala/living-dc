@@ -11,6 +11,15 @@ on:
       create_release:
         description: Create or update the city release (true/false)
         default: "true"
+  # dc-bake calls this with its own run id once the audit passes
+  workflow_call:
+    inputs:
+      artifact_run_id:
+        type: string
+        required: false
+      create_release:
+        type: string
+        default: "true"
 
 permissions:
   contents: write
@@ -21,7 +30,7 @@ concurrency:
 
 jobs:
   release:
-    if: ${{ github.event.inputs.create_release == 'true' }}
+    if: ${{ inputs.create_release == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

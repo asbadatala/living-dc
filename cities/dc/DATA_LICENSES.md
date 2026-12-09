@@ -72,6 +72,10 @@ The Dulles search entry uses latitude and longitude from [OurAirports](https://o
 
 _To be filled by stream (e)._ Baked tiles inherit shell + landmark licences above.
 
+## USGS 3DEP LiDAR
+
+Ground and height-above-ground rasters from the USGS 3D Elevation Program (USGS_LPC_MD_VA_Sandy_NCR_2014_LAS_2015 and USGS_LPC_VA_Fairfax_County_2018), read through Microsoft Planetary Computer. US Government work, public domain. Used for the terrain, the trees and the heights of buildings the maps give none.
+
 ## Venues
 
 `cities/dc/venues.json`: each venue point is the centre of its OpenStreetMap feature, © OpenStreetMap contributors (ODbL). Capacities are approximate published seating figures.
