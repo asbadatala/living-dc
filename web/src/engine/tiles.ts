@@ -3,7 +3,7 @@ import { CITY, hasProduct } from '../../../shared/city.ts';
 import { landmarkIsInjected, repairLandmarkTile, suppressLandmarkOverlaps, tilesKeptNear, keepFootprints, raiseReflectingPool } from './landmarks.ts';
 import { U } from './env.ts';
 import { groundMaterial } from './ground.ts';
-import { buildingMaterial, depthMaterial } from './buildings.ts';
+import { buildingMaterial, depthMaterial, farDepthMaterial } from './buildings.ts';
 import { waterMaterial, shore } from './water.ts';
 import { decodeHeight, type Sections } from './codec.ts';
 import { lampMaterial, treeDepth, treeGeometry, treeMaterial, treeUniforms } from './trees.ts';
@@ -44,6 +44,8 @@ export class City {
   budget = 260e6;
   /** Named landmarks stay on the full mesh. The mid and far tiles are flat windowed hulls. */
   private keptNear = tilesKeptNear(CITY.models ?? []);
+  /** the far tiles' shadow caster: same cell mask and landmark cut-outs as the visible pass (buildings.ts farDepthMaterial) */
+  private farDepth = farDepthMaterial(this.keepVec);
 
   private workers: Worker[] = []; private jobs = new Map<number, { ok: (d: Decoded) => void; no: (e: unknown) => void }>(); private jid = 0;
   private decode(url: string): Promise<Decoded> {
@@ -102,7 +104,7 @@ export class City {
         suppressLandmarkOverlaps(head, s, t.tx, t.ty);
       }
       const o = new THREE.Mesh(geom(s.p, s.a, s.i, R + 200), this.mats.bld); add(o, 7, true); if (t.kind === 'b') { t.info = s.info.slice(); t.names = head.names; } (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t);
-    } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t); }
+    } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); o.userData.depth = this.farDepth; (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t); }
     else if (t.kind === 't') {
       if (s.t) {
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
