@@ -1,6 +1,6 @@
 # Data sources (Living DC)
 
-Every source that feeds the DC map, as of Dec 9, 2026. Related sources from the same provider share a row (TomTom flow and incidents; HERE flow and incidents; the three keyed air monitors). Sources fall into two kinds:
+Every source that feeds the DC map, as of Dec 10, 2026. Related sources from the same provider share a row (TomTom flow and incidents; HERE flow and incidents; the three keyed air monitors). Sources fall into two kinds:
 
 - **Baked:** downloaded once by the bake (`cities/dc/bake.sh`) and frozen into the published tile pack. These make the city itself: ground, buildings, trees, water, transit lines.
 - **Live:** polled by the server while it runs and drawn over the city: planes, boats, buses, weather, traffic, events and so on.
@@ -27,9 +27,9 @@ For keys, see [.env.example](../../.env.example). For licence wording, see [DATA
 | | Count |
 |---|---|
 | Baked sources | 13 |
-| Live sources DC loads | 72 (71 with code, plus 1 stub that stays off) |
-| …on with no key | 54 (Metrorail and Metrobus run with no key but need `WMATA_API_KEY` for data, which is set on this Mac) |
-| …waiting for a key | 16 |
+| Live sources DC loads | 84 (83 with code, plus 1 stub that stays off) |
+| …on with no key | 65 (Metrorail and Metrobus run with no key but need `WMATA_API_KEY` for data, which is set on this Mac) |
+| …waiting for a key | 17 (with `CONGRESS_API_KEY` for the Hill hearings) |
 | …waiting for permission | 1 (Amtrak) |
 | …off by design | 1 (the WMATA bus GTFS-realtime stub) |
 | Keys set in this Mac's `.env` | `TOMTOM_API_KEY`, `NPS_API_KEY`, `WMATA_API_KEY` |
@@ -154,8 +154,9 @@ The search entry for **Washington Dulles (IAD)** comes from [OurAirports](https:
 | Source | Provider | What it provides | Status | Shown in DC | Scope | Notes |
 |---|---|---|---|---|---|---|
 | 311 requests | DC OCTO | Service request counts by ward, yesterday | ✅ | Layer: 311 requests | DC | Counts only: no citizen free text |
-| Congressional hearings | Library of Congress (Congress.gov API) | House and Senate committee hearings, markups and meetings for the next 7 days, pinned to the Capitol and the Hill office buildings | 🔑 `CONGRESS_API_KEY` | Layer: Hearings & public meetings (off by default) | DC | 29 on the map on Dec 10. Free api.data.gov key: the `NPS_API_KEY` value works. Title, committee, type and room only |
+| Congressional hearings | Library of Congress (Congress.gov API) | House and Senate committee hearings, markups and meetings for the next 7 days, pinned to the Capitol and the Hill office buildings | 🔑 `CONGRESS_API_KEY` | Layer: Hearings & public meetings (off by default) | DC | 29 on the map on Dec 10. Free api.data.gov key: the `NPS_API_KEY` value works. Title, committee, type and room only. No witness lists |
 | Court rulings | Free Law Project (CourtListener) | New opinions from the Supreme Court, the D.C. Circuit and the U.S. District Court for D.C., last 7 days, pinned to the Supreme Court and the Prettyman courthouse | ✅ | Layer: Court rulings (off by default) | DC | 26 on Dec 10 before the cap of 8 per court. Case name, date and link only |
+| Building permits | DC Department of Buildings (DC GIS) | Large building permits issued in the last 30 days: new buildings, demolitions, and work with fees of $5,000 or more | ✅ | Layer: Development & permits (off by default) | DC | 80 on Dec 10. No applicant or owner names are requested; houses are left out |
 
 ### Events and venues
 
@@ -203,6 +204,19 @@ These change what DC looks like. Every other key is optional.
 | `NPS_API_KEY` | Park events on the Mall | nps.gov developer signup | Free | ✅ Set |
 | `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free | ✅ Set |
 | `TICKETMASTER_API_KEY` | Concerts and games at DC venues, with light beams | developer.ticketmaster.com | Free | ❌ **Still to get** |
-| `CONGRESS_API_KEY` | Congressional hearings on the Hill | api.data.gov signup (the `NPS_API_KEY` value works) | Free | ❌ Not set (use the NPS value) |
+| `CONGRESS_API_KEY` | Congressional hearings on the Hill | [api.data.gov/signup](https://api.data.gov/signup/), or reuse the `NPS_API_KEY` value (both are api.data.gov keys) | Free | ❌ Not set yet: copy the NPS value |
 
-The server will need its own `.env` with the same keys: the deploy does not copy `.env`.
+The server will need its own `.env` with the same keys: the deploy does not copy `.env`. On Fly: `fly secrets set NAME=value`.
+
+## Feeds added on Dec 10
+
+From the Living Kerry review, using only RSS feeds and documented free APIs (no page scraping):
+
+| Feed | Layer (off by default) | Key | PR |
+|---|---|---|---|
+| Congressional hearings | Hearings & public meetings | `CONGRESS_API_KEY` | #60 |
+| Court rulings (Supreme Court, D.C. Circuit, District Court) | Court rulings | none | #61 |
+| Local news (7 RSS feeds) | Local news & neighborhood | none | #62 |
+| Building permits | Development & permits | none | #63 |
+
+Looked at and left out: Axios DC and Greater Greater Washington (refuse automated readers), ANC meetings (no feed or API), DC Council events (the events API returns nothing; the RSS feed is mostly news), MLB and NHL live scores (league terms restrict automated collection).

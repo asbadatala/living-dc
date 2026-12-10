@@ -92,6 +92,7 @@ Fly cannot use **bluegreen** with a volume attached to a single Machine: a secon
 | `EBIRD_API_KEY` | `science/wildlife.ts` |
 | `CLOUDFLARE_RADAR_TOKEN` | `science/network.ts` |
 | `NPS_API_KEY` | `culture/nps.ts` + `city.json` `events.npsParks` |
+| `CONGRESS_API_KEY` | `cities/dc/adapters/civic/hearings.ts` (any api.data.gov key; the `NPS_API_KEY` value works) |
 | `TICKETMASTER_API_KEY` | `culture/ticketing.ts` |
 | `SEATGEEK_CLIENT_ID` | `culture/ticketing.ts` |
 | `PREDICTHQ_TOKEN` | `culture/ticketing.ts` |

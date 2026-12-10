@@ -398,7 +398,7 @@
       "commuter", "transitalerts", "groundwater", "marine", "cameras",
       "roads", "construction", "ev", "counters",
       "art",
-      "dev", "outages", "infra"
+      "outages", "infra"
     ],
     "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [
