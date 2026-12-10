@@ -11,6 +11,20 @@ import type { Store } from './store.ts';
  */
 const own = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
+/**
+ * First-poll delays for a cold start, one per adapter in `list` order. Every adapter fetches the moment the server boots, and on
+ * one shared vCPU that burst aborts outbound requests. Streams connect within 4 s (each is one long request), polling adapters
+ * take even slots across `spreadMs`, and heavy ones wait for the back 40% of the window so the light feeds fill the map first.
+ * With spreadMs 0 everything starts at once.
+ */
+export function startupSchedule(list: Pick<Adapter, 'stream' | 'heavy'>[], spreadMs: number): number[] {
+  const out = new Array<number>(list.length).fill(0), polls: number[] = []; let k = 0;
+  list.forEach((a, i) => { if (a.stream) out[i] = Math.min(k++ * 250, 4000); else polls.push(i); });
+  const last = Math.max(1, polls.length - 1);
+  polls.forEach((i, n) => { const slot = (n / last) * spreadMs; out[i] = Math.round(list[i].heavy ? Math.max(slot, spreadMs * 0.6) : slot); });
+  return out;
+}
+
 /** Owns the life of one adapter: schedule, backoff, health. Nothing here may throw outward. */
 export class Runner {
   private abort = new AbortController();

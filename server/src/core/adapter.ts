@@ -56,6 +56,8 @@ export interface Adapter {
   stream?(ctx: AdapterContext): Promise<void>;
   /** considered stale after this long without success; default 4 × intervalMs */
   staleAfterMs?: number;
+  /** A large or slow fetch. On a cold start it waits for the back of the start-up window, so the light feeds fill the map first. */
+  heavy?: boolean;
 }
 
 /** Use in each adapter file: `export default defineAdapter({...})` (an array is fine too). */

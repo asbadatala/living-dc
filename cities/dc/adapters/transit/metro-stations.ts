@@ -25,7 +25,7 @@ export function stationRows(features: { attributes?: Record<string, unknown>; ge
 /** Metrorail station locations published by DC GIS. Train positions are a separate feed. */
 export default defineAdapter({
   id: 'dc-metro-stations',
-  intervalMs: 12 * 3600e3,
+  intervalMs: 12 * 3600e3, heavy: true,
   async poll(ctx) {
     let feats = ctx.cacheGet<any[]>('dc-metro-stations-v1');
     if (!feats?.length) {

@@ -14,7 +14,7 @@ import { loadEnv } from './core/env.ts';
 import { cityHelper, loadAdapters, loadRegistry, loadRules, ROOT, tilesCity, tilesDir } from './core/load.ts';
 import type { AdapterContext } from './core/adapter.ts';
 import { CITY, historyExcluded } from '../../shared/city.ts';
-import { Runner } from './core/runtime.ts';
+import { Runner, startupSchedule } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { pageOrigin } from './core/public-url.ts';
@@ -36,8 +36,11 @@ const skip = (process.env.DISABLE_ADAPTERS ?? '').split(',').filter(Boolean).map
 const adapters = (await loadAdapters()).filter((a) => !skip.some((r) => r.test(a.id)));
 const runners = adapters.map((a) => new Runner(a, store, db));
 console.log(`${adapters.length} adapters, ${registry.length} registry records`);
-// moving things first, everything else staggered so start-up is gentle on everyone
-const startPolling = () => runners.sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs).forEach((r, i) => r.start(Math.min(i * 220, 20000)));
+// Moving things first, the rest 220 ms apart (at most 20 s), so start-up is gentle on everyone. Living DC on Fly reaches full
+// health this way. If a cold start begins aborting fetches, set STARTUP_SPREAD_MS (e.g. 60000): the first polls are then spread
+// across that window, with heavy fetches held to the back of it.
+const STARTUP_SPREAD_MS = Math.max(0, +(process.env.STARTUP_SPREAD_MS ?? 0) || 0);
+const startPolling = () => { const ordered = runners.slice().sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs), delays = STARTUP_SPREAD_MS ? startupSchedule(ordered.map((r) => r.adapter), STARTUP_SPREAD_MS) : ordered.map((_, i) => Math.min(i * 220, 20000)); ordered.forEach((r, i) => r.start(delays[i])); };
 for (const a of adapters) if (!registry.some((r) => r.id === a.id)) console.warn(`adapter ${a.id} has no registry record`);
 
 const intel = new Intelligence(store, db, await loadRules());

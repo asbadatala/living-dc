@@ -14,7 +14,7 @@ const group = (s: string) => (DROP.test(s) ? undefined : GROUPS.find(([re]) => r
 /** MPD crime incidents: property and traffic counts by ward over seven days, at least one day old. */
 export default defineAdapter({
   id: 'dc-crime-reports',
-  intervalMs: 6 * 3600e3,
+  intervalMs: 6 * 3600e3, heavy: true,
   async poll(ctx) {
     const from = easternDay(-8), to = easternDay(-1);
     const ws = await wards(ctx);
