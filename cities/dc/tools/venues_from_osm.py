@@ -64,6 +64,18 @@ SEED = [
     ("blues-alley", "Blues Alley", "club", 125, 38.9045, -77.0619, "blues alley", ""),
     ("black-cat", "Black Cat", "club", 700, 38.9146, -77.0315, "black cat", "1811 14th st nw"),
     ("atlantis", "The Atlantis", "club", 450, 38.9177, -77.0238, "the atlantis", ""),
+    # Where Congress meets and the courts rule: hearings (Congress.gov) and opinions (CourtListener) are pinned here.
+    ("us-capitol", "U.S. Capitol", "government", 0, 38.8899, -77.0091, "united states capitol|us capitol|u s capitol|the capitol building|capitol building", ""),
+    ("capitol-visitor-center", "Capitol Visitor Center", "government", 0, 38.8894, -77.0076, "capitol visitor center", ""),
+    ("rayburn-hob", "Rayburn House Office Building", "government", 0, 38.8868, -77.0107, "rayburn house office building|rayburn hob", ""),
+    ("longworth-hob", "Longworth House Office Building", "government", 0, 38.8868, -77.0088, "longworth house office building|longworth hob", ""),
+    ("cannon-hob", "Cannon House Office Building", "government", 0, 38.8870, -77.0068, "cannon house office building|cannon hob", ""),
+    ("ford-hob", "Ford House Office Building", "government", 0, 38.8846, -77.0145, "ford house office building", ""),
+    ("russell-sob", "Russell Senate Office Building", "government", 0, 38.8928, -77.0072, "russell senate office building|russell sob", ""),
+    ("dirksen-sob", "Dirksen Senate Office Building", "government", 0, 38.8929, -77.0050, "dirksen senate office building|dirksen sob", ""),
+    ("hart-sob", "Hart Senate Office Building", "government", 0, 38.8929, -77.0034, "hart senate office building|hart sob", ""),
+    ("supreme-court", "Supreme Court of the United States", "government", 0, 38.8906, -77.0044, "supreme court of the united states|supreme court building|supreme court", "1 1st st ne"),
+    ("prettyman-courthouse", "E. Barrett Prettyman U.S. Courthouse", "government", 0, 38.8925, -77.0162, "e barrett prettyman united states courthouse|e barrett prettyman u s courthouse|e barrett prettyman courthouse|prettyman courthouse", "333 constitution ave nw"),
 ]
 
 API = 'https://api.openstreetmap.org/api/0.6/map?bbox={w},{s},{e},{n}'
@@ -96,9 +108,18 @@ def candidates(root):
     return out
 
 
-# Mapped only as an OSM multipolygon relation, which the map call does not resolve: the surveyed landmark point instead
-# (cities/dc/bake/landmarks.json).
-FIXED = {"smithsonian-castle": (38.888159, -77.026063, "landmarks.json")}
+# Mapped only as an OSM multipolygon relation, which the map call does not resolve: the surveyed landmark point, or the mean
+# of the relation's outer-way nodes (computed once from the map call's member ways), instead.
+FIXED = {
+    "smithsonian-castle": (38.888159, -77.026063, "landmarks.json"),
+    "rayburn-hob": (38.886809, -77.010457, "relation/1029369"),
+    "longworth-hob": (38.886774, -77.008497, "relation/1029365"),
+    "cannon-hob": (38.886957, -77.006884, "relation/286503"),
+    "russell-sob": (38.892827, -77.006555, "relation/1029367"),
+    "dirksen-sob": (38.892764, -77.005417, "relation/1047027"),
+    "prettyman-courthouse": (38.892743, -77.015896, "relation/380762"),
+    "supreme-court": (38.890644, -77.004318, "relation/286501"),
+}
 
 
 def place(seed, cache):

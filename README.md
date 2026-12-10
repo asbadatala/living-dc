@@ -36,6 +36,7 @@ cp .env.example .env
 | `WMATA_API_KEY` | Metrorail trains and Metrobus | [developer.wmata.com](https://developer.wmata.com/) |
 | `TOMTOM_API_KEY` | Live traffic speeds on the roads | [developer.tomtom.com](https://developer.tomtom.com/) |
 | `NPS_API_KEY` | National Park Service events on the Mall | [nps.gov/subjects/developer](https://www.nps.gov/subjects/developer/get-started.htm) |
+| `CONGRESS_API_KEY` | Congressional hearings, pinned to the Hill buildings | [api.data.gov/signup](https://api.data.gov/signup/) (the same key as `NPS_API_KEY` works) |
 | `TICKETMASTER_API_KEY` | Concerts, games and shows at DC venues | [developer.ticketmaster.com](https://developer.ticketmaster.com/) |
 
 `.env` is ignored by git; never commit it. Each server needs its own copy. Every source and the key it needs is listed in [`cities/dc/DATA_SOURCES.md`](cities/dc/DATA_SOURCES.md).

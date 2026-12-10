@@ -154,12 +154,13 @@ The search entry for **Washington Dulles (IAD)** comes from [OurAirports](https:
 | Source | Provider | What it provides | Status | Shown in DC | Scope | Notes |
 |---|---|---|---|---|---|---|
 | 311 requests | DC OCTO | Service request counts by ward, yesterday | ✅ | Layer: 311 requests | DC | Counts only: no citizen free text |
+| Congressional hearings | Library of Congress (Congress.gov API) | House and Senate committee hearings, markups and meetings for the next 7 days, pinned to the Capitol and the Hill office buildings | 🔑 `CONGRESS_API_KEY` | Layer: Hearings & public meetings (off by default) | DC | 29 on the map on Dec 10. Free api.data.gov key: the `NPS_API_KEY` value works. Title, committee, type and room only |
 
 ### Events and venues
 
 | Source | Provider | What it provides | Status | Shown in DC | Scope | Notes |
 |---|---|---|---|---|---|---|
-| Venues | Our list (`venues.json`) | 53 DC venues as points, with light beams when something is on | ✅ | Layer: Venues | Shared code, DC data | |
+| Venues | Our list (`venues.json`) | 64 DC venues as points (11 of them the Capitol, the Hill office buildings and two courthouses), with light beams when something is on | ✅ | Layer: Venues | Shared code, DC data | |
 | National Park Service events | NPS | Ranger tours and talks on the Mall and at 15 NPS sites | 🔑 `NPS_API_KEY` **(set on this Mac)** | Layer: Museums, talks & campus | Shared | 34 events on Dec 9. Free key |
 | Ticketmaster | Ticketmaster | Concerts, games and shows within 12 miles | 🔑 `TICKETMASTER_API_KEY` | Layers: Games & matches, Concerts & shows | Shared | Free, 5,000 calls a day. **Not set yet**; the field mapping has never run with a real key |
 | SeatGeek | SeatGeek | The same, a second provider | 🔑 `SEATGEEK_CLIENT_ID` | | Shared | Optional |
@@ -200,5 +201,6 @@ These change what DC looks like. Every other key is optional.
 | `NPS_API_KEY` | Park events on the Mall | nps.gov developer signup | Free | ✅ Set |
 | `WMATA_API_KEY` | Live Metrorail trains and Metrobus | developer.wmata.com | Free | ✅ Set |
 | `TICKETMASTER_API_KEY` | Concerts and games at DC venues, with light beams | developer.ticketmaster.com | Free | ❌ **Still to get** |
+| `CONGRESS_API_KEY` | Congressional hearings on the Hill | api.data.gov signup (the `NPS_API_KEY` value works) | Free | ❌ Not set (use the NPS value) |
 
 The server will need its own `.env` with the same keys: the deploy does not copy `.env`.

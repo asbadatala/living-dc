@@ -59,6 +59,17 @@
     ["pearl-street-warehouse", "Pearl Street Warehouse", "club", 300, 38.87883, -77.024, "pearl street warehouse", "", "D"],
     ["blues-alley", "Blues Alley", "club", 125, 38.90473, -77.06194, "blues alley", "", "D"],
     ["black-cat", "Black Cat", "club", 700, 38.91461, -77.03172, "black cat", "1811 14th st nw", "D"],
-    ["atlantis", "The Atlantis", "club", 450, 38.91816, -77.02366, "the atlantis", "", "D"]
+    ["atlantis", "The Atlantis", "club", 450, 38.91816, -77.02366, "the atlantis", "", "D"],
+    ["us-capitol", "U.S. Capitol", "government", 0, 38.88982, -77.00883, "united states capitol|us capitol|u s capitol|the capitol building|capitol building", "", "D"],
+    ["capitol-visitor-center", "Capitol Visitor Center", "government", 0, 38.88981, -77.00733, "capitol visitor center", "", "D"],
+    ["rayburn-hob", "Rayburn House Office Building", "government", 0, 38.886809, -77.010457, "rayburn house office building|rayburn hob", "", "D"],
+    ["longworth-hob", "Longworth House Office Building", "government", 0, 38.886774, -77.008497, "longworth house office building|longworth hob", "", "D"],
+    ["cannon-hob", "Cannon House Office Building", "government", 0, 38.886957, -77.006884, "cannon house office building|cannon hob", "", "D"],
+    ["ford-hob", "Ford House Office Building", "government", 0, 38.8845, -77.01439, "ford house office building", "", "D"],
+    ["russell-sob", "Russell Senate Office Building", "government", 0, 38.892827, -77.006555, "russell senate office building|russell sob", "", "D"],
+    ["dirksen-sob", "Dirksen Senate Office Building", "government", 0, 38.892764, -77.005417, "dirksen senate office building|dirksen sob", "", "D"],
+    ["hart-sob", "Hart Senate Office Building", "government", 0, 38.89282, -77.00408, "hart senate office building|hart sob", "", "D"],
+    ["supreme-court", "Supreme Court of the United States", "government", 0, 38.890644, -77.004318, "supreme court of the united states|supreme court building|supreme court", "1 1st st ne", "D"],
+    ["prettyman-courthouse", "E. Barrett Prettyman U.S. Courthouse", "government", 0, 38.892743, -77.015896, "e barrett prettyman united states courthouse|e barrett prettyman u s courthouse|e barrett prettyman courthouse|prettyman courthouse", "333 constitution ave nw", "D"]
   ]
 }

@@ -58,5 +58,25 @@
     "status": "integrated",
     "limitations": "Ward totals for 30 days ending yesterday. No street, person, or narrative.",
     "adapter": "dc-crash-counts"
+  },
+  {
+    "id": "congress-hearings",
+    "name": "Congressional committee hearings and meetings",
+    "provider": "Library of Congress (Congress.gov API)",
+    "category": "civic",
+    "docs": "https://api.congress.gov/",
+    "endpoint": "https://api.congress.gov/v3/committee-meeting",
+    "dataType": "REST JSON",
+    "coverage": "House and Senate committees, pinned to the Capitol and the Hill office buildings",
+    "auth": "free api.data.gov key (CONGRESS_API_KEY)",
+    "pricing": "free",
+    "rateLimit": "5,000 requests an hour per key",
+    "updateFrequency": "as committees post notices",
+    "observedLatency": null,
+    "license": "Public domain (U.S. government work)",
+    "class": "scheduled",
+    "status": "integrated",
+    "limitations": "Next 7 days. Cancelled and postponed meetings dropped. Title, committee, type and room only: no witness lists or documents. Field hearings away from the Hill have no pin.",
+    "adapter": "congress-hearings"
   }
 ]
