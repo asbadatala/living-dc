@@ -2,7 +2,7 @@
 
 ## Living DC (Fly.io — recommended)
 
-Follow **[`cities/dc/DEPLOY.md`](../cities/dc/DEPLOY.md)** for the full one-time Fly setup, secrets, and verification. The repo ships `fly.toml` (app `living-dc`, region `iad`, 1× shared CPU, 1 GB RAM, volume `living_dc_data` at `/data`).
+Follow **[`cities/dc/DEPLOY.md`](../cities/dc/DEPLOY.md)**. The **owner** creates the Fly app, volume, and `fly secrets` once; **`FLY_API_TOKEN`** in GitHub (also once) turns on **auto-deploy on merge to `main`** after `check` passes. The repo ships `fly.toml` only (`living-dc`, `iad`, 1× shared CPU, 1 GB RAM, volume `living_dc_data` at `/data`). Feed secret **names** for DC are in [`cities/dc/DEPLOY.md`](../cities/dc/DEPLOY.md) and [`.env.example`](../.env.example) — not Boston-only keys (`MBTA_API_KEY`, etc.).
 
 ## What it needs (measured)
 

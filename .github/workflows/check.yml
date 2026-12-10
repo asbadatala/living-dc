@@ -79,7 +79,8 @@ jobs:
       - name: It starts and serves the page, with every feed switched off
         run: |
           docker run -d --name app --read-only --tmpfs /tmp:size=32m --tmpfs /app/data:uid=1000,gid=1000 -e DISABLE_ADAPTERS=. -p 127.0.0.1:8787:8787 living-city-ci
-          for i in $(seq 1 30); do curl -fsS localhost:8787/api/health >/dev/null 2>&1 && break; sleep 2; done
+          for i in $(seq 1 30); do curl -fsS localhost:8787/healthz >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS localhost:8787/healthz
           curl -fsS localhost:8787/api/health | tee health.json; echo
           node -e "const h=require('./health.json'); if (h.sources.total !== 0) { console.error('feeds were not switched off'); process.exit(1); }"
           curl -fsS localhost:8787/ | grep -q '<title>Living DC</title>'

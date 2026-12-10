@@ -1,121 +1,115 @@
 # Deploying Living DC
 
-**Primary path: [Fly.io](https://fly.io)** in `iad` (Washington area), one always-on Machine, persistent volume for SQLite history and the baked city pack. A small VPS plus Cloudflare Tunnel remains documented under [Legacy VPS](#legacy-vps--cloudflare) below.
+**Primary path: [Fly.io](https://fly.io)** in `iad`, one always-on Machine, volume `living_dc_data` at `/data`.
 
-Sizing notes for Fly: see [`docs/DEPLOY.md`](../../docs/DEPLOY.md). **1× shared CPU and 1 GB RAM** matches measured idle/load; Fly’s **2 GB volume** holds ~200 MB city tiles, ~200 MB cached release tar, and up to ~350 MB history with headroom for growth (documented in the one-time setup).
+## Who does what (read this once)
 
-## What Ankit must provide
+| Step | Who | When |
+|---|---|---|
+| Fly account, app `living-dc`, volume, `fly secrets set …`, first `fly deploy` | **You (owner), one time** | Before the site is live |
+| GitHub secret `FLY_API_TOKEN` (from `fly tokens create deploy`) | **You, one time** | When you want CI to deploy for you |
+| Push to `main` → `check` → `deploy` (`flyctl deploy`) | **GitHub Actions** | After every merge to `main`, only if `FLY_API_TOKEN` is set |
 
-Nothing below is created by the repository until you run the one-time Fly commands. Feed keys are free where noted in [`.env.example`](../../.env.example).
+The repository does **not** create the Fly app, volume, or feed secrets. Adding `FLY_API_TOKEN` only enables **automatic deploy** after CI passes on `main`; it does not replace the one-time Fly setup below.
 
-| Account | Purpose |
-|---|---|
-| **Fly.io** | Host `living-dc`; volume `living_dc_data`; deploy token for GitHub |
-| **GitHub** `asbadatala/living-dc` | Repository secret `FLY_API_TOKEN` when ready for auto-deploy |
-| **WMATA developer** (free) | `WMATA_API_KEY` — Metrobus / Metrorail |
-
-Optional keys in `.env.example` enable more streams; the map runs without any of them.
+Sizing: [`docs/DEPLOY.md`](../../docs/DEPLOY.md) — **1× shared CPU, 1 GB RAM**, **2 GB volume** (~200 MB tiles + ~200 MB tar cache + ~350 MB history headroom).
 
 ## City tiles (never in git)
 
-Pinned in [`cities/dc/tiles.env`](tiles.env):
+Pinned in [`cities/dc/tiles.env`](tiles.env): `living-dc-city-7c1b9fdf52.tar`, SHA256 in file, `CITY_URL` → GitHub release `city` tag.
 
-- `CITY_FILE=living-dc-city-7c1b9fdf52.tar`
-- `CITY_SHA256=74cfe495e41fb3fa50f7a01826010fc88a62ece4578cb16db147c5b5ec4caccb`
-- `CITY_URL=https://github.com/asbadatala/living-dc/releases/download/city`
-
-On Fly boot, `deploy/fly-entrypoint.sh` downloads the tar to `/data/cache` on first start (or when the SHA changes), verifies the checksum, extracts to `/data/public/city`, and skips work when the cache marker matches.
+Boot: `deploy/fly-entrypoint.sh` downloads to `/data/cache` when needed, verifies checksum, extracts to `/data/public/city`.
 
 ## One-time Fly setup (copy-paste)
 
-Install the [Fly CLI](https://fly.io/docs/hands-on/install-flyctl/), then:
+Install [flyctl](https://fly.io/docs/hands-on/install-flyctl/), then:
 
 ```sh
 fly auth signup   # or: fly auth login
 
-# Create the app without deploying yet (repo already has fly.toml).
 fly apps create living-dc
 
-# Persistent disk: SQLite (DATA_DIR=/data) + city pack cache + extracted tiles.
-# 2 GB = ~200 MB tiles + ~200 MB tar + ~350 MB history + margin (see docs/DEPLOY.md).
 fly volumes create living_dc_data --region iad --size 2
 
-# Required app configuration (secrets — set real values locally; never commit).
 fly secrets set \
   PUBLIC_URL=https://living-dc.fly.dev \
   WMATA_API_KEY=your_wmata_key_here
-# Optional: add any other keys from .env.example the same way, e.g.
-# fly secrets set TOMTOM_API_KEY=... TICKETMASTER_API_KEY=...
 
-# Deploy token for GitHub Actions (name it e.g. github-deploy).
 fly tokens create deploy -x 876000h
-# In GitHub: Settings → Secrets and variables → Actions → New repository secret
-#   Name: FLY_API_TOKEN
-#   Value: (paste token)
+# GitHub → asbadatala/living-dc → Settings → Secrets → Actions → FLY_API_TOKEN
 
-# First deploy from your machine (CI uses the same fly.toml after push to main).
 fly deploy --remote-only
 ```
 
-After deploy:
+Add optional feed keys the same way (`fly secrets set NAME=value`). Names and code references: [`.env.example`](../../.env.example).
+
+Verify:
 
 ```sh
 curl -fsS https://living-dc.fly.dev/healthz
 curl -fsS https://living-dc.fly.dev/ | grep -q '<title>Living DC</title>'
-curl -sN -H 'accept-encoding: gzip' https://living-dc.fly.dev/api/stream --max-time 5 \
-  | gunzip 2>/dev/null | head -c 80
 ```
 
-Use your custom domain in Fly **Certificates** and set `PUBLIC_URL` to match.
+Custom domain: Fly **Certificates**, then update `PUBLIC_URL`.
 
 ## GitHub Actions
 
-| Workflow | When | Without `FLY_API_TOKEN` |
+| Workflow | Trigger | Without secrets |
 |---|---|---|
-| [`deploy.yml`](../../.github/workflows/deploy.yml) | After [`check.yml`](../../.github/workflows/check.yml) succeeds on `main` | Skips deploy (job succeeds) |
-| [`dc-deploy.yml`](../../.github/workflows/dc-deploy.yml) | Push to `main` or manual | Skips if VPS SSH secrets unset |
+| [`deploy.yml`](../../.github/workflows/deploy.yml) | `check` succeeded on `main` | Skips if `FLY_API_TOKEN` unset |
+| [`dc-deploy.yml`](../../.github/workflows/dc-deploy.yml) | Legacy VPS SSH | Skips if SSH secrets unset |
 
-`deploy.yml` runs `flyctl deploy --remote-only --strategy bluegreen` so a failed `/healthz` check does not cut over live traffic.
+`deploy.yml` uses `flyctl deploy --remote-only --strategy bluegreen`.
 
-## Environment variables (names only)
+## Fly secrets (names only)
 
-Set via `fly secrets set` (or Fly dashboard). Full list and comments: [`.env.example`](../../.env.example).
+**Set in `fly.toml` (not secrets):** `CITY=dc`, `DATA_DIR=/data`, `TILES_DIR=/data/public`, `TRUST_PROXY=proxy`, `PORT`, `HOST`.
 
-**Required for a good DC deployment**
+**Owner should set (secrets):**
 
-| Name | Notes |
+| Name | Why |
 |---|---|
-| `CITY` | `dc` (set in `fly.toml`) |
-| `PUBLIC_URL` | Public HTTPS origin, e.g. `https://living-dc.fly.dev` |
-| `TRUST_PROXY` | `proxy` on Fly (set in `fly.toml`) |
-| `DATA_DIR` | `/data` on volume (set in `fly.toml`) |
-| `WMATA_API_KEY` | WMATA developer API key |
+| `PUBLIC_URL` | Link previews (`server/src/main.ts`) |
+| `WMATA_API_KEY` | Metrobus + Metrorail (`cities/dc/city.json` `keyEnv`, `gtfs-rt.ts`, `metrorail.ts`) |
 
-**Common optional feed keys**
+**Optional feeds** (adapters in `server/src/adapters/` loaded for `CITY=dc`; dormant until set):
 
-`OPENWATERS_TOKEN`, `AISSTREAM_API_KEY`, `TOMTOM_API_KEY`, `HERE_API_KEY`, `NPS_API_KEY`, `TICKETMASTER_API_KEY`, `SEATGEEK_CLIENT_ID`, `PREDICTHQ_TOKEN`, `AIRNOW_API_KEY`, `OPENAQ_API_KEY`, `EBIRD_API_KEY`, `ADSB_LOL_API_KEY`, `CLOUDFLARE_RADAR_TOKEN`, and the rest of the names in `.env.example`.
+| Name | Adapter / config |
+|---|---|
+| `OPENWATERS_TOKEN` | `sea/ais.ts` (optional; `cities/dc/registry/sea.json`) |
+| `AISSTREAM_API_KEY` | `sea/ais.ts` |
+| `AISHUB_USERNAME` | `sea/ais.ts` |
+| `TOMTOM_API_KEY` | `roads/traffic.ts` |
+| `HERE_API_KEY` | `roads/traffic.ts` |
+| `NREL_API_KEY` | `roads/ev.ts` (optional; demo key fallback) |
+| `OPENCHARGEMAP_API_KEY` | `roads/ev.ts` |
+| `PURPLEAIR_API_KEY` | `env/sensors.ts` |
+| `OPENAQ_API_KEY` | `env/sensors.ts` |
+| `AIRNOW_API_KEY` | `env/sensors.ts` |
+| `USGS_API_KEY` | `env/rivers.ts` (optional) |
+| `EBIRD_API_KEY` | `science/wildlife.ts` |
+| `CLOUDFLARE_RADAR_TOKEN` | `science/network.ts` |
+| `NPS_API_KEY` | `culture/nps.ts` + `city.json` `events.npsParks` |
+| `TICKETMASTER_API_KEY` | `culture/ticketing.ts` |
+| `SEATGEEK_CLIENT_ID` | `culture/ticketing.ts` |
+| `PREDICTHQ_TOKEN` | `culture/ticketing.ts` |
+| `AIRCRAFT_PROVIDER` | `air/aircraft.ts` |
+| `ADSB_LOL_API_KEY` | `air/aircraft.ts` |
+| `AMTRAKER_PERMISSION` | `transit/amtrak.ts` |
 
-**Tunables** (defaults usually fine): `MAX_CLIENTS`, `TILE_CACHE_MB`, `FRAME_HOURS`, `EVENT_DAYS`, `DISABLE_ADAPTERS`, `STREAM_GZIP`, `USER_AGENT`, `AMTRAKER_PERMISSION`, `SPORTS_LEAGUE_FEEDS_OK`.
+**Tunables (optional):** `MAX_CLIENTS`, `MAX_STREAMS_PER_IP`, `MAX_CONNECTIONS`, `TILE_CACHE_MB`, `FRAME_HOURS`, `EVENT_DAYS`, `DISABLE_ADAPTERS`, `STREAM_GZIP`, `USER_AGENT`.
 
-## Local Docker (same image as Fly)
+**Not used for DC** (Boston-only adapters under `cities/boston/adapters/`): `MBTA_API_KEY`, `MASSDOT_CWZ_API_KEY`, `ISONE_USER`, `ISONE_PASSWORD`, `EIA_API_KEY`, `SPORTS_LEAGUE_FEEDS_OK`.
+
+## Local Docker
 
 ```sh
 docker build -t living-dc --build-arg CITY=dc .
 docker volume create living_dc_data
-docker run -d --name living-dc \
-  -p 127.0.0.1:8787:8787 \
-  -v living_dc_data:/data \
-  -e CITY=dc \
-  -e DISABLE_ADAPTERS=. \
-  living-dc
-# Without DISABLE_ADAPTERS, pass -e WMATA_API_KEY=... (never print secrets in logs)
+docker run -d --name living-dc -p 127.0.0.1:8787:8787 -v living_dc_data:/data -e CITY=dc living-dc
 curl -fsS http://127.0.0.1:8787/healthz
 ```
 
-The entrypoint installs tiles when `/data` is writable; first boot may take a minute while the city pack downloads.
-
 ## Legacy VPS + Cloudflare
 
-For a self-managed VPS, Docker Compose, and Cloudflare Tunnel, see the previous checklist in git history or [`docs/DEPLOY.md`](../../docs/DEPLOY.md). `dc-deploy.yml` still supports SSH deploy when `DC_DEPLOY_HOST` and `DC_DEPLOY_SSH_KEY` are set.
-
-Operations: [`deploy/runbook.md`](deploy/runbook.md).
+[`docs/DEPLOY.md`](../../docs/DEPLOY.md). Operations: [`deploy/runbook.md`](deploy/runbook.md).
