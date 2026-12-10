@@ -92,7 +92,7 @@ export class City {
     if (t.kind === 'g') {
       if (s.bp) add(new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.base), 0);
       if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); add(new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.water), 4); (t as any).wet = Math.abs(this.height(t.cx, t.cz) - 2) < 6; }
-      if (s.op) add(new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.overlay), 1);
+      if (s.op) { add(new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.overlay), 1); this.learnStreets(t, s.op, s.oa); }
       if (s.sp) add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500), this.mats.structure), 6, true);
     } else if (t.kind === 'f') {
       if (s.bp) { const o = new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.far); masked(o, 'gmask'); add(o, 0); }
@@ -203,6 +203,37 @@ export class City {
       for (let i = 0; i + 1 < runs.length && v < n; i += 2) { const y = runs[i + 1], end = Math.min(n, v + runs[i]); if (y) for (; v < end; v++) { a[v * 4] = y & 255; a[v * 4 + 1] = y >> 8; } else v = end; }
       if ((t as any).bmesh === m) m.geometry.setAttribute('yr4', once(new THREE.BufferAttribute(a, 4, true)));
     } catch { (t as any).dated = false; }
+  }
+  /**
+   * Which way the street runs, near each point: the ground overlay's road ribbons come in pairs of vertices across the
+   * road (left, right), so each pair is a cross-section and the gap from one pair to the next is the road's direction.
+   * Kept per 16 m cell, the widest road winning, for whatever a city stands beside a kerb (a bike share rack).
+   */
+  private streetDir = new Map<number, { a: number; w: number }>();
+  private learnStreets(t: Tile, p: Int16Array, a: Uint8Array) {
+    const CELL = 16, n = p.length / 4, k = 1 / SC;
+    for (let i = 0; i + 3 < n; i += 2) {
+      const m = a[i * 4], w = a[i * 4 + 2];
+      if (m < 29 || m > 32 || a[(i + 2) * 4] !== m || a[i * 4 + 1] !== 0 || a[(i + 1) * 4 + 1] !== 255) continue;
+      const cx = (p[i * 4] + p[(i + 1) * 4]) * 0.5 * k + t.cx, cz = (p[i * 4 + 2] + p[(i + 1) * 4 + 2]) * 0.5 * k + t.cz;
+      const nx = (p[(i + 2) * 4] + p[(i + 3) * 4]) * 0.5 * k + t.cx, nz = (p[(i + 2) * 4 + 2] + p[(i + 3) * 4 + 2]) * 0.5 * k + t.cz;
+      const dx = nx - cx, dz = nz - cz; if (dx * dx + dz * dz < 1 || dx * dx + dz * dz > 400 * 400) continue;
+      const ang = Math.atan2(dz, dx);
+      for (let f = 0; f <= 1; f += 0.25) {
+        const key = Math.round((cx + dx * f) / CELL) * 65536 + Math.round((cz + dz * f) / CELL), o = this.streetDir.get(key);
+        if (!o || w > o.w) this.streetDir.set(key, { a: ang, w });
+      }
+    }
+  }
+  /** The direction (radians, scene x/z) of the street nearest a point within about 40 m, or null. */
+  streetAngle(x: number, z: number): number | null {
+    const CELL = 16, cx = Math.round(x / CELL), cz = Math.round(z / CELL); let best: { a: number; w: number } | null = null, bd = 1e9;
+    for (let r = 0; r <= 2; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const o = this.streetDir.get((cx + i) * 65536 + (cz + j)); if (!o) continue;
+      const d = i * i + j * j - o.w / 400; if (d < bd) { bd = d; best = o; }
+    }
+    return best ? best.a : null;
   }
   pick(ray: THREE.Ray): { id: string; name: string; x: number; z: number; base: number; top: number; box: [number, number, number, number]; point: THREE.Vector3 } | null {
     // A few models are whole complexes or bridges, with boxes hundreds of metres wide that a ray enters long before it
