@@ -17,10 +17,32 @@ Needs Node 22.12 or newer (20.19+ also works).
 ```sh
 git clone https://github.com/asbadatala/living-dc && cd living-dc
 npm install
-CITY=dc DISABLE_ADAPTERS=. npm run dev    # http://localhost:5173
+tools/get-city.sh    # download the baked DC map (the pack pinned in cities/dc/tiles.env)
+npm run dev          # http://localhost:5173
 ```
 
-Without tile assets the UI shows the engine empty state; the server should still start. DC is the default city. Click **Tour** at the left of the toolbar for the guided flight in the video above. Boston is still in the tree:
+`tools/get-city.sh` downloads the tile pack from this repo's `city` release, checks it against the checksum in `cities/dc/tiles.env`, and installs it in `web/public/city`. To rebuild the pack yourself, see `npm run bake` below.
+
+### API keys (optional)
+
+The city runs with no keys at all. A few free keys turn on more of the map. Copy the template and fill in the ones you have:
+
+```sh
+cp .env.example .env
+```
+
+| Key | What it adds | Get one |
+|---|---|---|
+| `WMATA_API_KEY` | Metrorail trains and Metrobus | [developer.wmata.com](https://developer.wmata.com/) |
+| `TOMTOM_API_KEY` | Live traffic speeds on the roads | [developer.tomtom.com](https://developer.tomtom.com/) |
+| `NPS_API_KEY` | National Park Service events on the Mall | [nps.gov/subjects/developer](https://www.nps.gov/subjects/developer/get-started.htm) |
+| `TICKETMASTER_API_KEY` | Concerts, games and shows at DC venues | [developer.ticketmaster.com](https://developer.ticketmaster.com/) |
+
+`.env` is ignored by git; never commit it. Each server needs its own copy. Every source and the key it needs is listed in [`cities/dc/DATA_SOURCES.md`](cities/dc/DATA_SOURCES.md).
+
+To run without any live feeds (just the map), start with `DISABLE_ADAPTERS=. npm run dev`.
+
+Without the tile pack the map is empty, but the server still starts. DC is the default city. Click **Tour** at the left of the toolbar for the guided flight in the video above. Boston is still in the tree:
 
 ```sh
 CITY=boston npm run dev
@@ -34,6 +56,8 @@ CITY=boston npm run dev
 | `cities/dc/bake/` | Offline bake: shell, OSM landmarks, CC3D landmarks |
 | `cities/dc/bake/SCHEMA.md` | Frozen neutral landmark mesh contract |
 | `cities/dc/bake/landmarks.json` | Nine Mall landmarks: cut radii and source assignment |
+| `cities/dc/DATA_SOURCES.md` | Every data source behind the map, baked and live, with the keys they need |
+| `cities/dc/DATA_LICENSES.md` | Licence and credit for each source |
 | `DECISIONS.md` / `SPEC.md` | Product and licence decisions |
 
 ```sh
