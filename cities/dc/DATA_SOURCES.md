@@ -27,9 +27,9 @@ For keys, see [.env.example](../../.env.example). For licence wording, see [DATA
 | | Count |
 |---|---|
 | Baked sources | 13 |
-| Live sources DC loads | 72 (71 with code, plus 1 stub that stays off) |
-| …on with no key | 54 (Metrorail and Metrobus run with no key but need `WMATA_API_KEY` for data, which is set on this Mac) |
-| …waiting for a key | 16 |
+| Live sources DC loads | 84 (83 with code, plus 1 stub that stays off) |
+| …on with no key | 65 (Metrorail and Metrobus run with no key but need `WMATA_API_KEY` for data, which is set on this Mac) |
+| …waiting for a key | 17 (with `CONGRESS_API_KEY` for the Hill hearings) |
 | …waiting for permission | 1 (Amtrak) |
 | …off by design | 1 (the WMATA bus GTFS-realtime stub) |
 | Keys set in this Mac's `.env` | `TOMTOM_API_KEY`, `NPS_API_KEY`, `WMATA_API_KEY` |
