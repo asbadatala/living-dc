@@ -166,6 +166,7 @@ The search entry for **Washington Dulles (IAD)** comes from [OurAirports](https:
 | Ticketmaster | Ticketmaster | Concerts, games and shows within 12 miles | 🔑 `TICKETMASTER_API_KEY` | Layers: Games & matches, Concerts & shows | Shared | Free, 5,000 calls a day. **Not set yet**; the field mapping has never run with a real key |
 | SeatGeek | SeatGeek | The same, a second provider | 🔑 `SEATGEEK_CLIENT_ID` | | Shared | Optional |
 | PredictHQ | PredictHQ | Events with expected attendance | 🔑 `PREDICTHQ_TOKEN` | | Shared | **Paid** (trial only). Breaks the free-data rule |
+| Local news headlines | WTOP, WAMU, Washington City Paper, Washingtonian, The 51st, The DC Line, PoPville | Headlines and links from their RSS feeds, last 2 days | ✅ | City activity feed, when the layer Local news & neighborhood is on (off by default) | DC | 51 headlines on Dec 10. Crime, tragedy, sponsored and betting items filtered out. No pins. Axios DC and Greater Greater Washington refuse automated readers and are left out |
 
 ### Nature
 
