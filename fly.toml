@@ -17,7 +17,7 @@ primary_region = 'iad'
   TRUST_PROXY = 'proxy'
 
 [deploy]
-  strategy = 'bluegreen'
+  strategy = 'rolling'
 
 [mounts]
   source = 'living_dc_data'
