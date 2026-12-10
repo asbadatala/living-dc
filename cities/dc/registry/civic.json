@@ -138,5 +138,25 @@
     "status": "integrated",
     "limitations": "Last 7 days, newest 8. Case name, date and link only: the opinion text in the feed summary is never read or stored.",
     "adapter": "court-dcd"
+  },
+  {
+    "id": "dc-building-permits",
+    "name": "DC building permits (large jobs)",
+    "provider": "DC Department of Buildings / DC OCTO",
+    "category": "civic",
+    "docs": "https://opendata.dc.gov/",
+    "endpoint": "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/MapServer/4",
+    "dataType": "ArcGIS Map Service",
+    "coverage": "District of Columbia",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "ArcGIS service limits",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "CC BY 4.0 (DC open data)",
+    "class": "historical",
+    "status": "integrated",
+    "limitations": "Last 30 days. Construction permits with fees of $5,000 or more, and new buildings and demolitions of $1,000 or more; single-family houses, townhomes, garages and decks left out. Applicant and owner names are never requested. Address, work type and the work description only.",
+    "adapter": "dc-building-permits"
   }
 ]
