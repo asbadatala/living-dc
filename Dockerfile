@@ -18,6 +18,7 @@ COPY web web
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gosu && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ARG CITY=dc
 ENV NODE_ENV=production CITY=$CITY DATA_DIR=data NODE_OPTIONS=--max-old-space-size=640
@@ -28,9 +29,14 @@ COPY --chown=node:node server server
 COPY --chown=node:node shared shared
 COPY --chown=node:node registry registry
 COPY --chown=node:node cities cities
-RUN mkdir -p data web/public/city && chown -R node:node data web
-USER node
+COPY --chown=node:node tools/city.sh tools/city.sh
+COPY --chown=node:node tools/get-city.sh tools/get-city.sh
+COPY --chmod=755 deploy/fly-entrypoint.sh deploy/fly-entrypoint.sh
+RUN mkdir -p data web/public/city && chown -R node:node data web deploy
+# Entrypoint may start as root to chown the Fly volume, then gosu node for the server.
+USER root
 EXPOSE 8787
 STOPSIGNAL SIGTERM
-HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>r.ok?r.json():process.exit(1)).then(h=>process.exit(h.ok?0:1),()=>process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r=>r.ok?process.exit(0):process.exit(1),()=>process.exit(1))"]
+ENTRYPOINT ["deploy/fly-entrypoint.sh"]
 CMD ["node", "--import", "tsx", "server/src/main.ts"]
