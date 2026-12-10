@@ -4,6 +4,20 @@
  * Vite (`__CITY__`); the server reads it from disk.
  */
 export interface Pose { x: number; z: number; dist: number; az: number; tilt: number }
+/** One step of the Tour. Exactly one move: `pose` (fly there and hold), `orbit` [x, z], or `ride` (follow a real vehicle). */
+export interface ShowcaseStep {
+  title: string; text: string; seconds: number;
+  /** seconds to arrive (default min(seconds, 4)) */ ease?: number;
+  pose?: Partial<Pose>; /** degrees turned while holding */ spin?: number; /** distance factor reached by the end */ push?: number;
+  /** open this model's Landmark card on arrival (a name in "models") */ landmark?: string;
+  orbit?: [x: number, z: number]; az?: number; /** open the card of the nearest vehicle of `kinds` */ click?: boolean;
+  ride?: boolean; kinds?: string[]; near?: [x: number, z: number]; within?: number; label?: string; toward?: string; minAlt?: number; maxAlt?: number; minSpeed?: number; surface?: boolean;
+  /** camera offset from the vehicle's heading, and a slow swing across the step, degrees */ side?: number; swing?: number;
+  dist?: [number, number?]; tilt?: [number, number?];
+  /** lighting hour, eased to `lightTo` across the step */ light?: number; lightTo?: number;
+  preview?: 'spring' | 'summer' | 'autumn' | 'snow' | 'rain' | 'fog';
+  /** blend from the tour's season into this one across the step */ season?: 'snow' | 'autumn';
+}
 export type RunwayPair = [a: string, alat: number, alon: number, b: string, blat: number, blon: number];
 export interface City {
   /** format of this file; the engine refuses one it does not know */
@@ -70,6 +84,11 @@ export interface City {
    * centre). For a landmark's drive or forecourt the tree scatter filled with trees that stand nowhere near it.
    */
   noTrees?: [w: number, n: number, e: number, s: number][];
+  /**
+   * The Tour button: a narrated flight through the city (web/src/ui/showcase.ts). `preview` is the season the tour is
+   * shown in. Each step has a card (`title`, `text`) and lasts `seconds`; see ShowcaseStep for the moves.
+   */
+  showcase?: { preview?: 'spring' | 'summer' | 'autumn'; /** lighting hour for steps that set none */ light?: number; steps: ShowcaseStep[] };
   labels?: {
     /** names drawn on water and other open ground: [name, x, z, most kilometres of camera distance it shows at] */
     water?: [string, number, number, number][];
@@ -291,6 +310,15 @@ export function check(c: any, id: string): City {
     for (const a of c.airports) if (typeof a?.name !== 'string' || !a.name || typeof a.iata !== 'string' || !a.iata || typeof a.icao !== 'string' || !a.icao || !num(a.lat, -90, 90) || !num(a.lon, -180, 180) || (a.aliases !== undefined && (!Array.isArray(a.aliases) || a.aliases.some((x: unknown) => typeof x !== 'string' || !x)))) bad('"airports" entries need name, iata, icao, lat and lon');
   }
   if (c.noTrees !== undefined && (!Array.isArray(c.noTrees) || c.noTrees.length > 16 || c.noTrees.some((b: unknown) => !Array.isArray(b) || b.length !== 4 || !b.every((v) => num(v, -2e5, 2e5)) || !((b as number[])[0] < (b as number[])[2] && (b as number[])[3] < (b as number[])[1])))) bad('"noTrees" is at most 16 [west, north, east, south] boxes in metres, west < east and south < north');
+  if (c.showcase !== undefined) {
+    const sc = c.showcase; if (!sc || !Array.isArray(sc.steps) || !sc.steps.length || sc.steps.length > 24) bad('"showcase" needs 1 to 24 steps');
+    for (const s of sc.steps) {
+      if (typeof s?.title !== 'string' || !s.title || typeof s.text !== 'string' || !num(s.seconds, 2, 120)) bad('"showcase" steps need title, text and seconds (2 to 120)');
+      if ([s.pose, s.orbit, s.ride].filter((x) => x !== undefined && x !== false).length !== 1) bad(`"showcase" step "${s.title}" needs exactly one of pose, orbit or ride`);
+      if (s.ride && (!Array.isArray(s.kinds) || !s.kinds.length)) bad(`"showcase" ride "${s.title}" needs kinds`);
+      if (s.landmark !== undefined && !(c.models ?? []).some((m: any) => m.name === s.landmark)) bad(`"showcase" landmark "${s.landmark}" is not in "models"`);
+    }
+  }
   if (c.models !== undefined) {
     if (!Array.isArray(c.models)) bad('"models" is a list');
     for (const m of c.models) if (typeof m?.name !== 'string' || !m.name || !num(m.x, -2e5, 2e5) || !num(m.z, -2e5, 2e5) || !num(m.r, 1, 500) || !num(m.h, 1, 500) || typeof m.credit !== 'string' || !m.credit) bad('"models" entries need name, x, z, r, h and credit');
