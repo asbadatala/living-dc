@@ -59,7 +59,9 @@ Custom domain: Fly **Certificates**, then update `PUBLIC_URL`.
 | [`deploy.yml`](../../.github/workflows/deploy.yml) | `check` succeeded on `main` | Skips if `FLY_API_TOKEN` unset |
 | [`dc-deploy.yml`](../../.github/workflows/dc-deploy.yml) | Legacy VPS SSH | Skips if SSH secrets unset |
 
-`deploy.yml` uses `flyctl deploy --remote-only --strategy bluegreen`.
+`deploy.yml` runs `flyctl deploy --remote-only` (deploy strategy **`rolling`** in `fly.toml`).
+
+Fly cannot use **bluegreen** with a volume attached to a single Machine: a second Machine would fail with “volume already claimed.” **Rolling** updates that Machine in place, so each deploy causes a **brief restart** (seconds) while the app comes back on the same volume.
 
 ## Fly secrets (names only)
 
