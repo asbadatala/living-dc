@@ -8,12 +8,23 @@ export class Live {
   onEntity: ((e: Entity, fresh: boolean) => void)[] = []; onDrop: ((id: string) => void)[] = []; onStatic: Fn[] = []; onEvents: ((added: CityEvent[], snapshot: boolean) => void)[] = []; onEnv: ((k: string) => void)[] = []; onObs: Fn[] = []; onState: Fn[] = []; onReset: Fn[] = [];
   now() { return Date.now() + this.skew; }
   get<T = any>(k: string): T | undefined { return this.env.get(k)?.value as T; }
+  /** A hidden tab holds no stream: it is a request that never ends, and nobody is watching. Visible again, it reconnects and the server's snapshot brings it up to date. */
+  private hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  private watching = false;
+  private watchVisibility() {
+    if (this.watching || typeof document === 'undefined') return; this.watching = true;
+    document.addEventListener('visibilitychange', () => {
+      if (this.hidden()) { const es = this.es; this.es = null; es?.close(); this.state(false); }
+      else if (!this.es) { this.wait = 1000; this.start(); }
+    });
+  }
   start() {
+    this.watchVisibility(); if (this.hidden()) { this.es?.close(); this.es = null; return; }
     this.es?.close(); const es = (this.es = new EventSource('/api/stream')); this.lastMsg = Date.now();
     es.addEventListener('s', (m) => { this.wait = 1000; this.snapshot(JSON.parse((m as MessageEvent).data)); this.state(true); });
     es.addEventListener('d', (m) => { this.lastMsg = Date.now(); this.delta(JSON.parse((m as MessageEvent).data), false); });
     es.addEventListener('t', (m) => { this.lastMsg = Date.now(); this.clock(+(m as MessageEvent).data); });
-    es.onerror = () => { this.state(false); es.close(); if (this.es !== es) return; this.es = null; setTimeout(() => this.start(), this.wait * (0.8 + Math.random() * 0.4)); this.wait = Math.min(30000, this.wait * 1.8); };
+    es.onerror = () => { this.state(false); es.close(); if (this.es !== es) return; this.es = null; setTimeout(() => { if (!this.es) this.start(); }, this.wait * (0.8 + Math.random() * 0.4)); this.wait = Math.min(30000, this.wait * 1.8); };
     if (!this.dog) this.dog = setInterval(() => { if (this.es && Date.now() - this.lastMsg > 45000) { this.state(false); this.es.close(); this.start(); } }, 10000);
   }
   private dog: any = 0;
