@@ -126,10 +126,16 @@ describe('landmark schema (python)', () => {
       const venvPy = join(ROOT, '.geo/dc/venv/bin/python');
       const py = existsSync(venvPy) ? venvPy : 'python3';
       const ensureDeps = () => {
-        try {
+        const importsOk = () =>
           execFileSync(py, ['-c', 'import numpy, shapely'], { stdio: ['pipe', 'pipe', 'pipe'] });
+        try {
+          importsOk();
+          return;
         } catch {
-          const pipArgs = ['-m', 'pip', 'install', '-q', 'numpy', 'shapely'];
+          /* install or repair */
+        }
+        const pipInstall = (...extra: string[]) => {
+          const pipArgs = ['-m', 'pip', 'install', '-q', ...extra, 'numpy', 'shapely'];
           if (py === 'python3') pipArgs.splice(3, 0, '--break-system-packages');
           execFileSync(py, pipArgs, {
             cwd: ROOT,
@@ -137,6 +143,13 @@ describe('landmark schema (python)', () => {
             timeout: 120_000,
             env: { ...process.env, PIP_DISABLE_PIP_VERSION_CHECK: '1' },
           });
+        };
+        try {
+          pipInstall();
+          importsOk();
+        } catch {
+          pipInstall('--force-reinstall', '--no-cache-dir');
+          importsOk();
         }
       };
       ensureDeps();
