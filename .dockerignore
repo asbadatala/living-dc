@@ -8,6 +8,11 @@
 !server
 !tests
 !web
+!tools/
+!tools/city.sh
+!tools/get-city.sh
+!deploy/
+!deploy/fly-entrypoint.sh
 web/public
 **/*.log
 **/.DS_Store

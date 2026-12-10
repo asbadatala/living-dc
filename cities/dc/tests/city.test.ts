@@ -120,21 +120,35 @@ describe('landmarks.json manifest', () => {
 });
 
 describe('landmark schema (python)', () => {
-  it('validates mesh fixtures via unittest', () => {
-    const venvPy = join(ROOT, '.geo/dc/venv/bin/python');
-    const py = existsSync(venvPy) ? venvPy : 'python3';
-    if (py === 'python3') {
-      execFileSync('python3', ['-m', 'pip', 'install', '-q', '--break-system-packages', 'numpy', 'shapely'], {
+  it(
+    'validates mesh fixtures via unittest',
+    () => {
+      const venvPy = join(ROOT, '.geo/dc/venv/bin/python');
+      const py = existsSync(venvPy) ? venvPy : 'python3';
+      const ensureDeps = () => {
+        try {
+          execFileSync(py, ['-c', 'import numpy, shapely'], { stdio: ['pipe', 'pipe', 'pipe'] });
+        } catch {
+          const pipArgs = ['-m', 'pip', 'install', '-q', 'numpy', 'shapely'];
+          if (py === 'python3') pipArgs.splice(3, 0, '--break-system-packages');
+          execFileSync(py, pipArgs, {
+            cwd: ROOT,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            timeout: 120_000,
+            env: { ...process.env, PIP_DISABLE_PIP_VERSION_CHECK: '1' },
+          });
+        }
+      };
+      ensureDeps();
+      execFileSync(py, ['-m', 'unittest', 'discover', '-s', 'cities/dc/tests/bake', '-p', 'test_*.py'], {
         cwd: ROOT,
+        encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: 60_000,
       });
-    }
-    execFileSync(py, ['-m', 'unittest', 'discover', '-s', 'cities/dc/tests/bake', '-p', 'test_*.py'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-  });
+    },
+    180_000,
+  );
 });
 
 describe('bake runner', () => {
