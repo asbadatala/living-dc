@@ -127,7 +127,7 @@ describe('landmark schema (python)', () => {
       const py = existsSync(venvPy) ? venvPy : 'python3';
       const ensureDeps = () => {
         const importsOk = () =>
-          execFileSync(py, ['-c', 'import numpy, shapely'], { stdio: ['pipe', 'pipe', 'pipe'] });
+          execFileSync(py, ['-c', 'import numpy, shapely, scipy'], { stdio: ['pipe', 'pipe', 'pipe'] });
         try {
           importsOk();
           return;
@@ -135,7 +135,7 @@ describe('landmark schema (python)', () => {
           /* install or repair */
         }
         const pipInstall = (...extra: string[]) => {
-          const pipArgs = ['-m', 'pip', 'install', '-q', ...extra, 'numpy', 'shapely'];
+          const pipArgs = ['-m', 'pip', 'install', '-q', ...extra, 'numpy', 'shapely', 'scipy'];
           if (py === 'python3') pipArgs.splice(3, 0, '--break-system-packages');
           execFileSync(py, pipArgs, {
             cwd: ROOT,

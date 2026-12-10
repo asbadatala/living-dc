@@ -45,13 +45,6 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - name: Python bake test deps
-        if: matrix.city == 'dc'
-        run: |
-          python3 -c "import numpy, shapely" 2>/dev/null || {
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq python3-numpy python3-shapely
-          }
       - name: Types
         run: npm run typecheck
       - name: Tests (the engine's, and this city's)

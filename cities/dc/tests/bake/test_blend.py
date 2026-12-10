@@ -10,7 +10,10 @@ for _mod, _pkg in (("numpy", "numpy"), ("shapely", "shapely>=2.0"), ("scipy", "s
     try:
         importlib.import_module(_mod)
     except ImportError:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", _pkg])
+        pip = [sys.executable, "-m", "pip", "install", "-q", _pkg]
+        if Path(sys.executable).name.startswith("python3"):
+            pip.insert(4, "--break-system-packages")
+        subprocess.check_call(pip)
 
 import numpy as np
 from shapely.geometry import box
