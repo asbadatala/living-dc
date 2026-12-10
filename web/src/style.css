@@ -85,3 +85,9 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
   .mast{top:68px}
   body:has(.panel:not([hidden])) .status,body:has(.panel:not([hidden])) .feedbox,body:has(.drawer:not([hidden])) .status,body:has(.drawer:not([hidden])) .feedbox{visibility:hidden}
 }
+
+/* the Tour */
+.tourb{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 10px;border-radius:8px;color:var(--ink);font-weight:600;font-size:13px;background:#f2eee514}.tourb:hover{background:#f2eee526}.tourb svg{fill:currentColor;stroke:none}.touring .tourb{color:var(--acc)}
+.card.sc{bottom:30px;width:min(440px,calc(100vw - 32px));padding:0 20px 14px;overflow:hidden}.card.sc h2{font:600 19px/1.25 var(--ui);margin:2px 0 6px}.card.sc p{margin:0;color:var(--dim);line-height:1.45}.card.sc .sc-n{margin-top:15px;font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}.card.sc .acts{display:flex;gap:6px;align-items:center;margin-top:12px}.card.sc .sc-end{margin-left:auto;color:var(--dim)}
+.sc-bar{position:absolute;left:0;top:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:scbar var(--d) linear both}.card.sc.paused .sc-bar{animation-play-state:paused}@keyframes scbar{from{transform:scaleX(0)}}
+.touring .feedbox{opacity:0;pointer-events:none}

@@ -133,3 +133,10 @@ Boston places its trees, its ground and many building heights from USGS 3DEP LiD
 ## Layers, Places, and About as modals (proposed, not adopted)
 
 Ankit's modal-first rule would turn Layers, Places, and About into modals. They are side panels today. This is a proposal only. Not adopted, and not built.
+## The Tour button (Dec 9, 2026)
+
+A **Tour** button in the toolbar runs one continuous, narrated flight set in `city.json` `showcase` (`web/src/ui/showcase.ts`). DC's tour: the White House, the Washington Monument, the Jefferson Memorial and the Pentagon, each with its Landmark card opened as a click would; a ride along a real plane near Reagan National; a real Metrorail train above ground; a slow orbit of the boats tied up at the Wharf; a sped-up summer sunset; summer turning to winter; and the whole city.
+
+- **Nothing is faked.** A ride step picks the nearest real vehicle that fits its rule (kind, height, speed, distance). If none fits, the step is skipped, not filled with a made-up one. Boats are shown moored when they are moored.
+- **Summer.** The tour shows summer leaves and a late-June sun at the same hour, so shadows are short. The season step blends from that to snow; the tour puts the real season and light back when it ends.
+- **The video.** `node tools/dev/tour-film.mjs [out.mp4] [fps]` records live data first, then renders the tour frame by frame on a virtual clock, with a drawn cursor clicking Tour. Videos go in `demo/` (ignored by git). On a Mac the dev browser now uses Metal: ANGLE's GL path fell back to SwiftShader at about one frame a second.

@@ -143,6 +143,214 @@
     ["Trinidad", 4405, 1797],
     ["Woodley Park", -1531, 3963]
   ],
+  "showcase": {
+    "preview": "summer",
+    "light": 13.5,
+    "steps": [
+      {
+        "title": "Welcome to Living DC",
+        "text": "A live 3D model of Washington. The buildings, land and trees come from open city data and aerial laser scans. Every train, bus, plane and boat you see is real and moving now.",
+        "seconds": 10,
+        "ease": 3,
+        "pose": {
+          "x": -300,
+          "z": -200,
+          "dist": 7600,
+          "az": 52,
+          "tilt": 30
+        },
+        "spin": 8,
+        "push": 0.85
+      },
+      {
+        "title": "The White House",
+        "text": "Seen from the Ellipse. Each landmark opens its own card, the way a click on it does.",
+        "seconds": 9,
+        "ease": 4.5,
+        "pose": {
+          "x": -117,
+          "z": -910,
+          "dist": 950,
+          "az": 8,
+          "tilt": 28
+        },
+        "spin": 14,
+        "landmark": "White House"
+      },
+      {
+        "title": "The Washington Monument",
+        "text": "555 feet of marble at the center of the Mall, between the White House and the Jefferson Memorial.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": {
+          "x": -7,
+          "z": -1,
+          "dist": 1250,
+          "az": 312,
+          "tilt": 17
+        },
+        "spin": 12,
+        "landmark": "Washington Monument"
+      },
+      {
+        "title": "The Jefferson Memorial",
+        "text": "Across the Tidal Basin, facing north toward the White House.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": {
+          "x": -111,
+          "z": 896,
+          "dist": 850,
+          "az": 192,
+          "tilt": 24
+        },
+        "spin": 14,
+        "landmark": "Jefferson Memorial"
+      },
+      {
+        "title": "The Pentagon",
+        "text": "Across the Potomac in Arlington: five rings around a five-acre courtyard.",
+        "seconds": 9,
+        "ease": 4.5,
+        "pose": {
+          "x": -1802,
+          "z": 2052,
+          "dist": 1500,
+          "az": 212,
+          "tilt": 40
+        },
+        "spin": 16,
+        "landmark": "The Pentagon"
+      },
+      {
+        "title": "Ride along a real plane",
+        "text": "Aircraft come from volunteer ADS-B receivers, with live altitude, speed and route. This one is flying near Reagan National. Military, police, medical and privacy-flagged aircraft are left out.",
+        "seconds": 16,
+        "ease": 4.5,
+        "ride": true,
+        "kinds": [
+          "aircraft"
+        ],
+        "near": [
+          -434,
+          4249
+        ],
+        "within": 14000,
+        "minAlt": 60,
+        "maxAlt": 1500,
+        "minSpeed": 40,
+        "dist": [
+          760,
+          520
+        ],
+        "tilt": [
+          15,
+          11
+        ],
+        "side": 28,
+        "swing": -36
+      },
+      {
+        "title": "Metro, live",
+        "text": "Metrorail trains are placed from WMATA's live feed. The panel shows the line, where it is headed and where the data came from.",
+        "seconds": 14,
+        "ease": 4,
+        "ride": true,
+        "kinds": [
+          "subway"
+        ],
+        "near": [
+          -330,
+          1163
+        ],
+        "within": 9000,
+        "surface": true,
+        "dist": [
+          520,
+          380
+        ],
+        "tilt": [
+          27,
+          22
+        ],
+        "side": 40,
+        "swing": -30
+      },
+      {
+        "title": "Boats at the Wharf",
+        "text": "Ships report their own positions over AIS, heard by receivers on shore. Tonight's dinner cruises are tied up at the Wharf.",
+        "seconds": 13,
+        "ease": 4.5,
+        "orbit": [
+          1165,
+          1630
+        ],
+        "az": 200,
+        "spin": 70,
+        "dist": [
+          700,
+          520
+        ],
+        "tilt": [
+          30,
+          25
+        ],
+        "click": true,
+        "kinds": [
+          "vessel"
+        ],
+        "label": "Odyssey|National Elite|Glenn|Spirit|Cherry"
+      },
+      {
+        "title": "Day into night",
+        "text": "The sun, moon and shadows follow the real sky over Washington. This is a speeded-up summer sunset: the monuments light up, then the city.",
+        "seconds": 17,
+        "ease": 4,
+        "pose": {
+          "x": 500,
+          "z": -150,
+          "dist": 3900,
+          "az": 252,
+          "tilt": 22
+        },
+        "spin": 10,
+        "light": 16.8,
+        "lightTo": 21.6
+      },
+      {
+        "title": "Summer into winter",
+        "text": "The scene normally shows the real weather and season. Here summer turns to winter: the leaves fall, the snow comes, and the Mall turns white.",
+        "seconds": 17,
+        "ease": 4,
+        "pose": {
+          "x": -350,
+          "z": -380,
+          "dist": 2700,
+          "az": 64,
+          "tilt": 31
+        },
+        "spin": 16,
+        "light": 13.2,
+        "season": "snow"
+      },
+      {
+        "title": "Living DC",
+        "text": "A living, real-time miniature of Washington, DC. Free and open data, updated as it happens.",
+        "seconds": 8,
+        "ease": 3,
+        "pose": {
+          "x": 200,
+          "z": 200,
+          "dist": 15000,
+          "az": 36,
+          "tilt": 46
+        },
+        "push": 1.25,
+        "light": 13.2,
+        "preview": "snow"
+      }
+    ]
+  },
   "noTrees": [[-184, 938, -90, 884], [-132, 950, -102, 936]],
   "models": [
     { "name": "U.S. Capitol", "x": 2268, "z": -45, "r": 150, "h": 88, "credit": "OpenStreetMap contributors" },
