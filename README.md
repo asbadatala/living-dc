@@ -6,6 +6,14 @@ By [Ankit Badatala](https://github.com/asbadatala). This repository tracks the D
 
 **Status:** PR1 scaffold — city plug-in under `cities/dc/`, landmark contract, and tests. Baked tiles and live feeds land in parallel streams after PR1 merges.
 
+
+
+
+https://github.com/user-attachments/assets/df351490-0fdf-45ce-907e-e9026027ff2f
+
+
+
+
 ## Run it
 
 Needs Node 22.12 or newer (20.19+ also works).
