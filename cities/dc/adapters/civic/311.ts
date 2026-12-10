@@ -19,7 +19,7 @@ const topic = (s: string) => {
 /** DC 311: ward-level counts of service requests from the prior day only. */
 export default defineAdapter({
   id: 'dc-311-counts',
-  intervalMs: 6 * 3600e3,
+  intervalMs: 6 * 3600e3, heavy: true,
   async poll(ctx) {
     const dayStart = easternDay(-1), dayEnd = easternDay(0);
     const where = `ADDDATE >= DATE '${dayStr(-1)}' AND ADDDATE < DATE '${dayStr(0)}'`;

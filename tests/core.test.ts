@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { localTime, csv, defineAdapter, distM, ical, plain, redact, ts, xmlAll } from '../server/src/core/adapter.ts';
 import { GridIndex } from '../server/src/core/spatial.ts';
 import { Store } from '../server/src/core/store.ts';
-import { Runner } from '../server/src/core/runtime.ts';
+import { Runner, startupSchedule } from '../server/src/core/runtime.ts';
 import { Db } from '../server/src/core/db.ts';
 import { Http } from '../server/src/core/http.ts';
 import type { CityEvent, Entity } from '../shared/model.ts';
@@ -78,4 +78,23 @@ describe('outbound privacy', () => {
   it('reads an empty answer as empty', async () => { const srv = createServer((_q, r) => void r.writeHead(204).end()); await new Promise<void>((f) => srv.listen(0, f)); const s = await new Http(new AbortController().signal).text(`http://localhost:${(srv.address() as any).port}/`); srv.close(); expect(s).toBe(''); });
   it('identifies generically', async () => { let ua = ''; const srv = createServer((q, r) => { ua = String(q.headers['user-agent']); r.end('ok'); }); await new Promise<void>((f) => srv.listen(0, f)); await new Http(new AbortController().signal).text(`http://localhost:${(srv.address() as any).port}/`); srv.close(); expect(ua).not.toMatch(/boston|bosmap|@/i); });
   it('has no project name or contact in any adapter request', async () => { const { readdirSync, readFileSync } = await import('node:fs'), { ROOT } = await import('../server/src/core/load.ts'); const { ADAPTER_DIRS } = await import('../server/src/core/load.ts'), { existsSync } = await import('node:fs'), { join } = await import('node:path'); const bad = ADAPTER_DIRS.filter((d) => existsSync(d)).flatMap((d) => (readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).filter((f) => /living[- ]?boston|bosmap/i.test(readFileSync(join(d, f), 'utf8')))); expect(bad).toEqual([]); });
+});
+
+describe('cold-start schedule', () => {
+  const poll = { stream: undefined, heavy: false }, heavy = { stream: undefined, heavy: true }, stream = { stream: async () => {}, heavy: false };
+  it('connects streams within 4 s, whatever their place in the list', () => {
+    const d = startupSchedule([poll, stream, poll, stream], 60_000);
+    expect(d[1]).toBe(0); expect(d[3]).toBe(250);
+    expect(startupSchedule(Array(40).fill(stream), 60_000).every((x) => x <= 4000)).toBe(true);
+  });
+  it('spreads polling adapters evenly across the window', () => {
+    expect(startupSchedule([poll, poll, poll, poll, poll], 60_000)).toEqual([0, 15_000, 30_000, 45_000, 60_000]);
+  });
+  it('holds heavy fetches to the back 40% of the window', () => {
+    const d = startupSchedule([heavy, poll, poll, poll, heavy], 60_000);
+    expect(d[0]).toBe(36_000); expect(d[4]).toBe(60_000); expect(d[1]).toBe(15_000);
+  });
+  it('starts everything at once when the spread is 0', () => {
+    expect(startupSchedule([poll, heavy, stream], 0)).toEqual([0, 0, 0]);
+  });
 });

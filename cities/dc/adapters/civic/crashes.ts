@@ -8,7 +8,7 @@ const QUERY = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DDOT/VisionZero/Fe
 /** Crash injury counts by ward for 30 days ending yesterday. No address, no narrative. */
 export default defineAdapter({
   id: 'dc-crash-counts',
-  intervalMs: 12 * 3600e3,
+  intervalMs: 12 * 3600e3, heavy: true,
   async poll(ctx) {
     const from = dayStr(-31), to = dayStr(-1);
     const where = `ReportDate >= DATE '${from}' AND ReportDate < DATE '${to}'`;
