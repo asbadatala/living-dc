@@ -155,6 +155,7 @@ The search entry for **Washington Dulles (IAD)** comes from [OurAirports](https:
 |---|---|---|---|---|---|---|
 | 311 requests | DC OCTO | Service request counts by ward, yesterday | ✅ | Layer: 311 requests | DC | Counts only: no citizen free text |
 | Congressional hearings | Library of Congress (Congress.gov API) | House and Senate committee hearings, markups and meetings for the next 7 days, pinned to the Capitol and the Hill office buildings | 🔑 `CONGRESS_API_KEY` | Layer: Hearings & public meetings (off by default) | DC | 29 on the map on Dec 10. Free api.data.gov key: the `NPS_API_KEY` value works. Title, committee, type and room only |
+| Court rulings | Free Law Project (CourtListener) | New opinions from the Supreme Court, the D.C. Circuit and the U.S. District Court for D.C., last 7 days, pinned to the Supreme Court and the Prettyman courthouse | ✅ | Layer: Court rulings (off by default) | DC | 26 on Dec 10 before the cap of 8 per court. Case name, date and link only |
 
 ### Events and venues
 

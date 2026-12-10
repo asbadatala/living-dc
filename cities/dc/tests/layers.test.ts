@@ -56,5 +56,6 @@ describe('DC layers panel', () => {
     // Congressional hearings, pinned to the Hill buildings; off until turned on, like other civic rows
     expect(layerOfEvent({ kind: 'public-meeting', source: 'congress-hearings' } as any)?.name).toBe('Hearings & public meetings');
     expect(LAYERS.find((l) => l.id === 'meetings')?.on).toBe(false);
+    expect(layerOfEvent({ kind: 'news', source: 'court-scotus' } as any)?.name).toBe('Court rulings');
   });
 });

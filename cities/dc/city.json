@@ -410,7 +410,7 @@
       ". Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
       "), ", ["National Weather Service", "https://www.weather.gov/"], ", ", ["Iowa Environmental Mesonet", "https://mesonet.agron.iastate.edu/"],
       ". Water: ", ["NOAA", "https://tidesandcurrents.noaa.gov/"], " CO-OPS, ", ["USGS", "https://www.usgs.gov/"],
-      ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only). Buses: ",
+      ". Civic: ", ["District of Columbia Open Data", "https://opendata.dc.gov/"], " (crime and 311 aggregates only), ", ["Congress.gov", "https://www.congress.gov/"], " (committee hearings), ", ["CourtListener", "https://www.courtlistener.com/"], " by Free Law Project (court opinions). Buses: ",
       ["Arlington Transit", "https://www.arlingtontransit.com/"], " and ", ["Fairfax Connector", "https://www.fairfaxcounty.gov/connector/"],
       ". Data: WMATA. Times are estimates and may change. Trains follow the published lines and are not for navigation."
     ],
