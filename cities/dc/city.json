@@ -388,7 +388,8 @@
       "stations": "Metrorail stations",
       "buoys": "Tide & river gauges",
       "bikes": "Capital Bikeshare",
-      "crashes": "Injury crashes"
+      "crashes": "Injury crashes",
+      "meetings": "Hearings & public meetings"
     },
     "groups": { "Harbor & sky": "Rivers & sky" },
     "layerNotes": { "311": "by ward", "safety": "by ward" },
@@ -396,7 +397,7 @@
       "commuter", "transitalerts", "groundwater", "marine", "cameras",
       "roads", "construction", "ev", "counters",
       "community", "art",
-      "dev", "meetings", "outages", "infra"
+      "dev", "outages", "infra"
     ],
     "searchHint": "Try \"U.S. Capitol\", \"Dulles\", \"DCA\" or \"tide\".",
     "credits": [

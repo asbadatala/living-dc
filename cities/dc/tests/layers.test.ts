@@ -53,5 +53,8 @@ describe('DC layers panel', () => {
     expect(ids()).toEqual(expect.arrayContaining(['sports', 'stage', 'culture', 'venues']));
     expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)?.id).toBe('sports');
     expect(layerOfEvent({ kind: 'crash', source: 'dc-crash-counts' } as any)?.name).toBe('Injury crashes');
+    // Congressional hearings, pinned to the Hill buildings; off until turned on, like other civic rows
+    expect(layerOfEvent({ kind: 'public-meeting', source: 'congress-hearings' } as any)?.name).toBe('Hearings & public meetings');
+    expect(LAYERS.find((l) => l.id === 'meetings')?.on).toBe(false);
   });
 });

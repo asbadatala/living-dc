@@ -20,6 +20,23 @@ describe('venues', () => {
     expect(matchVenue('somewhere in Ohio')).toBeUndefined();
   });
 
+  it('pin the Hill and the courts by their full names, and leave look-alikes alone', () => {
+    const { matchVenue, venue } = venueList(file('dc'));
+    expect(matchVenue('Rayburn House Office Building')?.key).toBe('rayburn-hob');
+    expect(matchVenue('Dirksen Senate Office Building')?.key).toBe('dirksen-sob');
+    expect(matchVenue('United States Capitol')?.key).toBe('us-capitol');
+    expect(matchVenue('Capitol Visitor Center')?.key).toBe('capitol-visitor-center');
+    expect(matchVenue('Supreme Court of the United States')?.key).toBe('supreme-court');
+    expect(matchVenue('E. Barrett Prettyman U.S. Courthouse')?.key).toBe('prettyman-courthouse');
+    // a single word is not enough: these are other places
+    expect(matchVenue('Capitol Hill Books')).toBeUndefined();
+    expect(matchVenue('Cannon Station Post Office')).toBeUndefined();
+    expect(matchVenue('Capital One Arena')?.key).toBe('capital-one-arena');
+    // the buildings stand where they are, a few hundred metres apart on the Hill
+    expect(distM(venue('rayburn-hob')!.lat, venue('rayburn-hob')!.lon, venue('hart-sob')!.lat, venue('hart-sob')!.lon)).toBeGreaterThan(500);
+    expect(distM(venue('supreme-court')!.lat, venue('supreme-court')!.lon, venue('us-capitol')!.lat, venue('us-capitol')!.lon)).toBeLessThan(600);
+  });
+
   it('keep a building ahead of the area around it', () => {
     const { matchVenue } = venueList(file('dc'));
     expect(matchVenue('The Anthem at The Wharf')?.key).toBe('the-anthem');
