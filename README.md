@@ -6,7 +6,7 @@ By [Ankit Badatala](https://github.com/asbadatala). This repository tracks the D
 
 https://github.com/user-attachments/assets/df351490-0fdf-45ce-907e-e9026027ff2f
 
-*The in-app tour at 1.4x: the White House, Washington Monument, Jefferson Memorial and Pentagon, a real plane landing at Reagan National, a Metro train over the Potomac, the boats at the Wharf, a summer sunset and the turn to winter. Every vehicle in it is live data.*
+*The in-app tour at 1.4x: a summer welcome over the city, a circle around the Washington Monument, a live Capital Bikeshare dock at the Jefferson Memorial, a real plane at Reagan National, a Yellow Line train crossing the Potomac, the boats at the Wharf, a summer sunset and the turn to winter. The planes, bikes, boats and the rest of the trains are live data; the train on the bridge is staged for the film, so one is always there to show.*
 
 **Status:** running locally on a baked tile pack (OpenStreetMap, Overture, DC 3D buildings and USGS LiDAR) with live aircraft, boats, Metrorail, buses, bikeshare, traffic and weather. Not yet deployed to a server.
 
@@ -70,9 +70,10 @@ CITY=dc npm run bake    # the full bake; it normally runs on GitHub Actions (dc-
 With the app running (`npm run dev`), in a second terminal:
 
 ```sh
-node tools/dev/tour-film.mjs            # demo/living-dc-tour-1.4x-1080p60.mp4, about 10 minutes
+node tools/dev/tour-film.mjs            # demo/living-dc-tour-1.4x-1080p60.mp4, about 9 minutes
 node tools/dev/tour-film.mjs --readme   # also a copy under 10 MB for this README
-node tools/dev/tour-film.mjs --help     # every flag: --speed, --full, --readme-only, --out, --fps
+node tools/dev/tour-film.mjs --steps 2-3  # a short clip of steps 2 to 3, to check a change before the full film
+node tools/dev/tour-film.mjs --help     # every flag: --speed, --full, --readme-only, --steps, --out, --fps
 ```
 
 The tour is the `showcase` section of `cities/dc/city.json`. Videos go in `demo/`, which git ignores.

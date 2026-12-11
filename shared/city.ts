@@ -9,8 +9,16 @@ export interface ShowcaseStep {
   title: string; text: string; seconds: number;
   /** seconds to arrive (default min(seconds, 4)) */ ease?: number;
   pose?: Partial<Pose>; /** degrees turned while holding */ spin?: number; /** distance factor reached by the end */ push?: number;
+  /** a pose the flight passes through on its way to `pose` (a landmark seen in passing), reached at `via.at` (0..1) of the flight */ via?: Partial<Pose> & { at?: number; /** metres above the ground the camera aims at as it passes (partway up a tower) */ y?: number };
   /** open this model's Landmark card on arrival (a name in "models") */ landmark?: string;
   orbit?: [x: number, z: number]; az?: number; /** open the card of the nearest vehicle of `kinds` */ click?: boolean;
+  /** open this entity's card on arrival, e.g. one bike share station ('capital-bikeshare:<id>') */ select?: string;
+  /** metres above the ground an orbit aims at, so a tall landmark stands in the frame rather than its foot */ aimY?: number;
+  /**
+   * A demo-only vehicle for this step: a train of `route` driven from `from` to `to` (scene metres) across the step, then
+   * gone. The step rides it, and real vehicles of that route within `clear` metres are hidden while it runs.
+   */
+  demo?: { route: string; label: string; to_: string; stop?: string; from: [number, number]; to: [number, number]; cars?: number; clear?: number };
   ride?: boolean; kinds?: string[]; near?: [x: number, z: number]; within?: number; label?: string; toward?: string; minAlt?: number; maxAlt?: number; minSpeed?: number; surface?: boolean;
   /** camera offset from the vehicle's heading, and a slow swing across the step, degrees */ side?: number; swing?: number;
   dist?: [number, number?]; tilt?: [number, number?];
@@ -74,6 +82,8 @@ export interface City {
    * When set, they replace the single baked area in that panel. Each name is a place in the published tiles.
    */
   neighborhoods?: [name: string, x: number, y: number][];
+  /** low rail bridges in scene metres: the line's ends [x0, z0, x1, z1], then optionally the drawn deck's ends; a train there rides the deck */
+  railBridges?: number[][];
   /**
    * Named models a click should open even when the baked shell under them is a generic box.
    * `r` is metres from (x, z). `credit` is the model maker, shown on the card.
@@ -301,6 +311,7 @@ export function check(c: any, id: string): City {
     if (!c.products || typeof c.products !== 'object' || Array.isArray(c.products)) bad('"products" is an object of on/off flags');
     for (const [k, v] of Object.entries(c.products)) if (!PRODUCTS.includes(k as Product) || typeof v !== 'boolean') bad(`"products.${k}" is not a known on/off flag`);
   }
+  if (c.railBridges !== undefined && (!Array.isArray(c.railBridges) || c.railBridges.some((b: unknown) => !Array.isArray(b) || (b.length !== 4 && b.length !== 8) || !b.every((v) => num(v, -2e5, 2e5))))) bad('"railBridges" entries are [x0, z0, x1, z1] in metres, optionally followed by the deck ends [x0, z0, x1, z1]');
   if (c.neighborhoods !== undefined) {
     if (!Array.isArray(c.neighborhoods)) bad('"neighborhoods" is a list');
     for (const h of c.neighborhoods) if (!Array.isArray(h) || h.length < 3 || typeof h[0] !== 'string' || !h[0] || !num(h[1], -2e5, 2e5) || !num(h[2], -2e5, 2e5)) bad('"neighborhoods" entries are [name, x, y] in metres');
@@ -317,6 +328,9 @@ export function check(c: any, id: string): City {
       if ([s.pose, s.orbit, s.ride].filter((x) => x !== undefined && x !== false).length !== 1) bad(`"showcase" step "${s.title}" needs exactly one of pose, orbit or ride`);
       if (s.ride && (!Array.isArray(s.kinds) || !s.kinds.length)) bad(`"showcase" ride "${s.title}" needs kinds`);
       if (s.landmark !== undefined && !(c.models ?? []).some((m: any) => m.name === s.landmark)) bad(`"showcase" landmark "${s.landmark}" is not in "models"`);
+      if (s.via !== undefined && (!s.pose || !num(s.via.x, -2e5, 2e5) || !num(s.via.z, -2e5, 2e5) || (s.via.at !== undefined && !num(s.via.at, 0.1, 0.9)))) bad(`"showcase" step "${s.title}": via needs a pose step, x and z, and at between 0.1 and 0.9`);
+      if (s.demo !== undefined && (!s.ride || typeof s.demo.route !== 'string' || !Array.isArray(s.demo.from) || !Array.isArray(s.demo.to) || ![...s.demo.from, ...s.demo.to].every((v: unknown) => num(v, -2e5, 2e5)))) bad(`"showcase" step "${s.title}": demo needs a ride step, a route, and from and to in metres`);
+      if (s.select !== undefined && (typeof s.select !== 'string' || !/^[\w-]+:[\w.:-]+$/.test(s.select))) bad(`"showcase" step "${s.title}": select is an entity id like capital-bikeshare:<id>`);
     }
   }
   if (c.models !== undefined) {
