@@ -8,6 +8,32 @@ import type { Engine } from '../engine/engine.ts';
 import { Batch, MODELS } from './models.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
+/** Metres between the two tracks of a double-track line, centre to centre (WMATA: about 4 m). */
+export const TRACK_GAP = 4;
+/**
+ * Low rail bridges (city.json "railBridges"): [x0, z0, x1, z1, dx0, dz0, dx1, dz1] in scene metres, the rail line's two
+ * ends over the water and, optionally, where the drawn bridge deck is at those ends. WMATA's line crosses as a straight
+ * chord and the baked deck does not follow it, so a train on the chord stands beside its own bridge. On a listed bridge
+ * the train is moved onto the deck, at the same fraction along, and rides `DECK` metres above the water below.
+ */
+let BRIDGES: number[][] = CITY.railBridges ?? [];
+const DECK = 4, BRIDGE_W = 40;
+export function setBridges(b: number[][] | undefined) { BRIDGES = (b ?? []).filter((q) => (q.length === 4 || q.length === 8) && q.every(Number.isFinite)); }
+/** Where a point on a listed bridge's chord belongs on its deck, or null off every bridge. */
+export function onDeck(x: number, z: number): { x: number; z: number } | null {
+  for (const q of BRIDGES) {
+    const [ax, az, bx, bz] = q, dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, f = ((x - ax) * dx + (z - az) * dz) / L;
+    if (f < 0 || f > 1 || Math.hypot(x - ax - f * dx, z - az - f * dz) > BRIDGE_W) continue;
+    if (q.length < 8) return { x, z };
+    // the chord's sideways offset is kept (a train's own track), and the chord's line is moved onto the deck's
+    const cx = ax + f * dx, cz = az + f * dz, px = q[4] + (q[6] - q[4]) * f, pz = q[5] + (q[7] - q[5]) * f;
+    return { x: x + (px - cx), z: z + (pz - cz) };
+  }
+  return null;
+}
+/** The height a train rides at: the line's height, or the deck on a low bridge. */
+export function railY(lineY: number, ground: number, x: number, z: number): number { return onDeck(x, z) ? Math.max(ground, 0) + DECK : lineY; }
+
 export class Path {
   s: Float32Array; len: number; n: number;
   constructor(public p: Float32Array, public dir = -1, public closed = false) { this.n = p.length / 4; this.s = new Float32Array(this.n); for (let i = 1; i < this.n; i++) this.s[i] = this.s[i - 1] + Math.hypot(p[i * 4] - p[i * 4 - 4], p[i * 4 + 1] - p[i * 4 - 3]); this.len = this.s[this.n - 1]; }
@@ -109,6 +135,15 @@ export class Fleet {
   drop(id: string) { this.tracks.delete(id); if (this.selected === id) this.selected = null; }
   clear() { this.tracks.clear(); }
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
+  /**
+   * The middle of a train, for a camera that frames all of it: the head is at (t.x, t.z) and the cars trail behind it
+   * along the track, so half the train's length back from the head. Anything that is not a multi-car train: its own place.
+   */
+  centre(id: string): THREE.Vector3 | null {
+    const t = this.tracks.get(id); if (!t) return null; if (!t.path || t.kind !== 'subway') return this.pos(id);
+    const cars = Math.max(Number(t.e.props.cars) || 1, 1), half = (cars - 1) * (MODELS[t.model].len + 0.8) * 0.5, o = this.o; t.path.at(t.s - t.sgn * half, o);
+    const sd = TRACK_GAP * 0.5; let x = o.x - o.tz * t.sgn * sd, z = o.z + o.tx * t.sgn * sd; const d = onDeck(x, z); if (d) { x = d.x; z = d.z; } return new THREE.Vector3(x, t.y, z);
+  }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
   scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : 16)); }
@@ -157,7 +192,8 @@ export class Fleet {
         const hd = t.e.heading ?? t.hd, dh = ((((hd - t.hd) % 360) + 540) % 360) - 180; t.hd += dh * (1 - Math.exp(-dt * 2)); bank = Math.max(-0.4, Math.min(0.4, dh * 0.03));
         if (t.kind === 'vessel') t.y = tide + Math.sin(now * 0.001 + t.seed * 9) * 0.12; else { const alt = t.y1 === -2 ? -2 : t.y1 + t.vy * age, g = Math.max(0, city.height(t.x, t.z)), ty = alt === -2 ? g + 0.1 : Math.max(g + 0.1, skyY(alt)); t.y += (ty - t.y) * (1 - Math.exp(-dt * 1.2)); pitch = alt === -2 ? 0 : Math.max(-0.12, Math.min(0.25, t.vy * 0.016)); if (alt === -2) bank = 0; }
       } else if (t.path) {
-        t.s = t.s0 + (t.s1 - t.s0) * k; t.path.at(t.s, o); t.x = o.x; t.z = o.z; t.y = o.y === -1 ? city.height(o.x, o.z) + 0.25 : t.kind === 'ferry' ? tide : o.y; t.u = o.u; let hd = Math.atan2(o.tx * t.sgn, -o.tz * t.sgn) * 57.2958; const dh = ((((hd - t.hd) % 360) + 540) % 360) - 180; t.hd += dh * (1 - Math.exp(-dt * 7));
+        t.s = t.s0 + (t.s1 - t.s0) * k; t.path.at(t.s, o); t.x = o.x; t.z = o.z; t.y = o.y === -1 ? city.height(o.x, o.z) + 0.25 : t.kind === 'ferry' ? tide : o.y; t.u = o.u;
+        if (t.kind === 'subway') { const sd = TRACK_GAP * 0.5; t.x += -o.tz * t.sgn * sd; t.z += o.tx * t.sgn * sd; if (t.y > 0 && o.u !== 1) { const d = onDeck(t.x, t.z); if (d) { t.x = d.x; t.z = d.z; t.y = Math.max(city.height(t.x, t.z), 0) + DECK; } } } let hd = Math.atan2(o.tx * t.sgn, -o.tz * t.sgn) * 57.2958; const dh = ((((hd - t.hd) % 360) + 540) % 360) - 180; t.hd += dh * (1 - Math.exp(-dt * 7));
       } else { t.x = t.x0 + (t.x1 - t.x0) * k; t.z = t.z0 + (t.z1 - t.z0) * k; t.u = 0; t.y = t.kind === 'ferry' ? tide : Math.max(city.height(t.x, t.z), 0) + 0.25; const mv = Math.hypot(t.x1 - t.x0, t.z1 - t.z0); const hd = mv > 8 ? Math.atan2(t.x1 - t.x0, -(t.z1 - t.z0)) * 57.2958 : (t.e.heading ?? t.hd); const dh = ((((hd - t.hd) % 360) + 540) % 360) - 180; t.hd += dh * (1 - Math.exp(-dt * 3)); }
       if (!this.show(t)) continue; t.fade = Math.min(1, t.fade + dt * 1.5); const sc = this.scaleOf(t, mpp), model = MODELS[t.model]; const air = t.kind === 'aircraft' || t.kind === 'helicopter';
       if (this.trails && (air || t.kind === 'ferry' || t.kind === 'vessel')) { const dtm = air ? 700 : 2500, cap = air ? 110 : 90; if (now - t.tt > dtm / Math.max(1, this.playback)) { t.tt = now; if (Math.hypot(px - t.x, pz - t.z) < 3000 && (t.tn === 0 || Math.hypot(t.trail[((t.ti + cap - 1) % cap) * 3] - t.x, t.trail[((t.ti + cap - 1) % cap) * 3 + 2] - t.z) > (air ? 18 : 5))) { if (!t.trail.length) t.trail = new Float32Array(cap * 3); t.trail.set([t.x, t.y + (air ? 2 * sc : 0.8), t.z], t.ti * 3); t.ti = (t.ti + 1) % cap; t.tn = Math.min(cap, t.tn + 1); } } const L = t.tn; if (L > 1 && (!t.e.props.onGround || !air)) { let lx = t.x, ly = t.y + (air ? 2 * sc : 0.8), lz = t.z; for (let i = 1; i <= L && tn < 39990; i++) { const j = ((t.ti - i + cap) % cap) * 3, a = (1 - i / (L + 1)) ** 1.5 * (t.e.id === this.selected ? 0.95 : 0.42) * t.fade; if (Math.hypot(lx - t.trail[j], lz - t.trail[j + 2]) < 2500) { tp.setXYZ(tn, lx, ly, lz); tp.setXYZ(tn + 1, t.trail[j], t.trail[j + 1], t.trail[j + 2]); tc.setXYZW(tn, 0.95, 0.95, 0.92, a); tc.setXYZW(tn + 1, 0.95, 0.95, 0.92, a * 0.95); tn += 2; } lx = t.trail[j]; ly = t.trail[j + 1]; lz = t.trail[j + 2]; } } }
@@ -172,7 +208,12 @@ export class Fleet {
   /** Multi-car trains bend along the track. */
   private consist(t: Track, sc: number, sel: number, ghost: boolean) {
     const p = t.path!, o = this.o, rawCars = Number(t.e.props.cars) || 1, cars = t.kind === 'subway' ? Math.max(rawCars, t.e.props.route === 'Blue' || t.e.props.route === 'Red' || t.e.props.route === 'Orange' ? 6 : 1) : t.kind === 'lightrail' ? Math.min(2, Math.max(1, rawCars)) : 6, shown = sc > 3 ? Math.min(cars, t.kind === 'lightrail' ? 2 : 4) : cars, M = t.kind === 'commuter' || t.kind === 'amtrak' ? 'coach' : t.model, step = (MODELS[M].len + 0.8) * sc;
-    for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+    const city = this.en.city, side = t.kind === 'subway' ? TRACK_GAP * 0.5 : 0;
+    for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn;
+      // DC draws every line at one height (12 m), which is right for elevated track but floats a train over its own low
+      // river bridge; where the ground below is water, ride the deck instead. Then shift to this direction's track.
+      if (side) { x += -o.tz * sl * side; z += o.tx * sl * side; }
+      if (t.kind === 'subway' && y > 0 && o.u !== 1) { const d = onDeck(x, z); if (d) { x = d.x; z = d.z; y = Math.max(city.height(x, z), 0) + DECK; } } this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
   }
   /** nearest visible thing to a screen point */
   pick(px: number, py: number, cam: THREE.Camera, w: number, h: number, r = 18): Track | null { let best: Track | null = null, bd = r * r; const v = this.V, mpp = this.en.mpp; for (const t of this.visible) { v.set(t.x, t.y + 1.5 * this.scaleOf(t, mpp), t.z).project(cam); const dx = ((v.x + 1) / 2) * w - px, dy = ((1 - v.y) / 2) * h - py, d = dx * dx + dy * dy; if (d < bd && v.z < 1) { bd = d; best = t; } } return best; }

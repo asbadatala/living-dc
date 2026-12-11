@@ -17,9 +17,10 @@ import { layer, layerOfEntity } from './live/layers.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
 import { Labels, type Place } from './ui/labels.ts';
-import { toX, toZ } from '../../shared/geo.ts';
+import { toLat, toLon, toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { Showcase } from './ui/showcase.ts';
+import { crossings, startFor } from '../../shared/crossing.ts';
 import { CITY } from '../../shared/city.ts';
 import { landmarkBlocksOverlay, landmarkGround, landmarkHeight, landmarkModelAt, routeLandmarkPick } from './engine/landmarks.ts';
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
@@ -84,7 +85,9 @@ fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) =>
   for (const s of d.streets) if (s[0].length < 26) L.push({ n: s[0], x: s[1], z: -s[2], rank: 70, cls: 'st', lo: 0, hi: 0.75 }); labels.set(L);
 }).catch(() => {});
 live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push((id) => { if (clock.isLive) fleet.drop(id); }); live.onEnv.push((k) => { if (k === 'radar') radar(); });
-fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
+/** While the Tour runs its demo train, real trains of that route near it are hidden, so two are never drawn on one track. */
+let demoClear: { route: string; x: number; z: number; r: number } | null = null;
+fleet.show = (t) => { if (demoClear && t.e.id !== 'demo:train' && t.e.props.route === demoClear.route && Math.hypot(t.x - demoClear.x, t.z - demoClear.z) < demoClear.r) return false; const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
 live.start(); void fleet.load().catch(() => {});
 
 // -------------------------------------------------------------- the world follows the data
@@ -149,13 +152,21 @@ canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 // -------------------------------------------------------------- the Tour (city.json "showcase")
 const showcase = new Showcase({
-  rig: en.rig, tracks: () => fleet.tracks.values(), pos: (id) => fleet.pos(id), height: (x, z) => en.city.height(x, z), root: app.root,
+  rig: en.rig, tracks: () => fleet.tracks.values(), pos: (id) => fleet.pos(id), centre: (id) => fleet.centre(id), height: (x, z) => en.city.height(x, z), root: app.root,
   selectLandmark: (name) => { const m = (CITY.models ?? []).find((q) => q.name === name); if (!m) return; const base = en.city.height(m.x, m.z); app.select({ t: 'building', name: m.name, x: m.x, z: m.z, top: base + landmarkHeight(m.name, null, null, m.h), base, kick: 'Landmark', prov: `Model: © ${m.credit}` }); },
   selectEntity: (id) => app.select({ t: 'entity', id }), clearSelection: () => app.select(null),
   light: (h) => { if (clock.lightOffset !== h) { clock.lightOffset = h; } }, preview: (p) => { if (clock.preview !== p) { clock.preview = p as any; clock.fire(); } },
   seasonBlend: (k) => { seasonK = k; },
+  // the demo train is an ordinary train entity, so it is drawn, followed and carded like a real one; its source says demo
+  demo: (d) => {
+    if (!d) { if (demoClear) { fleet.drop('demo:train'); demoClear = null; } return; }
+    demoClear = { route: d.route, x: d.x, z: d.z, r: d.clear };
+    const now = Date.now();
+    // the same fields a WMATA train carries, so its card reads like any train's
+    fleet.set({ id: d.id, kind: 'subway', source: 'wmata-rail', label: d.label, lat: toLat(d.z), lon: toLon(d.x), t: now, basis: 'observed', props: { metro: 'rail', route: d.route, line: d.label, to: d.to, stop: d.stop, cars: d.cars, color: d.route === 'Y' ? '#FFD100' : '#888', agency: 'WMATA', url: 'https://www.wmata.com/' } }, 120);
+  },
   onEnd: () => { summerOn = false; seasonK = null; clock.fire(); document.body.classList.remove('touring'); },
 });
 en.onFrame.push((dt) => { if (showcase.on) showcase.tick(dt); });
 app.onTour = showcase.available ? () => { if (showcase.on) { showcase.stop(); return; } app.close(); app.setAmbient(false); document.querySelector('.card:not(.sc)')?.remove(); summerOn = (CITY.showcase?.preview ?? null) === 'summer'; document.body.classList.add('touring'); showcase.start(); } : null;
-en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, showcase };
+en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, showcase, film: { crossings, startFor } };
