@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { Tours } from './live/tours.ts';
 import { Future } from './live/future.ts';
 import { PastMaps } from './live/pastmaps.ts';
@@ -158,4 +159,6 @@ const showcase = new Showcase({
 });
 en.onFrame.push((dt) => { if (showcase.on) showcase.tick(dt); });
 app.onTour = showcase.available ? () => { if (showcase.on) { showcase.stop(); return; } app.close(); app.setAmbient(false); document.querySelector('.card:not(.sc)')?.remove(); summerOn = (CITY.showcase?.preview ?? null) === 'summer'; document.body.classList.add('touring'); showcase.start(); } : null;
+// a city's own scene code, if it has any: cities/<id>/web.ts, whose default export is given the engine. Only that city's file is loaded.
+const own = import.meta.glob<{ default?: (en: Engine) => void }>('../../cities/*/web.ts')[`../../cities/${CITY.id}/web.ts`]; if (own) void own().then((m) => m.default?.(en)).catch((e) => console.warn('city scene code', e));
 en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, showcase };
