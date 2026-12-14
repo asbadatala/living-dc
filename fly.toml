@@ -16,6 +16,9 @@ primary_region = 'iad'
   DATA_DIR = '/data'
   TILES_DIR = '/data/public'
   TRUST_PROXY = 'proxy'
+  # Holiday travel hook: room for a TV mention. Each viewer holds one SSE request; the stream sends the same bytes to all.
+  MAX_CLIENTS = '1500'
+  MAX_CONNECTIONS = '4000'
 
 [deploy]
   strategy = 'rolling'
@@ -33,8 +36,9 @@ primary_region = 'iad'
 
   [http_service.concurrency]
     type = 'requests'
-    soft_limit = 200
-    hard_limit = 400
+    # SSE viewers count as requests, so the proxy cap must sit above MAX_CLIENTS plus tile and API traffic.
+    soft_limit = 1500
+    hard_limit = 2500
 
   # SSE (/api/stream): long-lived connections; avoid proxy idle cutoff and buffering.
   [http_service.http_options]
@@ -49,6 +53,6 @@ primary_region = 'iad'
     path = '/healthz'
 
 [[vm]]
-  memory = '1gb'
+  memory = '2gb'
   cpu_kind = 'shared'
   cpus = 1

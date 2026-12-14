@@ -9,6 +9,9 @@ import type { Store } from './store.ts';
 /** [id, kind, lat, lon, alt, heading, speed, label, color] */
 export type FrameRow = [string, string, number, number, number, number, number, string, string];
 
+/** One archived day of aircraft counts (local day). Kept for good: the frames it was counted from are not. */
+export interface AirDay { day: string; near: number; all: number; peakHour: number | null; peakN: number; hours: number[]; coverage: number; at?: number }
+
 export class Db {
   db: Database.Database;
   constructor(path: string) {
@@ -22,6 +25,7 @@ export class Db {
       create table if not exists env(key text, t integer, body text, primary key(key, t)) without rowid;
       create table if not exists obs(id text, t integer, body text, primary key(id, t)) without rowid;
       create table if not exists kv(k text primary key, v text, exp integer);
+      create table if not exists air_daily(day text primary key, near integer, total integer, peak_hour integer, peak_n integer, hours text, coverage real, at integer);
       create table if not exists health(id text primary key, last_success integer, latency real, newest integer, ok integer default 0, fail integer default 0);
     `);
   }
@@ -38,6 +42,12 @@ export class Db {
   }
   /** Raw gzipped frames of one five-minute block, oldest first. */
   block(b: number, n = 24) { return this.db.prepare('select t, body from frames where t >= ? and t < ? order by t limit ?').all(b * 300, b * 300 + 300, n) as { t: number; body: Buffer }[]; }
+  /** Frames saved in [from, to), ms. */
+  frameCount(from: number, to: number) { return (this.db.prepare('select count(*) n from frames where t >= ? and t < ?').get(Math.ceil(from / 1000), Math.ceil(to / 1000)) as any).n as number; }
+  /** Daily aircraft counts, never pruned. */
+  airDay(day: string): AirDay | undefined { const r = this.db.prepare('select * from air_daily where day=?').get(day) as any; return r && airRow(r); }
+  airDays(limit = 1000): AirDay[] { return (this.db.prepare('select * from air_daily order by day desc limit ?').all(limit) as any[]).map(airRow); }
+  saveAirDay(d: AirDay) { this.db.prepare('insert or replace into air_daily values(?,?,?,?,?,?,?,?)').run(d.day, d.near, d.all, d.peakHour, d.peakN, JSON.stringify(d.hours), d.coverage, d.at ?? Date.now()); }
   range() {
     const r = this.db.prepare('select min(t) a, max(t) b, count(*) n from frames').get() as any;
     return { from: (r.a ?? 0) * 1000, to: (r.b ?? 0) * 1000, frames: r.n as number };
@@ -91,3 +101,4 @@ export class Db {
   }
   close() { this.db.close(); }
 }
+const airRow = (r: any): AirDay => ({ day: r.day, near: r.near, all: r.total, peakHour: r.peak_hour, peakN: r.peak_n, hours: JSON.parse(r.hours), coverage: r.coverage, at: r.at });

@@ -29,6 +29,7 @@ Then check what it guessed:
 - **`bake.json` "osm".** The address of an OpenStreetMap extract that covers the place. [Geofabrik](https://download.geofabrik.de/)
   lists them by region; take the smallest one that contains your bounds.
 - **`airport.geoidM`.** The geoid height at the airport, in metres. Left at 0, aircraft are drawn a few tens of metres too high or low.
+- **`statusAirports`** (optional). The airports whose FAA status the airport panel lists, e.g. `[{"iata":"IAD","name":"Dulles"}]`. Left out, it lists the main airport only.
 - **`sea`.** `[south, west, north, east]` of the water you want ships on. Left out, the bounds are used.
 
 Every field is described in [`shared/city.ts`](../shared/city.ts), and the server says plainly what is wrong with the file when it starts.

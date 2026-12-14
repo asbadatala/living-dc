@@ -2,6 +2,8 @@ import { defineAdapter, ts, localTime, localDate, MPS_PER_KNOT, plain } from '..
 import { BOUNDS, CENTER, inBounds, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { readings } from './_readings.ts';
+import { AIRPORT } from '../air/_runways.ts';
+import { ceilingFt, flightCategory, visMiles } from '../air/_metar.ts';
 
 const B = BOUNDS;
 /** Radius in km from the centre to the farthest corner of the bounds. */
@@ -16,10 +18,12 @@ const asos = defineAdapter({
     const d = await ctx.json(`https://aviationweather.gov/api/data/metar?bbox=${B.south},${B.west},${(B.north + 0.02).toFixed(2)},${(B.east + 0.04).toFixed(2)}&format=json`), out: Entity[] = [];
     for (const m of d ?? []) {
       const t = ts(m.obsTime); if (!t || Date.now() - t > 3 * 3600e3) continue;
-      const base = (m.clouds ?? []).find((c: any) => /BKN|OVC|VV/.test(c.cover))?.base, vis = /^[\d.]+/.exec(String(m.visib ?? ''))?.[0];
+      const base = ceilingFt(m.clouds), vis = visMiles(m.visib);
+      // the main airport's own station also tells the airport panel what pilots are flying in
+      if (AIRPORT && m.icaoId === AIRPORT.icao) ctx.env('airportWeather', { airport: AIRPORT.iata, station: m.icaoId, windDir: typeof m.wdir === 'number' || m.wdir === 'VRB' ? m.wdir : null, windKt: m.wspd ?? null, gustKt: m.wgst ?? null, visibilityMi: vis, ceilingFt: base, category: flightCategory(base, vis), raw: String(m.rawOb ?? ''), obsTime: t }, t, 'observed');
       out.push({
         id: 'asos:' + m.icaoId, kind: 'sensor', source: 'asos', basis: 'observed', label: `${String(m.name).split(',')[0].replace(/ (Intl|Arpt|Fld)\b/g, (x) => ({ ' Intl': ' Airport', ' Arpt': ' Airport', ' Fld': ' Field' }[x] ?? x))} weather station`, lat: m.lat, lon: m.lon, t,
-        props: { readings: readings([['Temperature', m.temp, '°C'], ['Dew point', m.dewp, '°C'], ['Wind', m.wspd == null ? undefined : m.wspd * MPS_PER_KNOT, 'm/s'], ['Gust', m.wgst == null ? undefined : m.wgst * MPS_PER_KNOT, 'm/s'], ['Wind from', typeof m.wdir === 'number' ? m.wdir : undefined, '°'], ['Pressure', m.slp ?? m.altim, 'hPa'], ['Visibility', vis ? +vis * 1.609344 : undefined, 'km'], ['Ceiling', base == null ? undefined : base * 0.3048, 'm']]), status: m.fltCat, raw: m.rawOb },
+        props: { readings: readings([['Temperature', m.temp, '°C'], ['Dew point', m.dewp, '°C'], ['Wind', m.wspd == null ? undefined : m.wspd * MPS_PER_KNOT, 'm/s'], ['Gust', m.wgst == null ? undefined : m.wgst * MPS_PER_KNOT, 'm/s'], ['Wind from', typeof m.wdir === 'number' ? m.wdir : undefined, '°'], ['Pressure', m.slp ?? m.altim, 'hPa'], ['Visibility', vis == null ? undefined : vis * 1.609344, 'km'], ['Ceiling', base == null ? undefined : base * 0.3048, 'm']]), status: m.fltCat, raw: m.rawOb },
       });
     }
     if (!out.length) throw new Error('no METARs in bounds');

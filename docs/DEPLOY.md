@@ -67,7 +67,7 @@ Point an A record at the server, open ports 80 and 443 (`sudo ufw allow 80,443/t
 | Update | Fly: push to `main` (after `check` + `deploy`) or `fly deploy` — **brief restart** per deploy (single volume, rolling strategy) — VPS: commit, then `deploy/push.sh` |
 | Roll back | Fly: `fly releases` / `fly deploy --image …` — VPS: `git checkout <commit>` and push again |
 | Back up history | Fly: snapshot volume or `fly ssh console` + tar `/data` — VPS: `docker run --rm -v living-boston_data:/d -v "$PWD":/b alpine tar czf /b/history.tgz -C /d .` (stop the app first) |
-| Allow more viewers | `MAX_CLIENTS=1500` in secrets or `.env`. The default is 400, the largest audience measured. Past the cap a visitor still gets the city and waits for a live seat. |
+| Allow more viewers | `MAX_CLIENTS=1500` in secrets or `.env`. The default is 400, the largest audience measured. On Fly, also raise `hard_limit` in `fly.toml` above it: every viewer holds one request open, and the proxy turns away anything past that limit. Living DC's `fly.toml` sets 1,500 viewers, a 2,500 request limit and 2 GB. Past the cap a visitor still gets the city and waits for a live seat. |
 | Switch a source off | `DISABLE_ADAPTERS=^ioda$,^passio` in secrets or `.env`, then redeploy |
 
 Crashes restart by themselves, a stalled process is killed and restarted by its watchdog, sources back off and recover on their own, and slow

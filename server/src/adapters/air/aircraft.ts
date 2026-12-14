@@ -5,6 +5,7 @@ import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { aircraftTypeName } from './_types.ts';
+import { ActivitySamples, busy, countTraffic, movementsPerHour } from './_traffic.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
 const AT = CITY.air ?? { lat: +CITY.center.lat.toFixed(2), lon: +CITY.center.lon.toFixed(2), nm: 40 }, HUB = AIRPORT ?? CITY.center;
@@ -18,6 +19,8 @@ const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined a
 const log = new RunwayLog();
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
+/** A week of minute samples of airport activity, kept across restarts (saved every ten minutes). */
+let samples: ActivitySamples | undefined, savedAt = 0;
 async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number; via: 'adsb.fi' | 'adsb.lol' } | undefined> {
   const prefer = ctx.secret('AIRCRAFT_PROVIDER'), t = Date.now();
   if (prefer !== 'adsb.lol' && t >= st.fiAfter) {
@@ -96,5 +99,12 @@ export default defineAdapter({
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);
     const s = log.summary();
     if (s.last) ctx.env('runways', { airport: AIRPORT?.iata, ...s, last: undefined }, s.last, 'estimated');
+    if (AIRPORT) {
+      // aircraft the feed lets us publish, counted around the airport: activity, never a count of flights or of delays
+      const c = countTraffic(out, AIRPORT);
+      samples ??= ActivitySamples.from(ctx.cacheGet('activity'));
+      if (samples.add(t0, c.activity) && t0 - savedAt > 10 * 60e3) { ctx.cacheSet('activity', samples, 8 * 864e5); savedAt = t0; }
+      ctx.env('airTraffic', { airport: AIRPORT.iata, ...c, busy: busy(c.activity, samples), movementsPerHour: movementsPerHour(s), via }, now, 'observed');
+    }
   },
 });

@@ -19,6 +19,8 @@ import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { pageOrigin } from './core/public-url.ts';
 import { Intelligence } from './intel/engine.ts';
+import { airHours, archiveDays, NOTE, RADIUS_NM } from './adapters/air/_hours.ts';
+import { AIRPORT } from './adapters/air/_runways.ts';
 
 loadEnv(); installLog(); startWatchdog();
 const gz = promisify(gzip);
@@ -55,6 +57,11 @@ const timers = [
   setInterval(safe('intel', () => intel.tick()), 20000),
 ];
 setTimeout(safe('intel', () => intel.tick()), 15000);
+// Daily aircraft counts outlive the frames they come from: each finished day is archived once (again if more frames turn up),
+// and the hourly counts are kept warm on the way.
+let archiving = false;
+const archive = () => { if (!db || archiving) return; archiving = true; archiveDays(db, Date.now(), FRAME_HOURS).then((d) => d.length && console.log(`air-daily archived ${d.join(', ')}`)).then(() => airHours(db!, Date.now(), FRAME_HOURS)).catch((e) => console.error('air-daily:', e)).finally(() => { archiving = false; }); };
+timers.push(setInterval(archive, 30 * 60e3)); setTimeout(archive, 30000);
 
 // ---------------------------------------------------------------- protection
 const TRUST = process.env.TRUST_PROXY ?? '';
@@ -134,7 +141,7 @@ let predictBudget = 3; setInterval(() => { predictBudget = Math.min(3, predictBu
 const num = (v: string | null, d: number) => { const n = Number(v); return v && Number.isFinite(n) ? n : d; };
 async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
   const q = u.searchParams;
-  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' ? 'lookup' : 'api';
+  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P.startsWith('/api/air/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' ? 'lookup' : 'api';
   if (P !== '/api/health' && !allow(key, cls)) return tooMany(res);
   switch (u.pathname) {
     case '/api/stream': if (streams.open(req, res, key) === 'full') tooMany(res, 30); return;
@@ -167,6 +174,11 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const t = Math.floor(num(q.get('t'), Date.now()) / 300e3) * 300e3;
       return body(res, await cachedBody('ctx' + t, 60000, () => heavy.run(() => gz(JSON.stringify({ env: db?.envAt(t) ?? [], events: [], obs: db?.obsBetween(t - 3600e3, t + 300e3) ?? [] })))), 'public, max-age=60');
     }
+    case '/api/air/hours': {
+      // distinct aircraft near the airport per local hour; finished hours are counted once and kept, only the current one is redone
+      return body(res, await cachedBody('airhours', 60000, () => heavy.run(async () => gz(JSON.stringify({ airport: AIRPORT?.iata ?? null, radiusNm: RADIUS_NM, tz: CITY.tz, hours: db ? await airHours(db, Date.now(), FRAME_HOURS) : [], note: NOTE })))), 'public, max-age=300');
+    }
+    case '/api/air/daily': return body(res, await cachedBody('airdaily', 300e3, () => gz(JSON.stringify({ days: db?.airDays() ?? [] }))), 'public, max-age=300');
     case '/api/predictions': {
       const id = q.get('stop') ?? '';
       if (!/^[\w.-]{1,40}$/.test(id)) return send(req, res, { error: 'bad stop' }, 400);

@@ -24,6 +24,7 @@
       ["15", 38.861167, -77.043302, "33", 38.849836, -77.032238]
     ]
   },
+  "statusAirports": [{ "iata": "DCA", "name": "Reagan National" }, { "iata": "IAD", "name": "Dulles" }, { "iata": "BWI", "name": "BWI Marshall" }],
   "airports": [
     {
       "icao": "KIAD",

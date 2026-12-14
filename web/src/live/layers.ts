@@ -59,5 +59,8 @@ const KEY = 'lb.layers';
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
 export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
-export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
+export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (shown) l.on = shown.has(l.id); else try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
+/** The layers a story link (#dca) shows for this visit only, or null. While set, only the switches the visitor flips are saved, so their own choices outlast the link. */
+let shown: Set<string> | null = null;
+export function showOnly(ids: string[]) { shown = new Set(ids); for (const l of LAYERS) l.on = shown.has(l.id); }
+export const saveLayers = () => { try { const s = shown ? JSON.parse(localStorage.getItem(KEY) ?? '{}') : {}; for (const l of LAYERS) if (!shown || l.on !== shown.has(l.id)) s[l.id] = l.on; localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };

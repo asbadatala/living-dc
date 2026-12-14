@@ -42,6 +42,21 @@ export function nasEvents(xml: string, arpt: string, place: string, at: { lat: n
   return out;
 }
 
+export type AirportState = 'normal' | 'delays' | 'ground-delay' | 'ground-stop' | 'closed';
+export interface AirportStatusRow { iata: string; name: string; status: AirportState; items: { title: string; detail: string; minutes?: number }[] }
+/** Airports whose status is reported (city.json "statusAirports"), or the main one alone. */
+const STATUS = CITY.statusAirports ?? (APT ? [{ iata: IATA, name: NAME }] : []);
+const WORST: AirportState[] = ['normal', 'delays', 'ground-delay', 'ground-stop', 'closed'];
+const stateOf = (id: string): AirportState => id.endsWith(':closed') ? 'closed' : id.endsWith(':stop') ? 'ground-stop' : id.endsWith(':gdp') ? 'ground-delay' : 'delays';
+/** The same NAS XML read for several airports: each one's items and its worst state. */
+export function nasAirports(xml: string, list: { iata: string; name: string }[]): AirportStatusRow[] {
+  return list.map(({ iata, name }) => {
+    const ev = nasEvents(xml, iata, name, { lat: 0, lon: 0 });
+    const status = ev.reduce<AirportState>((w, e) => (WORST.indexOf(stateOf(e.id)) > WORST.indexOf(w) ? stateOf(e.id) : w), 'normal');
+    return { iata, name, status, items: ev.map((e) => ({ title: e.title, detail: e.detail ?? '', ...(typeof e.props?.minutes === 'number' && e.props.minutes > 0 ? { minutes: e.props.minutes } : {}) })) };
+  });
+}
+
 /** Runways named in a D-ATIS broadcast. */
 export function atisRunways(text: string): { arrivals: string[]; departures: string[] } {
   const s = text.toUpperCase().replace(/\b(?:RUNWAYS?|RWYS?|RYS?)\b/g, 'RWY'), ids = (x: string) => (x.match(/\b(0?[1-9]|[12]\d|3[0-6])\s?(LEFT|RIGHT|[LRC])?\b/g) ?? []).map((r) => r.replace(/^0/, '').replace(/\s?(L|R)(EFT|IGHT)$/, '$1').replace(/\s/g, ''));
@@ -67,7 +82,7 @@ export default defineAdapter([
       // the same site lists the programs FAA planners consider possible later today
       const plan = await ctx.json<any>('https://nasstatus.faa.gov/api/operations-plan').catch(() => undefined);
       const possible = ((plan?.terminalPlanned ?? []) as { event: string }[]).map((p) => plain(p.event).toLowerCase()).filter((e) => new RegExp(`\\b${IATA.toLowerCase()}\\b`).test(e));
-      ctx.env('airportStatus', { airport: IATA, delays: ev.map((e) => e.title), possible }, ts(xmlText(xml, 'Update_Time')), 'observed');
+      ctx.env('airportStatus', { airport: IATA, delays: ev.map((e) => e.title), possible, airports: nasAirports(xml, STATUS) }, ts(xmlText(xml, 'Update_Time')), 'observed');
     },
   },
   {
